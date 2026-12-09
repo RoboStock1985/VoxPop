@@ -1,0 +1,15 @@
+# Shell scripts run inside WSL bash: a CR in a .sh file breaks bash.
+*.sh    text eol=lf
+*.py    text eol=lf
+# Windows-side scripts.
+*.ps1   text eol=crlf
+*.cs    text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+# Everything else: let git normalise.
+*       text=auto
+*.ico   binary
+*.png   binary
+*.woff2 binary
+*.wav   binary
+*.flac  binary

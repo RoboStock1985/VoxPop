@@ -1,0 +1,11 @@
+# db-states errata
+
+- §12.6.1 row 3-5: "active" check item and queued set are not defined. Decision: a check item is active when `queued`, `waiting`, `dispatched` or `check_before_resend`; row 4 counts generate items `queued`, `waiting`, `check_before_resend`.
+- §12.6.1 row 6 "last generate item for this revision": decided as the item with the highest `attempt` (then `seq`) among all items of the current `text_rev`, cancelled ones included; if it is `cancelled` (or done) the state is `pending`, not `failed`.
+- §12.6.1 row 2: a segment with no block counts as narrated by its block; block `removed_at` is not considered.
+- §12.6.1 row 8: "unresolved flag" = flag state `open` or `fixed` (`fixed` waits to be heard in context, §12.6.5). Trashed takes (`trashed_at`) are not considered (left to §13).
+- §12.7 item 3: the SPEC does not say what a duplicate completion returns. Decision: `complete_generate` returns `Completion.outcome` = `stored`, `stale`, `late` (dispatch no longer matches) or `duplicate` (item already `done` at the same dispatch_n); both late and duplicate change nothing (no rollback needed, nothing is written before the compare-and-set).
+- §12.7 item 3: the queued NQ check item's lane/reason are not specified. Decision: kind `check`, lane `cpu` by default (parameter `check_lane`; the NQ worker runs on the CPU, §9 fault tests), reason `nq_check`, `parent_item_id` = the generate item; mirror item: kind `mirror`, lane `io`, reason `mirror`, paid=1, and `takes.mirror_state` set to `pending`.
+- §12.6.2 "seq from an in-memory counter": `states.next_seq` uses `MAX(seq)+1` under the write lock; the queue unit may replace it with the counter.
+- §12.4.6: the completion also updates `sec_per_char` (gen_s / chars of spoken_text), `rtf` (keyed by voice), `bytes_per_s` and `vram_peak_mb` in the same transaction; `rss_*` and `load_s` are updated by callers via `update_perf`. Unusable readings (NaN, inf, negative, non-number) are ignored. The first reading sets the EMA to the reading; `rss_steady_mb` is a plain EMA. Rise-at-once metrics: `vram_peak_mb`, `rss_load_peak_mb`.
+- The NQ-result transaction (§12.7 item 4) is not in this unit's scope (acceptance rows are Completion, States, Measurements); `recompute_segment_state_cx` is the piece it will call.

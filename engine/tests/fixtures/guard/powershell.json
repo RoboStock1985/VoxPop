@@ -1,0 +1,54 @@
+{
+ "_about": "Outputs of guard.WINDOWS_SCAN_SCRIPT as PowerShell 5.1 prints them (ConvertTo-Json -Compress), written from its documented behaviour, not recorded: 'json' cases are serialised compactly by the test, 'raw' ones are used as they are. 'expect' gives the parsed processes (pid, name, exe, parent, cmdline) and listener ports, or 'error' when parsing must fail.",
+ "cases": {
+  "normal": {
+   "json": {"processes": [
+     {"ProcessId": 0, "ParentProcessId": 0, "Name": "System Idle Process", "ExecutablePath": null, "CommandLine": null},
+     {"ProcessId": 4, "ParentProcessId": 0, "Name": "System", "ExecutablePath": null, "CommandLine": null},
+     {"ProcessId": 9100, "ParentProcessId": 9000, "Name": "python.exe", "ExecutablePath": "C:\\repos\\ComfyUI\\venv\\Scripts\\python.exe", "CommandLine": "venv\\Scripts\\python.exe  main.py --listen 0.0.0.0 --port 8188 --gpu-only"},
+     {"ProcessId": 9101, "ParentProcessId": 9100, "Name": "python.exe", "ExecutablePath": "C:\\Python311\\python.exe", "CommandLine": "\"C:\\Python311\\python.exe\" main.py --listen 0.0.0.0 --port 8188 --gpu-only"},
+     {"ProcessId": 7400, "ParentProcessId": 6120, "Name": "chrome.exe", "ExecutablePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "CommandLine": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=gpu-process \u00e9t\u00e9"}
+    ],
+    "listeners": [{"LocalPort": 135, "OwningProcess": 880}, {"LocalPort": 8188, "OwningProcess": 9101}],
+    "listeners_error": null},
+   "expect": {"pids": [0, 4, 9100, 9101, 7400], "ports": [135, 8188], "listeners_error": null,
+              "process": {"pid": 9101, "name": "python.exe", "exe": "C:\\Python311\\python.exe", "parent": 9100,
+                          "cmdline": "\"C:\\Python311\\python.exe\" main.py --listen 0.0.0.0 --port 8188 --gpu-only"},
+              "apps": {"9100": "comfyui", "9101": "comfyui"}}
+  },
+  "one_process_bare_object": {
+   "json": {"processes": {"ProcessId": 4, "ParentProcessId": 0, "Name": "System", "ExecutablePath": null, "CommandLine": null},
+            "listeners": null, "listeners_error": null},
+   "expect": {"pids": [4], "ports": [], "listeners_error": null}
+  },
+  "listener_query_failed": {
+   "json": {"processes": [{"ProcessId": 4, "ParentProcessId": 0, "Name": "System", "ExecutablePath": null, "CommandLine": null}],
+            "listeners": [], "listeners_error": "No MSFT_NetTCPConnection objects found with property 'State' equal to 'Listen'."},
+   "expect": {"pids": [4], "ports": [], "listeners_error": "No MSFT_NetTCPConnection objects found with property 'State' equal to 'Listen'."}
+  },
+  "with_bom_and_newline": {
+   "raw": "\ufeff{\"processes\":[{\"ProcessId\":4,\"ParentProcessId\":0,\"Name\":\"System\",\"ExecutablePath\":null,\"CommandLine\":null}],\"listeners\":[{\"LocalPort\":8188,\"OwningProcess\":9101}],\"listeners_error\":null}\r\n",
+   "expect": {"pids": [4], "ports": [8188], "listeners_error": null}
+  },
+  "not_json": {
+   "raw": "Get-CimInstance : Access denied \r\nAt line:1 char:1\r\n",
+   "expect": {"error": "not JSON"}
+  },
+  "no_processes": {
+   "json": {"processes": null, "listeners": null, "listeners_error": null},
+   "expect": {"error": "no processes listed"}
+  },
+  "missing_processes_key": {
+   "json": {"listeners": []},
+   "expect": {"error": "no processes in the output"}
+  },
+  "bad_process_record": {
+   "json": {"processes": [{"Name": "x.exe"}], "listeners": []},
+   "expect": {"error": "unexpected process record"}
+  },
+  "bad_listener_record": {
+   "json": {"processes": [{"ProcessId": 4, "Name": "System"}], "listeners": [{"LocalPort": "http"}]},
+   "expect": {"error": "unexpected listener record"}
+  }
+ }
+}

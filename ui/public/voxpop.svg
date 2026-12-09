@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<linearGradient id="tile-g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#262A30"/><stop offset="1" stop-color="#111316"/></linearGradient>
+<linearGradient id="cap-g" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="176"><stop offset="0" stop-color="#ECEAE5"/><stop offset="1" stop-color="#BDB9B1"/></linearGradient>
+<clipPath id="screen-clip"><circle cx="100" cy="140" r="64"/></clipPath>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="56" fill="url(#tile-g)"/>
+<path fill-rule="evenodd" d="M64 8H192A56 56 0 0 1 248 64V192A56 56 0 0 1 192 248H64A56 56 0 0 1 8 192V64A56 56 0 0 1 64 8ZM64 10H192A54 54 0 0 1 246 64V192A54 54 0 0 1 192 246H64A54 54 0 0 1 10 192V64A54 54 0 0 1 64 10Z" fill="#FFFFFF" fill-opacity="0.06"/>
+<rect x="140" y="40" width="72" height="136" rx="36" fill="url(#cap-g)"/>
+<rect x="156" y="70" width="40" height="6" rx="3" fill="#2B2F35"/>
+<rect x="156" y="86" width="40" height="6" rx="3" fill="#2B2F35"/>
+<rect x="156" y="102" width="40" height="6" rx="3" fill="#2B2F35"/>
+<rect x="156" y="118" width="40" height="6" rx="3" fill="#2B2F35"/>
+<rect x="156" y="134" width="40" height="6" rx="3" fill="#2B2F35"/>
+<rect x="168" y="176" width="16" height="28" fill="#8D9199"/>
+<rect x="144" y="204" width="64" height="12" rx="6" fill="#8D9199"/>
+<circle cx="100" cy="140" r="70" fill="none" stroke="#F2A93B" stroke-width="12"/>
+<circle cx="100" cy="140" r="64" fill="#0E0F11" fill-opacity="0.72"/>
+<path clip-path="url(#screen-clip)" fill="none" stroke="#ECEAE5" stroke-opacity="0.16" stroke-width="1.5" d="M135.72 47.72L7.72 175.72M142.79 54.79L14.79 182.79M149.86 61.86L21.86 189.86M156.93 68.93L28.93 196.93M164 76L36 204M171.07 83.07L43.07 211.07M178.14 90.14L50.14 218.14M185.21 97.21L57.21 225.21M192.28 104.28L64.28 232.28M7.72 104.28L135.72 232.28M14.79 97.21L142.79 225.21M21.86 90.14L149.86 218.14M28.93 83.07L156.93 211.07M36 76L164 204M43.07 68.93L171.07 196.93M50.14 61.86L178.14 189.86M57.21 54.79L185.21 182.79M64.28 47.72L192.28 175.72"/>
+</svg>

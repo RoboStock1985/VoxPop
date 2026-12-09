@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "fonts": [
+    {
+      "family": "Inter",
+      "version": "4.1",
+      "archive_url": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+      "archive_sha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
+      "licence": "OFL-1.1",
+      "licence_file": "inter/OFL.txt",
+      "files": [
+        {
+          "path": "inter/InterVariable.woff2",
+          "archive_path": "web/InterVariable.woff2",
+          "bytes": 352240,
+          "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
+        },
+        {
+          "path": "inter/InterVariable-Italic.woff2",
+          "archive_path": "web/InterVariable-Italic.woff2",
+          "bytes": 387976,
+          "sha256": "e564f652916db6c139570fefb9524a77c4d48f30c92928de9db19b6b5c7a262a"
+        }
+      ]
+    },
+    {
+      "family": "JetBrains Mono",
+      "version": "2.304",
+      "archive_url": "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip",
+      "archive_sha256": "6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf",
+      "licence": "OFL-1.1",
+      "licence_file": "jetbrains-mono/OFL.txt",
+      "files": [
+        {
+          "path": "jetbrains-mono/JetBrainsMono-Regular.woff2",
+          "archive_path": "fonts/webfonts/JetBrainsMono-Regular.woff2",
+          "bytes": 92164,
+          "sha256": "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2"
+        },
+        {
+          "path": "jetbrains-mono/JetBrainsMono-Medium.woff2",
+          "archive_path": "fonts/webfonts/JetBrainsMono-Medium.woff2",
+          "bytes": 93824,
+          "sha256": "086c48dfbea9ddaff1320f7e09399b8e2924e88ce67453721255db3bdbb5a353"
+        }
+      ]
+    }
+  ]
+}

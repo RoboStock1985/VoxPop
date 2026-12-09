@@ -1,0 +1,44 @@
+# Errata: admission (SPEC §10.7.1-§10.7.6)
+
+- **§10.7.1, failed RAM reading.** SPEC says only that a failed *GPU* reading refuses admission. Decided: a failed WSL `/proc/meminfo` reading refuses too, as "Can't read WSL memory: <reason>". The reason is the same §0 rule 3: a skipped check is never silent.
+- **§10.7.2, rounding the 1.10 margin.** Decided: round up to whole MiB, in whole-number arithmetic. In floats, 1.10 × 1,000 gives 1,101; this gives 1,100.
+- **§10.7.4, rounding.**
+  - The default `ram_peak_mb` is 2 × the weight bytes, rounded up to MiB, + 2,048.
+  - `MemAvailable` is rounded down, so available memory is never overstated.
+  - `VmHWM` and `VmRSS` are rounded up.
+- **§10.7.3, "explained by VoxPop's own usage".** SPEC doesn't define it.
+  - Decided: a VRAM shortfall is explained when it is no larger than VoxPop's own VRAM not already counted as free. That figure is `max(own_mb - evictable_mb, the VRAM of the idle models)`.
+  - Otherwise `run_guard` is set, with the guard's trigger `admission_shortfall`.
+  - RAM and Windows shortfalls never run the guard, because the guard looks only at the GPU.
+  - When the caller passes no `own_mb`, it is 0. The guard then runs on any VRAM shortfall that the idle models can't cover; this is the conservative choice.
+- **§10.7.3, "first unload the least recently used idle models if that would cover it".**
+  - This applies to VRAM shortfalls only.
+  - Admission picks the fewest models that cover the shortfall, least recently used first (`plan_eviction`). If all the idle models together wouldn't cover it, nothing is unloaded.
+  - RAM isn't covered by unloading, because the host reports RSS per host, not per model (§8 `models` event). A RAM shortfall waits; the idle unload frees the memory eventually.
+- **§10.7.3, the guard during a wait.** The guard samples for 5 s under the lease, so `MemoryWait` runs it at most once per `waiting_memory` episode, as it does the notice. Without this limit, a re-check every 10 s would keep the lease held about half the time.
+- **§10.7.3, the notice and the message.**
+  - Each episode publishes one `memory_short` notice (info). Its text is the decision's `detail`, and the lane message updates at each re-check.
+  - The figure in "… GB short" is rounded *up* to the next 0.1 GB, so a shortfall of a few MiB never reads "0.0 GB short".
+  - A Windows shortfall uses the RAM form of the message, "Waiting for memory · {gb} GB short" (§18 row 14).
+  - §18.8.3 gives only the load sentence. The sentences for generate, RAM and Windows were written here.
+- **§10.7.3, headroom settings.** SPEC names no settings keys.
+  - Decided: `vram_headroom_mb` and `ram_headroom_mb`.
+  - A value below the minimum is raised to the minimum and logged (`Headroom`).
+  - These keys are not yet in `settings.py`'s registry; see the follow-up below.
+- **§10.7.3, the launcher report.** A report more than 30 s old is `not_measurable`; a report exactly 30 s old is still used. `win_free_ram_mb` is read as Windows' "available memory".
+- **§10.7.5, retry once, then a second `oom`.**
+  - Counted per work item, across any of its commands.
+  - "Three in a row": any other end of a work item breaks the run, whether it finished or failed for another reason. Resuming the lane also starts the count again.
+  - Before the retry, if the need and the free memory are known, the fewest least recently used idle models that cover need + 3,072 - free are unloaded. Otherwise, or when no set of them covers it, all of them are unloaded: the retry is the command's only one.
+  - In "needs about <x> GB, <y> GB free", x is the caller's figure (torch's allocation, or the increment) and y the last device reading. A figure that isn't known is left out.
+- **§10.7.6, possible spill.**
+  - "Once a pair has 20 generations" is read as 20 *earlier* generations: the check uses the perf store's `rtf` median before this generation is added.
+  - An RTF of exactly 2.0 × the median is not flagged ("more than").
+- **§10.7.6, memory pressure.** "Above 90%" is strictly above, computed in whole numbers. With no reading, there is no tag.
+- **§10.7.4 against §12.4, RAM keys.** §10.7.4 records RAM figures per model, but §12.4's `rss_load_peak_mb` and `rss_steady_mb` are keyed by engine only. Admission takes `ram_peak_mb` from its caller, so it works with either; the perf-store unit should settle which.
+- **§9.6.5, the 10 s re-check.** The time scale applies to "every GPU-safety timer of §10", and the admission re-check is treated as one of them. The fake engine passes `fake_device.scaled(RECHECK_S)` to `MemoryWait`.
+- **§9.6.1, no fake RAM.** The fake device has no RAM field, so `ProcMemInfo` stays real under `--fake`; it only reads `/proc/meminfo`. As a result, M0 fault tests can't script a RAM refusal end to end; see the follow-up below.
+- **§10.7.4, the OOM killer's order.**
+  - `raise_oom_score_adj` only ever raises the value, because lowering it needs a privilege and would undo the order.
+  - `choom_argv` accepts values from 0 to 1000.
+- **`gpu.vram_check`.** The sister app's check stays in `gpu.py`, which isn't this unit's file. Admission supersedes it, so new code shouldn't call it.

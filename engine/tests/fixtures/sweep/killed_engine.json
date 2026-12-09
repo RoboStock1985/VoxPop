@@ -1,0 +1,7 @@
+{"about": "SPEC 10.11.2 test 10: the engine (pid 600) was SIGKILLed mid-section. Its GPU host keeps the OFD, so it still holds the lease: /proc/locks hides the lock (its taker is gone) and fdinfo shows taker 0. The host drains for 20 s, keeping the lease until it exits.",
+ "proc_locks": [],
+ "procs": [
+  {"pid": 601, "ppid": 1, "argv": ["{INSTALL}/envs/engine/bin/python", "-m", "voxpop_engine.gpu_worker", "--host", "chatterbox"],
+   "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "600"}, "lease": {"held": true, "taker": 0}, "on_term": 20, "expect": "term",
+   "note": "SIGTERM only; the next engine waits for it to exit"}
+ ]}

@@ -1,0 +1,9 @@
+# launcher-start errata
+
+- **§4.8 step 7 vs §5.3.2/§6 (health token).** §4.8/§4.3 say `/api/health` carries `health_token` equal to VP_READY's; §5.3.2/§6 say it carries `launch_token` (HMAC of the secret, 22 chars) and no `health_token`. Decision: healthy when `app` is `voxpop` and EITHER `health_token` equals VP_READY's OR `launch_token` equals the launcher's own computation (test vector verified). The health probe uses a client with no `X-VP-Launcher` header; the real API client (with the secret) is built only after the probe passes (§5.3.2). `ok` is not required (it is false while `state` is `stopping`).
+- **§6.6 vs §4.9 routes (D19).** All admin calls moved from `/api/admin/*` to `/api/v1/admin/*`, and `nonce` to `nonces`. `/api/health` stays unversioned. The shutdown body stays `{"mode":"graceful"}` (§6.6). The status reply is `{"status": AdminStatus}` in §6.6; EngineStatus.Parse is not changed here (belongs to the status/poll unit).
+- **§4.8 step 6 / VP_READY.** Added a check that `port` is one of the candidates passed (the self-test: 8694). A mismatch fails with cause `startup`.
+- **§4.8 failure table.** "health or relay failure" sentence has a `<port>` placeholder; the launcher writes the whole sentence with the real port. "Early exit with no VP_ERROR" uses cause `exited` -> "The engine failed to start."
+- **§4.8 fake root removal.** "Removed after a graceful quit": implemented as removed whenever the engine ended by itself (graceful or stdin EOF) or never started; kept after a kill.
+- **§1.8.9 vs §4.8 root name.** `--fake` root is `/tmp/vp-launcher-fake-<8 hex>` and the self-test's is `/tmp/vp-selftest-<8 hex>`; both made by `mkdir -p` of the four folders before the engine starts.
+- **Nonce format.** Launcher still sends 32 hex chars (within §5.3.1's 22-128); not changed here (window unit).

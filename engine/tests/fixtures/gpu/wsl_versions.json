@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "about": "DeviceMemory.versions (SPEC 10.10.5): the WSL nvidia-smi status table, whose header carries the driver and CUDA versions. Replayed like wsl_memory.json.",
+  "source": "Written in the nvidia-smi status-table format (driver 610.62 as in SPEC 10.10.5's notice); not a recording, because this unit may not touch the real GPU.",
+  "command": ["/usr/lib/wsl/lib/nvidia-smi"],
+  "timeout_s": 5.0,
+  "cases": [
+    {"name": "status_table", "returncode": 0, "stderr": "",
+     "stdout": "Wed Dec  9 13:45:12 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 610.55.03              Driver Version: 610.62         CUDA Version: 13.2     |\n|-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 5090        On  |   00000000:01:00.0  On |                  N/A |\n|  0%   34C    P8             24W /  575W |    1532MiB /  32607MiB |     N/A      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n                                                                                         \n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+\n",
+     "expect": {"smi_version": "610.55.03", "driver_version": "610.62", "cuda_version": "13.2"}},
+    {"name": "no_header", "returncode": 0, "stderr": "", "stdout": "32607, 1532, 30578\n",
+     "not_measurable": "unexpected nvidia-smi output: no 'NVIDIA-SMI ... Driver Version ... CUDA Version' header"},
+    {"name": "driver_unreachable", "returncode": 9, "stderr": "",
+     "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\n\n",
+     "not_measurable": "nvidia-smi exited with 9: NVIDIA-SMI has failed"},
+    {"name": "hangs", "raises": {"type": "HelperTimeout", "message": "nvidia-smi did not finish within 5 s"},
+     "not_measurable": "did not finish within 5 s"}
+  ]
+}

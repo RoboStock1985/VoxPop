@@ -1,0 +1,4294 @@
+{
+  "schema": 1,
+  "milestone": "M0",
+  "written_at": "2026-12-09",
+  "spec": "docs/SPEC.md v1 draft 1",
+  "plan": "docs/PLAN.md v0.3 §15",
+  "human_readable": "docs/build/M0-PLAN.md",
+  "state_dirs": {
+    "running": "docs/build/running/",
+    "done": "docs/build/done/",
+    "blocked": "docs/build/blocked/",
+    "errata": "docs/build/spec-errata/"
+  },
+  "max_parallel": 3,
+  "runner_rules": [
+    "A unit is done only when docs/build/done/<id>.json exists; a running/ marker without done/ means re-run it from the start.",
+    "Pick units in list order whose deps are all done; never run two units whose owns and also_edits overlap; at most 3 at once.",
+    "Run test commands one at a time across units (one lock): live engines bind fixed ports 8690-8694 and npm run build writes ui/dist.",
+    "A gpu unit runs alone: start it only when no other unit runs, and start nothing while it runs; it begins with the idle check G1.",
+    "Blocked units (docs/build/blocked/<id>.json) are retried at the start of each session; their dependents wait.",
+    "Units never edit docs/STATUS.md; the runner updates its M0 row at each phase end.",
+    "No commits, no paid API calls, never wsl --shutdown, never kill a process VoxPop didn't start; only lb-apply writes to LyreBird."
+  ],
+  "phases": [
+    {
+      "id": "p01",
+      "name": "Control environment",
+      "summary": "VoxPop's own interpreter, the setup script and the torch-free `control` environment, so every later test runs in it.",
+      "units": [
+        "env-python",
+        "env-resolved",
+        "env-control"
+      ]
+    },
+    {
+      "id": "p02",
+      "name": "Skeleton copy-and-rename",
+      "summary": "LyreBird's files that have a VoxPop place, copied from `b9f631f` and renamed, area by area, each area passing its own copied tests.",
+      "units": [
+        "skel-repo",
+        "skel-engine-paths",
+        "skel-engine-media",
+        "skel-launcher",
+        "skel-install",
+        "skel-ui-build",
+        "skel-ui-lib",
+        "skel-ui-state",
+        "skel-ui-e2e-mock"
+      ]
+    },
+    {
+      "id": "p03",
+      "name": "Adapted modules",
+      "summary": "The copied engine, launcher and test modules changed to the SPEC: roots, CLI, identity, auth, redaction, child environments, isolation, storage paths, audio, helpers, GPU readings and the launcher's start, tray and quit.",
+      "units": [
+        "config-roots",
+        "run-engine",
+        "main-cli",
+        "lifecycle-identity",
+        "auth-requests",
+        "auth-sessions",
+        "redact-logging",
+        "hostenv",
+        "test-isolation",
+        "library-paths",
+        "audio-flac",
+        "helpers-nokill",
+        "gpu-readings",
+        "launcher-start",
+        "launcher-window",
+        "launcher-quit"
+      ]
+    },
+    {
+      "id": "p04",
+      "name": "New: GPU safety core",
+      "summary": "Lease v1, the fake device, the foreign-GPU guard, the evidence trail, admission, the arbiter, incidents and the sweep, each tested with stubs and fakes.",
+      "units": [
+        "lease-files",
+        "lease-locking",
+        "fake-device",
+        "guard",
+        "evidence-trail",
+        "incident-notes",
+        "admission",
+        "arbiter-core",
+        "arbiter-lane",
+        "incidents-procedure",
+        "incidents-settle",
+        "sweep"
+      ]
+    },
+    {
+      "id": "p05",
+      "name": "New: schema v1",
+      "summary": "The database file, migration 1, records, states, settings, consistency checks and backups.",
+      "units": [
+        "db-core",
+        "db-schema",
+        "db-records",
+        "db-states",
+        "db-settings",
+        "dbcheck",
+        "backup-disk"
+      ]
+    },
+    {
+      "id": "p06",
+      "name": "New: worker protocol and fakes",
+      "summary": "Protocol v1, the registry, fault injection, the fake TTS and ASR, both workers, the engine-side client and host pool, and the arbiter wired to real fake hosts.",
+      "units": [
+        "registry",
+        "protocol-messages",
+        "protocol-loop",
+        "faults",
+        "fake-tts-audio",
+        "fake-tts-faults",
+        "fake-asr",
+        "gpu-worker-host",
+        "gpu-worker-faults",
+        "nq-worker-fake",
+        "worker-client",
+        "host-pool",
+        "arbiter-hosts"
+      ]
+    },
+    {
+      "id": "p07",
+      "name": "New: the take pipeline",
+      "summary": "Seeds, WER and CER, NQ gate v0, work items, the take writer, the perform-check flow and start-up recovery.",
+      "units": [
+        "seeds-nq-text",
+        "nq-gate",
+        "scheduler-items",
+        "take-writer",
+        "pipeline-flow",
+        "recovery"
+      ]
+    },
+    {
+      "id": "p08",
+      "name": "New: API v1",
+      "summary": "The app core, views, the status chip's composition, and the admin, state, Booth and GPU routes.",
+      "units": [
+        "app-core",
+        "views",
+        "chip-engine",
+        "routes-admin",
+        "routes-state",
+        "routes-booth",
+        "routes-gpu"
+      ]
+    },
+    {
+      "id": "p09",
+      "name": "New: events and engine assembly",
+      "summary": "Server-sent events, the start-up and shutdown sequences, and the OpenAPI contract.",
+      "units": [
+        "events-stream",
+        "events-coalesce",
+        "engine-startup",
+        "engine-shutdown",
+        "openapi"
+      ]
+    },
+    {
+      "id": "p10",
+      "name": "New: studio shell",
+      "summary": "Tokens, fonts, icons, primitives, the shell, the status chip, the Settings drawer, the Booth preview, the gallery, the launcher's look and the sign-off pack.",
+      "units": [
+        "ui-tokens",
+        "ui-fonts",
+        "icon-mark",
+        "ui-icons",
+        "kit-buttons-fields",
+        "kit-choices-overlays",
+        "kit-status",
+        "ui-keyboard",
+        "ui-api-state",
+        "ui-shell",
+        "ui-chip",
+        "ui-settings",
+        "ui-booth",
+        "ui-mock",
+        "ui-gallery",
+        "ui-gallery-shell",
+        "launcher-look",
+        "ui-shooter"
+      ]
+    },
+    {
+      "id": "p11",
+      "name": "End-to-end fake slice and M0 fault tests",
+      "summary": "Dev scripts, the slice in T0 and e2e, the launcher self-test, install.ps1, the nine fault tests, the exit fixture and the fake exit.",
+      "units": [
+        "dev-scripts",
+        "slice-t0",
+        "e2e-harness",
+        "launcher-selftest",
+        "install-ps1",
+        "e2e-slice-status",
+        "fault-foreign-holder",
+        "fault-cuda-incident",
+        "fault-vram-poison",
+        "fault-hung-host",
+        "fault-engine-killed",
+        "fault-fork-cpu-isolation",
+        "fixture-db",
+        "m0-fake-exit"
+      ]
+    },
+    {
+      "id": "p12",
+      "name": "Environments",
+      "summary": "The NQ judge's adapter and `nq`; the parity patches, adapter and the `chatterbox` clone (read-only on ChapterStream's side); third-party notices.",
+      "units": [
+        "backend-faster-whisper",
+        "env-nq",
+        "chatterbox-patches",
+        "backend-chatterbox",
+        "env-clone-tools",
+        "env-parity",
+        "notices"
+      ]
+    },
+    {
+      "id": "p13",
+      "name": "Window tooling, on fakes",
+      "summary": "The server shim, `tools/gpu_window.py`, the T2 guards, the probe rules and both window plans, all tested on fakes.",
+      "units": [
+        "server-shim",
+        "window-runner",
+        "window-baseline-kit",
+        "tests-gpu",
+        "window-rules",
+        "window1-steps",
+        "window2-steps"
+      ]
+    },
+    {
+      "id": "p14",
+      "name": "LyreBird lease patch",
+      "summary": "Prepared on throwaway clones, then applied by the one LyreBird-patch unit.",
+      "units": [
+        "lb-patch-lease",
+        "lb-patch-worker",
+        "lb-patch-diff",
+        "lb-apply"
+      ]
+    },
+    {
+      "id": "p15",
+      "name": "Machine baseline",
+      "summary": "The read-only machine-baseline research note, and SPEC §19's module map.",
+      "units": [
+        "machine-baseline",
+        "spec-module-map"
+      ]
+    },
+    {
+      "id": "p16",
+      "name": "GPU window 1",
+      "summary": "Idle baseline, parity smoke test and RAM, golden set, NQ placement probe, then decisions and fixtures. Every unit here is gpu.",
+      "units": [
+        "w1-preflight-baseline",
+        "w1-parity-smoke",
+        "w1-golden",
+        "w1-nq-probe",
+        "w1-decide"
+      ]
+    },
+    {
+      "id": "p17",
+      "name": "GPU window 2",
+      "summary": "For each engine: its environment from pinned sources with install scripts read first (not gpu), then its spike (gpu); then the verdicts.",
+      "units": [
+        "w2-env-chatterbox-v3",
+        "w2-spike-chatterbox-v3",
+        "w2-env-qwen3tts",
+        "w2-spike-qwen3tts",
+        "w2-env-voxcpm2",
+        "w2-spike-voxcpm2",
+        "w2-env-zonos3",
+        "w2-build-zonos3-ggml",
+        "w2-spike-zonos3-cuda",
+        "w2-spike-zonos3-ggml",
+        "w2-wrapup"
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "env-python",
+      "title": "VoxPop's Python 3.12.13 and the setup script's core",
+      "deps": [],
+      "owns": [
+        "setup/setup-engine.sh",
+        "setup/python.lock.json",
+        "setup/env_tools.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§14.2: `setup-engine.sh python 3.12.13` runs `uv python install --no-bin` into `<app home>/python/` with `~/.local/bin` unchanged; `python.lock.json` pins uv 0.11.21 and records `sys_version` and `manifest_sha256`",
+        "§1.8.3, §14.3: the variables for every setup process; never `pip install`, `uv add` or `uv lock`; §14.4 `env_tools.py manifest`; §14.5 setup logs"
+      ],
+      "lyrebird_sources": [
+        "setup/setup-env.sh (patterns only; its interpreter copy is replaced)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash -n /mnt/c/repos/VoxPop/setup/setup-engine.sh",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh python 3.12.13",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh python 3.12.13  # second run: verifies and changes nothing",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /home/david/.local/share/voxpop/python/cpython-3.12.13-linux-x86_64-gnu/bin/python3.12 -I -c 'import sys; print(sys.version)'"
+      ],
+      "acceptance": "VoxPop's own CPython 3.12.13 is installed under `~/.local/share/voxpop/python/`, `setup/python.lock.json` records its `sys_version` and manifest hash, and a second run changes nothing.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "env-resolved",
+      "title": "Build, lock and stamp `resolved` environments; re-home `tools`",
+      "deps": [
+        "env-python"
+      ],
+      "owns": [
+        "setup/envs/tools/requirements.in",
+        "setup/envs/tools/requirements.lock.txt",
+        "setup/envs/tools/env.lock.json",
+        "setup/download-models.sh",
+        "setup/tools.in",
+        "setup/tools.lock.txt"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh",
+        "setup/env_tools.py"
+      ],
+      "spec": [
+        "§14.4: `setup/tools.in` and `tools.lock.txt` move to `setup/envs/tools/` (old files deleted); `<env> lock` runs `uv pip compile --generate-hashes` and writes `env.lock.json` (sorted keys, LF)",
+        "§14.5 build steps 1–7 (old env moved aside, `uv pip sync --require-hashes`, stamp, rollback) and `env_stale`; §14.9: `download-models.sh` builds `tools` through `setup-engine.sh`"
+      ],
+      "lyrebird_sources": [
+        "setup/setup-env.sh:40-97 (venv build and freeze patterns)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh tools lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh tools",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/download-models.sh --check"
+      ],
+      "acceptance": "`tools` is rebuilt from `setup/envs/tools/` on VoxPop's own interpreter with a matching stamp, and `download-models.sh --check` still reports all nine models present.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "env-control",
+      "title": "The torch-free `control` environment and the standard check",
+      "deps": [
+        "env-resolved",
+        "env-python"
+      ],
+      "owns": [
+        "setup/envs/control/requirements.in",
+        "setup/envs/control/requirements.lock.txt",
+        "setup/envs/control/env.lock.json",
+        "engine/voxpop_engine/__init__.py",
+        "engine/voxpop_engine/envcheck.py"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh",
+        "setup/env_tools.py"
+      ],
+      "spec": [
+        "§14.1 `control` (fastapi, uvicorn, pydantic, httpx, python-multipart, numpy, soundfile, jiwer, regex, more-itertools, pytest; `forbid: [torch]`), pinned to LyreBird's `engine/lock.txt` versions where shared",
+        "§14.7 `python -m voxpop_engine.envcheck --env <key> [--mode full]`: stamp, python, distributions, files, sys_path, imports, no_cuda_context, no_torch; standard library only; `__init__.py` holds only the docstring (decided)"
+      ],
+      "lyrebird_sources": [
+        "engine/lock.txt (versions of shared packages)",
+        "engine/lyrebird_engine/__init__.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh control lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh control",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh control --full-check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh tools --check"
+      ],
+      "acceptance": "`control` builds from its hashed lock, its standard and full checks pass (including `no_torch` and `no_cuda_context`), and `tools` passes the standard check too.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "skel-repo",
+      "title": "Repo files, dev helpers and the copy-hygiene test",
+      "deps": [
+        "env-control"
+      ],
+      "owns": [
+        ".gitignore",
+        "README.md",
+        "LICENSE",
+        "engine/py.sh",
+        "engine/pytest.ini",
+        "engine/tests/conftest.py",
+        "engine/tests/test_hygiene.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.2–§2.3: copy only through `git show b9f631f:<path>`, renamed in the same change; §2.4 `.gitignore` plus `!engine/tests/fixtures/db/*.db` (D8); §2.5 LICENSE; README",
+        "§9.13 `py.sh` and `pytest.ini` (`testpaths = tests`); conftest's temporary-root fixtures renamed",
+        "§1.1.1 copy hygiene over every file git would track outside `docs/`, untracked-not-ignored included (D7), with listed exceptions"
+      ],
+      "lyrebird_sources": [
+        ".gitignore",
+        "README.md",
+        "engine/py.sh",
+        "engine/pytest.ini",
+        "engine/tests/conftest.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "`engine/py.sh -m pytest -q` runs in `control` from `engine/`, and the copy-hygiene test passes over the whole tree.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "skel-engine-paths",
+      "title": "Copy and rename config, interop, library and gpu, with their tests",
+      "deps": [
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/config.py",
+        "engine/voxpop_engine/interop.py",
+        "engine/voxpop_engine/library.py",
+        "engine/voxpop_engine/gpu.py",
+        "engine/tests/test_interop.py",
+        "engine/tests/test_library.py",
+        "engine/tests/test_gpu.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.2–§2.3 (`config.py:15-21`: VoxPop, 8680, 8681–8685) and §1.1.1's variable map; config's music catalogue (`config.py:150-337`) is not copied"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/config.py:1-147, 338-376",
+        "engine/lyrebird_engine/interop.py",
+        "engine/lyrebird_engine/library.py",
+        "engine/lyrebird_engine/gpu.py",
+        "engine/tests/test_interop.py",
+        "engine/tests/test_library.py",
+        "engine/tests/test_gpu.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_interop.py tests/test_library.py tests/test_gpu.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The four modules import as `voxpop_engine.*` with VoxPop names, and their copied tests pass.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "skel-engine-media",
+      "title": "Copy and rename audio, auth and events, with their tests",
+      "deps": [
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/audio.py",
+        "engine/voxpop_engine/auth.py",
+        "engine/voxpop_engine/events.py",
+        "engine/tests/test_audio.py",
+        "engine/tests/test_auth.py",
+        "engine/tests/test_events.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.2, §1.1.1: `vp_session`, `X-VP-Launcher`, `vp-*` thread names; behaviour unchanged until adapted"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/audio.py",
+        "engine/lyrebird_engine/auth.py",
+        "engine/lyrebird_engine/events.py",
+        "engine/tests/test_audio.py",
+        "engine/tests/test_auth.py",
+        "engine/tests/test_events.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_audio.py tests/test_auth.py tests/test_events.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "audio, auth and events import as `voxpop_engine.*` with VoxPop names, and their copied tests pass.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "skel-launcher",
+      "title": "Copy and rename the launcher, its build script and the icon maker",
+      "deps": [
+        "skel-repo"
+      ],
+      "owns": [
+        "launcher/VoxPop.cs",
+        "launcher/build.ps1",
+        "setup/make_icon.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.3 LyreBird.cs and build.ps1 rows: every name, mutex, header, `VP_*` tag, resource, port, folder and user-facing string; C# 5 only (§4.8)",
+        "`make_icon.py` writes `voxpop.ico` and `voxpop-256.png` (art replaced in `icon-mark`); build.ps1 runs it through `engine/py.sh`"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs",
+        "launcher/build.ps1",
+        "setup/make_icon.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../setup/make_icon.py",
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py"
+      ],
+      "acceptance": "`launcher\\build.ps1` compiles `VoxPop.exe` with the embedded `VoxPop.voxpop.ico`, and no LyreBird name is left in the three files.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "skel-install",
+      "title": "Copy and rename install.ps1",
+      "deps": [
+        "skel-launcher"
+      ],
+      "owns": [
+        "setup/install.ps1"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.3 install.ps1 row; CRLF; §4.13: dot-sourcing only defines its functions"
+      ],
+      "lyrebird_sources": [
+        "setup/install.ps1"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \". C:/repos/VoxPop/setup/install.ps1; exit 0\"",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py"
+      ],
+      "acceptance": "`install.ps1` parses and dot-sources with VoxPop names, defining its functions without running anything.",
+      "gpu": false,
+      "est_minutes": 8
+    },
+    {
+      "id": "skel-ui-build",
+      "title": "Copy the UI build setup: package, Vite, TypeScript and entry",
+      "deps": [
+        "skel-repo"
+      ],
+      "owns": [
+        "ui/package.json",
+        "ui/package-lock.json",
+        "ui/vite.config.ts",
+        "ui/tsconfig.json",
+        "ui/tsconfig.node.json",
+        "ui/tsconfig.test.json",
+        "ui/tsconfig.e2e.json",
+        "ui/index.html",
+        "ui/README.md",
+        "ui/src/main.tsx",
+        "ui/src/App.tsx",
+        "ui/src/index.css",
+        "ui/tests/setup.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.2 stack at LyreBird's pins with `@fontsource/*` dropped; `voxpop-ui`, Node ≥22.12, §9.13 scripts; §1.7.1 Vite on 8695 (strictPort) proxying to `VOXPOP_ENGINE_URL` (default :8690); no `vite preview`; target chrome129",
+        "§18.13 erratum 7: `lang=\"en-GB\"` and a dark color-scheme; App.tsx a placeholder until `ui-shell`; the lock regenerated once, then `npm ci`"
+      ],
+      "lyrebird_sources": [
+        "ui/package.json",
+        "ui/package-lock.json",
+        "ui/vite.config.ts",
+        "ui/tsconfig.json",
+        "ui/tsconfig.node.json",
+        "ui/tsconfig.test.json",
+        "ui/tsconfig.e2e.json",
+        "ui/index.html",
+        "ui/README.md",
+        "ui/src/main.tsx",
+        "ui/src/App.tsx",
+        "ui/src/index.css:1-16",
+        "ui/tests/setup.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm ci && npm run typecheck && npm run build"
+      ],
+      "acceptance": "`npm run build` produces `ui/dist/index.html` from a `voxpop-ui` package with no font packages.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "skel-ui-lib",
+      "title": "Copy the UI libraries and the API client, with their tests",
+      "deps": [
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/src/lib/format.ts",
+        "ui/src/lib/motion.ts",
+        "ui/src/lib/useAction.ts",
+        "ui/src/lib/storage.ts",
+        "ui/src/lib/notify.ts",
+        "ui/src/lib/keyboard.ts",
+        "ui/src/api/client.ts",
+        "ui/src/api/types.ts",
+        "ui/tests/format.test.ts",
+        "ui/tests/storage.test.ts",
+        "ui/tests/client.test.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.2: `voxpop.*` storage keys with no legacy migration; notify without the jingle or pixel favicon; the client keeps request, ApiError, helpers, timeouts, the 401 handler and SSE decoding, with routes under `/api/v1/` (§1.6); music types dropped"
+      ],
+      "lyrebird_sources": [
+        "ui/src/lib/format.ts",
+        "ui/src/lib/motion.ts",
+        "ui/src/lib/useAction.ts",
+        "ui/src/lib/storage.ts",
+        "ui/src/lib/notify.ts",
+        "ui/src/lib/keyboard.ts",
+        "ui/src/api/client.ts:1-172, 369-430",
+        "ui/src/api/types.ts",
+        "ui/tests/format.test.ts",
+        "ui/tests/storage.test.ts",
+        "ui/tests/client.test.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The libraries and client typecheck under VoxPop names with no music types, and the copied format, storage and client tests pass.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "skel-ui-state",
+      "title": "Copy the kept stores, the player, and the session, toast and load-failed parts",
+      "deps": [
+        "skel-ui-lib"
+      ],
+      "owns": [
+        "ui/src/state/bootstrap.ts",
+        "ui/src/state/session.ts",
+        "ui/src/state/toasts.ts",
+        "ui/src/state/live.ts",
+        "ui/src/state/server.ts",
+        "ui/src/state/ui.ts",
+        "ui/src/audio/player.ts",
+        "ui/src/shell/LoadFailed.tsx",
+        "ui/src/shell/SessionScreen.tsx",
+        "ui/src/shell/Toasts.tsx",
+        "ui/tests/stores.test.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.2: the kept `components/` parts move to `src/shell/`; the job, take, studio and library stores are dropped; live.ts's watchdog, ui.ts's motion mirror and the shared `<audio>` player are kept"
+      ],
+      "lyrebird_sources": [
+        "ui/src/state/bootstrap.ts",
+        "ui/src/state/session.ts",
+        "ui/src/state/toasts.ts",
+        "ui/src/state/live.ts:1-115",
+        "ui/src/state/server.ts",
+        "ui/src/state/ui.ts",
+        "ui/src/audio/player.ts",
+        "ui/src/components/LoadFailed.tsx",
+        "ui/src/components/SessionScreen.tsx",
+        "ui/src/components/Toasts.tsx",
+        "ui/tests/stores.test.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The stores, player and shell parts typecheck and build, and the kept store tests pass.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "skel-ui-e2e-mock",
+      "title": "Copy the e2e harness, the process lister and the shooter",
+      "deps": [
+        "skel-ui-state"
+      ],
+      "owns": [
+        "ui/e2e/harness.ts",
+        "ui/e2e/auth.e2e.ts",
+        "ui/e2e/wsl-procs.sh",
+        "ui/mock/audio.ts",
+        "ui/mock/shoot.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.3 ui row (`VOXPOP_E2E_*`, `pgrep -f voxpop_engine`, port 8694); `mock/server.ts`, `data.ts`, `prompting.ts`, `e2e/app.e2e.ts` and `shots.ts` are not copied (§9.9.2)"
+      ],
+      "lyrebird_sources": [
+        "ui/e2e/harness.ts",
+        "ui/e2e/auth.e2e.ts",
+        "ui/e2e/wsl-procs.sh",
+        "ui/mock/audio.ts",
+        "ui/mock/shoot.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm run typecheck",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py"
+      ],
+      "acceptance": "The harness, auth suite, process lister and shooter typecheck under VoxPop names.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "config-roots",
+      "title": "config: version, ports, paths and roots",
+      "deps": [
+        "skel-engine-paths"
+      ],
+      "owns": [
+        "engine/tests/test_config.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/config.py"
+      ],
+      "spec": [
+        "§1.6 `VERSION = \"0.0.1\"`; §1.7.1 ports; §1.8, §3.6, §4.3: one `Paths`/`default_paths()` with the precedence and every refusal (relative, `/mnt/` home or models, OneDrive, the fake-mode rules); `wsl_to_win`",
+        "§9.2: the real paths come from `$HOME`, so tests use a temporary HOME; §13.13: no silent library fallback"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/config.py:30-147, 338-376"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_config.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every root resolves by §4.3's precedence, and each refusal of §4.3 and §9.2 has a passing test on a temporary HOME.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "run-engine",
+      "title": "run-engine.sh with its environment checks and exact allowlist",
+      "deps": [
+        "config-roots"
+      ],
+      "owns": [
+        "engine/run-engine.sh",
+        "engine/tests/test_run_engine.py",
+        "engine/tests/test_setup_scripts.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§4.2 steps 1–6 (`no_env`/`env_mismatch` exit 3; `exec env -i <allowlist> python -s -m voxpop_engine`); §3.8 row 1 and §4.14 row 4 with a stub engine",
+        "§14.3: a T0 scan of `setup/` for forbidden installs; §2.6: every built env has `setup/envs/<key>/`"
+      ],
+      "lyrebird_sources": [
+        "engine/run-engine.sh"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_run_engine.py tests/test_setup_scripts.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Against a temporary install home, run-engine.sh prints `no_env` or `env_mismatch` with exit 3, a stub engine sees only the allowlist, and the setup scan passes.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "main-cli",
+      "title": "Engine CLI, port binding and the VP_* stdout protocol",
+      "deps": [
+        "config-roots"
+      ],
+      "owns": [
+        "engine/voxpop_engine/__main__.py",
+        "engine/tests/test_main.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§4.1 options, refused combinations, `--version`, port candidates, eth0 only inside 172.16.0.0/12; §4.7 `VP_*` lines (format, order, fields, 64 KiB; a failed write logged once)",
+        "§4.5 step 5: the secret read byte by byte; start-up and shutdown are stubs until `engine-startup` and `engine-shutdown`"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/__main__.py:1-200 (parser, secret read, bind_sockets, serve)",
+        "engine/tests/test_main.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_main.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each option rule of §4.1 and the line format of §4.7 has a passing test, and `python -m voxpop_engine --version` prints `voxpop 0.0.1`.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lifecycle-identity",
+      "title": "Process identity, the pid file and engine.lock",
+      "deps": [
+        "config-roots",
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/lifecycle.py",
+        "engine/tests/test_lifecycle.py",
+        "engine/tests/fixtures/proc/"
+      ],
+      "also_edits": [
+        "engine/tests/test_hygiene.py"
+      ],
+      "spec": [
+        "§4.4 identity (module, app home, `VOXPOP_OWNER_HOME`), `python_module`, realpath, orphans, start ticks; LyreBird and ChapterStream `/proc` fixtures never match (a hygiene exception); §3.6 `engine.lock` and `engine.pid`; the sweep's actions are `sweep`'s"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/lifecycle.py:38-235 (python_module, matching, pid file)",
+        "engine/tests/test_lifecycle.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_lifecycle.py tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The matcher finds only this app home's processes in the /proc fixtures, never LyreBird's or ChapterStream's, and the pid file and lock behave as §3.6 says.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "auth-requests",
+      "title": "Request checks and response headers",
+      "deps": [
+        "skel-engine-media",
+        "config-roots"
+      ],
+      "owns": [
+        "engine/tests/test_auth_requests.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/auth.py",
+        "engine/tests/test_auth.py"
+      ],
+      "spec": [
+        "§5.1–§5.2: Host and Origin allowlists kept in dev mode; `Origin: null` and cross-site `Sec-Fetch-Site` refused; the port-unscoped cookie check; response headers and CSP; no `Access-Control-*`; §5.6 tests 1 and 6"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/auth.py",
+        "engine/tests/test_auth.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_auth.py tests/test_auth_requests.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§5.6 tests 1 and 6 pass in real and dev mode.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "auth-sessions",
+      "title": "Launcher secret, launch token, nonces, sessions and route classes",
+      "deps": [
+        "auth-requests",
+        "skel-engine-media"
+      ],
+      "owns": [
+        "engine/tests/test_auth_sessions.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/auth.py",
+        "engine/tests/test_auth.py"
+      ],
+      "spec": [
+        "§5.3.1–§5.3.6: the secret and launch token; nonce → `vp_session` (single use, 120 s, 16 nonces, 64 sessions); route classes; dev mode; §5.6 tests 2–5 with a fake clock"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/auth.py",
+        "engine/tests/test_auth.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_auth.py tests/test_auth_sessions.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§5.6 tests 2–5 pass.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "redact-logging",
+      "title": "Redaction, log lines and credential hygiene at start-up",
+      "deps": [
+        "config-roots"
+      ],
+      "owns": [
+        "engine/voxpop_engine/redact.py",
+        "engine/voxpop_engine/credentials.py",
+        "engine/tests/test_redact.py",
+        "engine/tests/test_credentials.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§5.4.4: the secret registry and PATTERNS, `redact_text()`, a formatter on every handler, noisy loggers at WARNING, 500s with a ref; §1.8.8 UTC log lines",
+        "§5.4.2: the credential scrub with one WARNING, core dumps off; §5.4.1 M0 key-file states (never opened in fake or dev mode); the module is `credentials.py` (D3)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/__main__.py:95-110 (logging set-up)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_redact.py tests/test_credentials.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every sample line of §5.4.4 redacts as specified, and the start-up scrub removes four planted credentials with one WARNING (§5.6 test 8, engine part).",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "hostenv",
+      "title": "Child-process environments",
+      "deps": [
+        "redact-logging"
+      ],
+      "owns": [
+        "engine/voxpop_engine/hostenv.py",
+        "engine/tests/test_hostenv.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§5.4.5: environments built from nothing (credential names refused); §3.4 identity marks; §1.8.3 and §14.8 per-env variables, `nq` on CPU and GPU, and each env's `host_env`"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/config.py:356-366 (WORKER_ENV)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hostenv.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "`hostenv.build()` returns only allowlisted names for every host kind, carries the identity marks, and refuses a credential name (§5.6 test 8).",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "test-isolation",
+      "title": "Test isolation: socket guard, paid guard, path check and test roots",
+      "deps": [
+        "redact-logging",
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/netguard.py",
+        "engine/voxpop_engine/paid/__init__.py",
+        "engine/voxpop_engine/paid/guard.py",
+        "engine/tests/test_isolation.py",
+        "engine/tests/helpers/__init__.py",
+        "engine/tests/helpers/roots.py",
+        "engine/tests/helpers/tools.py"
+      ],
+      "also_edits": [
+        "engine/tests/conftest.py"
+      ],
+      "spec": [
+        "§9.7.1 autouse guards (socket guard with `own_addresses`, `VOXPOP_NETGUARD=1`, paid guard, path check); §9.8.1 `/tmp/vp-test-<8 hex>/` roots, kept on failure",
+        "§5.5.2 paid modes and the guard (`PaidCallRefused`), §5.6 test 10; `import torch` fails in `control`; `helpers/tools.py` loads `tools/*.py` by path (D9)"
+      ],
+      "lyrebird_sources": [
+        "engine/tests/conftest.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_isolation.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A test that connects off the machine, builds a paid SDK client or resolves a real root fails with the right error, and every existing test still passes under the guards.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "library-paths",
+      "title": "Stored paths, library names and atomic placement",
+      "deps": [
+        "config-roots",
+        "skel-engine-paths"
+      ],
+      "owns": [],
+      "also_edits": [
+        "engine/voxpop_engine/library.py",
+        "engine/tests/test_library.py"
+      ],
+      "spec": [
+        "§1.8.8 stored paths, slugs, Windows-legal names of at most 200 characters, `.part` + fsync + rename + folder fsync, never overwrite (`-2`, `-3`); §1.8.6 the six folders; §13.2.2 the `work:` layout; §13.13"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/library.py:117-245 (slugify, unique_path, _place, store_file)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_library.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Stored-path resolution refuses every escape, names are Windows-legal, and placement never leaves a partial file or overwrites one.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "audio-flac",
+      "title": "Host-output checks and 24-bit FLAC takes",
+      "deps": [
+        "skel-engine-media"
+      ],
+      "owns": [],
+      "also_edits": [
+        "engine/voxpop_engine/audio.py",
+        "engine/tests/test_audio.py"
+      ],
+      "spec": [
+        "§13.4.5: float32 WAV checks (`bad_audio`), 24-bit FLAC at the native rate, an overshoot recorded as `encode_gain`, never a clip; §1.4.1 dBFS; LyreBird's QC kept"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/audio.py",
+        "engine/tests/test_audio.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_audio.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A float32 WAV round-trips to a 24-bit FLAC with the same frames, and NaN, infinite or empty audio is refused with `bad_audio`.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "helpers-nokill",
+      "title": "CPU helpers and interop calls that are never killed on a timeout",
+      "deps": [
+        "hostenv",
+        "skel-engine-paths"
+      ],
+      "owns": [
+        "engine/voxpop_engine/helpers.py",
+        "engine/tests/test_helpers.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/interop.py",
+        "engine/tests/test_interop.py"
+      ],
+      "spec": [
+        "§3.3: on a timeout or cancel, SIGTERM, 10 s, then abandon and log; never SIGKILL or `subprocess.run(timeout=)`; samplers never overlap (`not_measurable`); §3.4 helper environment; §3.8 row 5"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/interop.py",
+        "engine/tests/test_interop.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_helpers.py tests/test_interop.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A fake helper that ignores SIGTERM is abandoned and logged and its job fails with the reason, and no code path sends SIGKILL.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "gpu-readings",
+      "title": "GPU readings behind injectable interfaces",
+      "deps": [
+        "helpers-nokill",
+        "skel-engine-paths"
+      ],
+      "owns": [
+        "engine/tests/fixtures/gpu/"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/gpu.py",
+        "engine/tests/test_gpu.py"
+      ],
+      "spec": [
+        "§10.11.1 `DeviceMemory`, `WindowsGpu` and `Clock`; §10.7.1: a failed reading is `not_measurable`; §10.8.2: utilisation only from Windows; fakes wired in `fake-device`"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu.py",
+        "engine/tests/test_gpu.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each interface parses recorded nvidia-smi outputs, and a failing query yields `not_measurable`.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "launcher-start",
+      "title": "Launcher: options, paths, port pre-check and the engine start",
+      "deps": [
+        "skel-launcher"
+      ],
+      "owns": [],
+      "also_edits": [
+        "launcher/VoxPop.cs"
+      ],
+      "spec": [
+        "§4.8 options, exit codes, paths, single instance, UTC logs without secrets; start steps 1–7 (listener pre-check, secret, `wsl.exe` suspended in a Job Object, exact `WSLENV`, 180 s inactivity, `VP_READY` checks, health then relay); the failure dialog",
+        "§6.6's route names win over §4.9's (`/api/v1/admin/nonces`; D19)"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs:60-360 (Program, SingleInstance, AppPaths)",
+        "launcher/LyreBird.cs:1180-1560 (EngineProcess)",
+        "launcher/LyreBird.cs (TcpRelay, EngineApi)"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py"
+      ],
+      "acceptance": "The launcher compiles with §4.8's start sequence; its behaviour is proven by the self-test in `launcher-selftest`.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "launcher-window",
+      "title": "Launcher: window, tray, alerts, keep-awake and power",
+      "deps": [
+        "launcher-start",
+        "skel-launcher"
+      ],
+      "owns": [],
+      "also_edits": [
+        "launcher/VoxPop.cs"
+      ],
+      "spec": [
+        "§4.9: admin calls, Chrome (never Edge) opened with a nonce, the window-closed rules, the tray, alerts once per key while no UI client (§7.7; D19), keep-awake on `busy`, power forwarding, session end"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs (Chrome, TrayApp, SetKeepAwake, power and session handlers)"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1"
+      ],
+      "acceptance": "The launcher compiles with §4.9's window, tray and power behaviour.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "launcher-quit",
+      "title": "Launcher: the quit chain, with no kills",
+      "deps": [
+        "launcher-window",
+        "skel-launcher"
+      ],
+      "owns": [
+        "engine/tests/test_launcher_source.py"
+      ],
+      "also_edits": [
+        "launcher/VoxPop.cs"
+      ],
+      "spec": [
+        "§4.10 steps 1–8 with deadline-driven waits, the hung and backstop dialogs, the receipt and fake-root removal by pattern; §3.3: no Linux signal, helpers abandoned; a T0 scan forbids kill calls in VoxPop.cs"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs:2488-2568 (escalation, replaced)",
+        "launcher/LyreBird.cs (Vram.ReadUsedMb, Vram.ReadSettledMb)"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_launcher_source.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The launcher compiles with §4.10's quit chain, and the source scan finds no kill path.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lease-files",
+      "title": "Lease v1: directory, lock-file identity, notes and the holder",
+      "deps": [
+        "config-roots",
+        "test-isolation",
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/lease.py",
+        "engine/tests/test_lease_files.py",
+        "engine/tests/fixtures/lease/"
+      ],
+      "also_edits": [
+        "engine/tests/test_hygiene.py"
+      ],
+      "spec": [
+        "§10.2.1–§10.2.4: the real directory from the password database, the fake-directory rules and refusals, start-up checks 1–4 and the lease identity, holder and waiter notes; §10.3.8 the holder from `/proc/locks`; standard library only; §11.3 C1, C2 (a LyreBird note fixture), C4, C10"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_lease_files.py tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "C1, C2, C4 and C10 pass, and the holder is identified from `/proc/locks` on a temporary lease directory.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lease-locking",
+      "title": "Lease v1: acquire, waits, turn-taking and release",
+      "deps": [
+        "lease-files"
+      ],
+      "owns": [
+        "engine/tests/test_lease_locking.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/lease.py"
+      ],
+      "spec": [
+        "§10.3.1–§10.3.7: one open file description per host, acquire by polling with the waiter note, cancel within 1.1 s, sections, release order, 2.0 s turn-taking; §10.12; §11.3 C3, C5, C6"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_lease_locking.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "C3, C5 and C6 pass across processes on a temporary lease directory.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fake-device",
+      "title": "The fake device, the section ledger and fake time",
+      "deps": [
+        "gpu-readings",
+        "lease-files",
+        "skel-engine-paths"
+      ],
+      "owns": [
+        "engine/voxpop_engine/fake_device.py",
+        "engine/tests/test_fake_device.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/gpu.py"
+      ],
+      "spec": [
+        "§9.6.1–§9.6.5: `fake/device.json`, fake VRAM and settle, the other seams, the section ledger and its replay, fake time; `gpu.py` returns these under `--fake`; a worker-side module"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_fake_device.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A scripted device.json drives every seam, fake VRAM settles or never settles as set, and the ledger replay catches two overlapping sections.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "guard",
+      "title": "The foreign-GPU guard and the other-apps table",
+      "deps": [
+        "fake-device",
+        "helpers-nokill",
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/guard.py",
+        "engine/voxpop_engine/foreign_apps.py",
+        "engine/tests/test_guard.py",
+        "engine/tests/fixtures/guard/"
+      ],
+      "also_edits": [
+        "engine/tests/test_hygiene.py"
+      ],
+      "spec": [
+        "§10.8.1–§10.8.5, §10.8.7: when it runs, its read-only samples, the baseline from `gpu.idle_baseline`, the verdict (1,536 MiB, 10 points), the apps table in `foreign_apps.py` (a hygiene exception), `lyrebird_sharing`; fixture `ProcessScan` (§10.11.1)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_guard.py tests/test_hygiene.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Fixture process tables and scripted samples give `clear`, `shared` (naming the app, or `unknown`) and `not_measurable` exactly as §10.8.4 says.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "evidence-trail",
+      "title": "Evidence trail: kernel log, rolling record, Windows events, lease log and versions",
+      "deps": [
+        "fake-device",
+        "helpers-nokill"
+      ],
+      "owns": [
+        "engine/voxpop_engine/evidence.py",
+        "engine/tests/test_evidence.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§10.10.1–§10.10.5: the kmsg stream (100 lines/s cap), the rolling record (3 s; 60 min; 24 hourly files), Windows events, the lease log, the version record; §10.11.1 fakes; nothing real opened in fake mode"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_evidence.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On fakes the kernel log, rolling record and lease log capture scripted lines and samples at their intervals and caps, and fake mode never opens a real source.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "incident-notes",
+      "title": "Incident notes and alerts",
+      "deps": [
+        "evidence-trail",
+        "redact-logging"
+      ],
+      "owns": [
+        "engine/tests/test_incident_notes.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/evidence.py"
+      ],
+      "spec": [
+        "§10.10.6 notes in `logs/incidents/<id>/`, redacted; §10.10.7 and §7.7 alerts with stable keys and one surface each; `gpu_wedged` always shows"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_incident_notes.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "An incident note written from scripted evidence has every §10.10.6 field and no planted key, and its alert is emitted once.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "admission",
+      "title": "VRAM and RAM budgets and admission",
+      "deps": [
+        "fake-device"
+      ],
+      "owns": [
+        "engine/voxpop_engine/admission.py",
+        "engine/tests/test_admission.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§10.7.1–§10.7.6: readings; VRAM per host and model (1.10 margin, 600 MiB context, 1,024 MiB increment); admission (3,072 / 4,096 / 2,048 MiB, 10 s re-check); RAM; three `oom` pause the lane; spill and pressure"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_admission.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Admission admits or refuses each scripted reading exactly as §10.7.3 says, with its reason.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "arbiter-core",
+      "title": "The GPU arbiter: requests, priorities, order and the dispatch loop",
+      "deps": [
+        "lease-locking",
+        "admission",
+        "guard"
+      ],
+      "owns": [
+        "engine/voxpop_engine/arbiter.py",
+        "engine/tests/test_arbiter.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§10.5.1–§10.5.4: requests, priority classes, order and fairness, the dispatch loop (lease → guard → admission → send); one GPU-heavy command at a time; stub clients until `arbiter-hosts`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_arbiter.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "With stub clients at most one GPU-heavy command is ever in flight, and priorities and fairness hold.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "arbiter-lane",
+      "title": "GPU lane states, switch costs and the guard's verdicts",
+      "deps": [
+        "arbiter-core"
+      ],
+      "owns": [
+        "engine/tests/test_arbiter_lane.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/arbiter.py"
+      ],
+      "spec": [
+        "§10.5.5–§10.5.6 switch costs, announced waits, lane states and the GPU status; §10.8.6 verdict actions (remembered proceed, `unknown` once, activity always waits, re-check every 30 s)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_arbiter_lane.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every lane state of §10.5.6 is reachable with its reason, and each verdict of §10.8.6 leads to its action.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "incidents-procedure",
+      "title": "Device incidents: records, procedure, quarantine, breakers and the canary",
+      "deps": [
+        "arbiter-lane",
+        "incident-notes"
+      ],
+      "owns": [
+        "engine/voxpop_engine/incidents.py",
+        "engine/tests/test_incidents.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§10.9.1–§10.9.4, §10.9.7: records, the ordered procedure with back-off 30 s × 2^(k−1) up to 900 s, quarantine at two incidents, breakers B1–B3, the canary; a state machine wired in `arbiter-hosts`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_incidents.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Scripted incidents walk §10.9.2's steps in order, quarantine an item at its second incident, and trip each breaker at its threshold.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "incidents-settle",
+      "title": "Settle, the wedged GPU, sleep and resume, and incidents at start",
+      "deps": [
+        "incidents-procedure"
+      ],
+      "owns": [
+        "engine/tests/test_incidents_settle.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/incidents.py"
+      ],
+      "spec": [
+        "§10.9.5 settle (0.5 s; 4 flat within 16 MiB; ≥2 s; ≥50% back; 120 s); §10.9.6 wedged (lease kept; the next start paused); §10.9.8 sleep and resume; §10.9.9 at start"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_incidents_settle.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A settle that never comes marks the GPU wedged with the lease kept, and resume runs the canary before any work.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "sweep",
+      "title": "The start-up sweep",
+      "deps": [
+        "lifecycle-identity",
+        "lease-files",
+        "helpers-nokill"
+      ],
+      "owns": [
+        "engine/tests/test_sweep.py",
+        "engine/tests/fixtures/sweep/"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/lifecycle.py"
+      ],
+      "spec": [
+        "§10.4.8: a stale engine waited for 90 s, never killed; lease holders get SIGTERM only; lease-free orphans killed after 10 s and logged; state D limit 60 s; §4.5 step 7; §10.11.2 tests 10–11"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/lifecycle.py:236-290 (the sweep; its SIGKILL path is replaced)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_sweep.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§10.11.2 tests 10 and 11 pass: a lease holder gets SIGTERM only, a lease-free orphan is killed after its grace and logged, and LyreBird's processes never match.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "db-core",
+      "title": "Database file, connection, ids and canonical JSON",
+      "deps": [
+        "config-roots"
+      ],
+      "owns": [
+        "engine/voxpop_engine/db.py",
+        "engine/voxpop_engine/ids.py",
+        "engine/tests/test_db.py",
+        "engine/tests/test_ids.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.2 the file, connection, pragmas, refusals and a read-only second connection; §12.3; §1.2.1 ids and derived ids, §1.3 times and §1.4.3 canonical JSON in `ids.py` (standard library; joins §8.15's worker-side list: D5)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/db.py:60-150 (ids, times, fts_query)",
+        "engine/lyrebird_engine/db.py:542-670 (connection, RLock, WAL, BEGIN IMMEDIATE, migrations)",
+        "engine/tests/test_db.py (plumbing cases only)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_db.py tests/test_ids.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every refusal of §12.2 happens with its message on a temporary database, the pragmas are set, and canonical JSON matches §1.4.3.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "db-schema",
+      "title": "Schema v1 and the migration runner",
+      "deps": [
+        "db-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/sql/schema_v1.sql",
+        "engine/tests/test_db_schema.py",
+        "docs/build/spec-errata/db-schema.md"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/db.py",
+        "docs/SPEC.md"
+      ],
+      "spec": [
+        "§12.4: migration 1 from `docs/build/inputs/schema_v1.sql` (112 statements; checked by validate.py and validate2.py); puts the eight blocks into SPEC §12.4 and logs erratum E1",
+        "§12.9 the runner (`complete_statement`, one transaction, a `migrations` row, a newer schema refused); §12.10.1's Schema and Rules rows"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/db.py:156-222 (migration 1 as strings; replaced)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_db_schema.py tests/test_db.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Migration 1 builds a database equal to running `schema_v1.sql` alone, the SQL equals SPEC §12.4's blocks, and every guard refuses its bad write.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "db-records",
+      "title": "Records with structure: the Booth, recipes, judges and the fixture voice",
+      "deps": [
+        "db-schema"
+      ],
+      "owns": [
+        "engine/voxpop_engine/records.py",
+        "engine/tests/test_records.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.5.1 the Booth and Lab projects, once, with `base_seed`, and one fixture voice (§12.1); §12.5.2 recipes and §12.5.3 judges as derived ids; `id_collision`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_records.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Identical definitions share one recipe or judge row, a different one raises `id_collision`, and the Booth exists exactly once after any number of opens.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "db-states",
+      "title": "States, completion transactions and measurements",
+      "deps": [
+        "db-records"
+      ],
+      "owns": [
+        "engine/voxpop_engine/states.py",
+        "engine/tests/test_states.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.6 states and their recomputation; §12.7 items 3–4: completion compare-and-set (late, stale, duplicate); §12.4.6 `perf_stats` rules"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_states.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§12.10.1's Completion, States and Measurements rows pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "db-settings",
+      "title": "Settings and properties",
+      "deps": [
+        "db-records"
+      ],
+      "owns": [
+        "engine/voxpop_engine/settings.py",
+        "engine/tests/test_settings.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.8: the settings registry (types, defaults, validation; read-only and raise-only keys; no secret-like key) and properties; §6.17 test 9"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_settings.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A patch with one bad key changes nothing, invalid stored values read as their defaults, and no secret-like key can exist.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "dbcheck",
+      "title": "Consistency checks and search",
+      "deps": [
+        "db-states"
+      ],
+      "owns": [
+        "engine/voxpop_engine/dbcheck.py",
+        "engine/tests/test_dbcheck.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.10.1's consistency checks on the read-only connection, and its Search row (accents folded, hostile FTS input harmless)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/db.py (fts_query)",
+        "engine/tests/test_db.py (search cases)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_dbcheck.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each consistency check catches its seeded fault and passes on a clean database.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "backup-disk",
+      "title": "Backups, daily and before migrations, and disk readings",
+      "deps": [
+        "db-schema",
+        "library-paths",
+        "db-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/backup.py",
+        "engine/voxpop_engine/disk.py",
+        "engine/tests/test_backup.py",
+        "engine/tests/test_disk.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/db.py"
+      ],
+      "spec": [
+        "§13.8.1–§13.8.2 `daily` and `premigrate` backups (read-only `VACUUM INTO` a `.part`, quick_check, sidecar, kept per reason; a failed premigrate stops start-up); §13.10's M0 disk readings and the `stop` level"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/lifecycle.py:294-334 (daily backup)",
+        "engine/lyrebird_engine/db.py:600-620 (VACUUM INTO)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_backup.py tests/test_disk.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A write commits while a backup runs, every backup passes `quick_check` with its sidecar, pruning keeps the right number per reason, and a failed `premigrate` stops the migration.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "registry",
+      "title": "Registry: engines, hosts, models, ParamSpec v1 and capability manifests",
+      "deps": [
+        "config-roots"
+      ],
+      "owns": [
+        "engine/voxpop_engine/registry.py",
+        "engine/tests/test_registry.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§1.1.4 keys; §8.6 ModelInfo and ParamSpec v1 with validation (never clamped); §15.7–§15.8 the parity models; §16.2 the Whisper models; capability manifests from `capabilities/<engine>.json` (D6); `registry_sha256`; standard library only"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/config.py:150-322 (ParamSpec, ModelSpec and BackendSpec patterns)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_registry.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The registry describes `chatterbox` and `nq` with §15.7's ParamSpecs, and validates or refuses parameter sets exactly as §8.6 says.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "protocol-messages",
+      "title": "Protocol v1: framing, commands, events, errors and exit codes",
+      "deps": [
+        "registry"
+      ],
+      "owns": [
+        "engine/voxpop_engine/protocol.py",
+        "engine/tests/test_protocol.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.4 framing and the 1 MiB limit; §8.5 `ready` with `code_sha256` and `registry_sha256`; §8.7 commands validated (unknown fields and real-mode `fault` refused); §8.8–§8.9; §8.11.3, §8.12.1, §8.12.3; §8.17"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu_worker.py:1106-1160 (read_lines, ProtocolWriter)",
+        "engine/tests/test_worker_fake.py (framing cases)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_protocol.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The test_protocol.py inventory passes: framing, the 1 MiB limit, parsing and refusals, ParamSpec validation, `fault` refused in real mode, event shapes and exit codes.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "protocol-loop",
+      "title": "Protocol v1: the host loop, cancel, ping, drain, signals and the lease fd",
+      "deps": [
+        "protocol-messages",
+        "lease-locking"
+      ],
+      "owns": [
+        "engine/tests/test_protocol_loop.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/protocol.py"
+      ],
+      "spec": [
+        "§8.3 hardening; §8.11.1 every cancel case; `ping` within 1 s mid-command; §8.10 and §10.3.3 lease-fd rules and a synchronise point before terminal events; §8.11.4–§8.11.5, §10.4.5–§10.4.6 drains (exit 4, 3) with `LOCK_EX`, never `LOCK_UN`"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu_worker.py:1158-1464 (Worker loop, cancel thread, main)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_protocol_loop.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "An in-process loop with a dummy backend answers `ping` within 1 s mid-command, cancels at a step, and drains on stdin EOF and SIGTERM without unlocking the lease fd.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "faults",
+      "title": "Fault tokens, the fault field and crash points",
+      "deps": [
+        "registry"
+      ],
+      "owns": [
+        "engine/voxpop_engine/faults.py",
+        "engine/tests/test_faults.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.5.1 the token grammar, removal before anything reads the text, refusals; §9.5.2 placement by stage; §9.5.3 the catalogue; §9.6.6 crash points (an unknown one stops start-up)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu_worker.py:85-100 (prompt tokens)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_faults.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every catalogue entry parses with its defaults, tokens are removed with their faults placed by stage, and a crash point fires on its n-th reach.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "fake-tts-audio",
+      "title": "The fake TTS: speech-like audio, timing and its sidecar",
+      "deps": [
+        "faults",
+        "protocol-messages",
+        "db-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/fake_tts.py",
+        "engine/tests/test_fake_tts.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.3.1–§9.3.4: the real host's keys and ParamSpecs with a 40-zero `model_rev`; deterministic speech-like audio on the 2⁻¹² grid with the param effects; 20 ms cancel steps and stray prints; the sidecar, with `audio_key()` defined here (D5)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu_worker.py:700-800 (FakeBackend, _simulate_steps)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_fake_tts.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§9.3.2's properties pass: byte-identical repeats, duration within ±15%, the 2⁻¹² grid, exact-zero pauses and sidecar intervals within 1 ms.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fake-tts-faults",
+      "title": "The fake TTS: generate, load and prepare faults",
+      "deps": [
+        "fake-tts-audio",
+        "fake-device"
+      ],
+      "owns": [
+        "engine/tests/test_fake_tts_faults.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/fake_tts.py"
+      ],
+      "spec": [
+        "§9.5.3's generate, load and prepare faults as the fake TTS applies them (cuda exit 2 and crash inside the section; hang ignoring all but SIGUSR1; fork); §9.6.2 VRAM registration; §9.6.4 ledger lines"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_fake_tts_faults.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every generate, load and prepare fault shows up as §9.5.3's table says.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fake-asr",
+      "title": "The fake ASR",
+      "deps": [
+        "fake-tts-faults"
+      ],
+      "owns": [
+        "engine/voxpop_engine/fake_asr.py",
+        "engine/tests/test_fake_asr.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.4 steps 1–8 (sidecar by audio key, words, segments, VAD, ASR faults, timing, the fake judge, never a GPU); §8.9.2 the result document"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_fake_asr.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "For a fake take's FLAC the fake ASR returns exactly the sidecar's words, applies each ASR fault, and refuses audio it has no sidecar for.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "gpu-worker-host",
+      "title": "The TTS host entry point on the fake backend",
+      "deps": [
+        "protocol-loop",
+        "fake-tts-faults"
+      ],
+      "owns": [
+        "engine/voxpop_engine/gpu_worker.py",
+        "engine/voxpop_engine/backends/__init__.py",
+        "engine/tests/test_gpu_worker_fake.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.1–§8.2 options; the backend chosen for `--host` (real backends imported only inside a leased `load`); §8.5 `ready`; §8.7 on the fake (several models, evict, voice cache, the `voice_unknown` retry); §8.9; §9.7.2 `--selfcheck`; §9.2 the real lease fd refused"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/gpu_worker.py:1300-1464 (main; PDEATHSIG becomes SIGTERM)",
+        "engine/tests/test_worker_fake.py:1-1000"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_worker_fake.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The host-basics part of §9.7.1's test_gpu_worker_fake.py inventory passes against real subprocess hosts on a test lease, and `--selfcheck` passes in `control`.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "gpu-worker-faults",
+      "title": "The TTS host under faults, lease waits and drains",
+      "deps": [
+        "gpu-worker-host"
+      ],
+      "owns": [
+        "engine/tests/test_gpu_worker_faults.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.7.1 row 2's fault and drain cases (cancel, oom, cuda, crash, hang, lease waits, stdin EOF, parent gone, PDEATHSIG, engine SIGKILL), in a sibling test file (D9)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_worker_faults.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every fault and drain case of §9.7.1 row 2 passes, and no host is ever killed except by itself or the test's own clean-up.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "nq-worker-fake",
+      "title": "The NQ worker on the fake ASR",
+      "deps": [
+        "gpu-worker-host",
+        "fake-asr"
+      ],
+      "owns": [
+        "engine/voxpop_engine/nq_worker.py",
+        "engine/tests/test_nq_worker_fake.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.1–§8.2 `--device`; §8.7.5 the result written to a file; §16.1; §9.11 test 8's CPU refusals; `nice` 10 (§16.4); `--selfcheck`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_nq_worker_fake.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The test_nq_worker_fake.py inventory passes, including the CPU-placement refusals.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "worker-client",
+      "title": "The engine-side worker client",
+      "deps": [
+        "gpu-worker-faults",
+        "nq-worker-fake",
+        "hostenv"
+      ],
+      "owns": [
+        "engine/voxpop_engine/worker_client.py",
+        "engine/tests/test_worker_client.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.13 `WorkerClient` (FIFO, cancel bypass, non-blocking sends, stderr tail, respawn, the lease handle at spawn, no kill method), spawned from the loop thread (§3.2); §8.11.2 clocks and bounds, `on_late`; §8.12.2 codes"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/worker_client.py:141-655 (WorkerClient)",
+        "engine/tests/test_worker_fake.py:1001-1165"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_worker_client.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The test_worker_client.py inventory passes against fake hosts, and the client has no code path that kills a host.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "host-pool",
+      "title": "Host pool: Tier 1 residency, idle unload and hung hosts",
+      "deps": [
+        "worker-client",
+        "arbiter-lane"
+      ],
+      "owns": [
+        "engine/voxpop_engine/host_pool.py",
+        "engine/tests/test_host_pool.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.13 one client per host; §10.6.1 Tier 1; §10.6.2 refused before a probe; idle unload at 10 min; §10.3.3, §10.3.5 the engine's hold through start, teardown and settle; §10.4.1–§10.4.3 timeouts, hung hosts, cancel; never a kill on a timeout"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/worker_client.py:658-750 (WorkerPool; replaced)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_host_pool.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On fakes at most one GPU host is ever alive, an idle host unloads after the scaled idle time, and a hung host gets no signal but SIGUSR1.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "arbiter-hosts",
+      "title": "Wire the arbiter, the host pool and incidents together",
+      "deps": [
+        "host-pool",
+        "incidents-settle",
+        "arbiter-core",
+        "incidents-procedure"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_arbiter_hosts.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/arbiter.py",
+        "engine/voxpop_engine/host_pool.py",
+        "engine/voxpop_engine/incidents.py"
+      ],
+      "spec": [
+        "§10.5.4 end to end with fake hosts; §10.9.2 wired to the pool (shutdown under the engine's hold, settle, restart, canary first); §10.11.2 tests 13–14"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_arbiter_hosts.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "With fake hosts the ledger never shows two processes in a section, a `cuda` fault walks the incident procedure, and §10.11.2 tests 13 and 14 pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "seeds-nq-text",
+      "title": "Seed schedule, text normaliser, WER and CER",
+      "deps": [
+        "skel-repo"
+      ],
+      "owns": [
+        "engine/voxpop_engine/seeds.py",
+        "engine/voxpop_engine/textnorm.py",
+        "engine/tests/test_seeds.py",
+        "engine/tests/test_textnorm.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§17.7, §15.5 the seed schedule; §16.6 Whisper's EnglishTextNormalizer vendored as `textnorm.py` from a pinned commit (MIT); WER and CER from jiwer; §17.7's skip and hallucination classes"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_seeds.py tests/test_textnorm.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Seeds match hand-computed vectors, and WER and CER match hand-worked cases after normalisation.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "nq-gate",
+      "title": "NQ gate v0, judge records and NQ check rows",
+      "deps": [
+        "seeds-nq-text",
+        "db-records"
+      ],
+      "owns": [
+        "engine/voxpop_engine/nq.py",
+        "engine/tests/test_nq.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§16.3 the judge's fields and id (fake: `asr: fake`); §16.5 gate v0 (`not_run`, `pass`, `listen` with reasons; never `retry`) and its fields; §16.12's T0 rows"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_nq.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Gate v0 gives `pass`, `listen` (with each reason) and `not_run` exactly as §16.5 says on fixture word rows.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "scheduler-items",
+      "title": "Scheduler: work items, lanes, pause, cancel and quarantine",
+      "deps": [
+        "db-states",
+        "db-settings",
+        "arbiter-hosts"
+      ],
+      "owns": [
+        "engine/voxpop_engine/scheduler.py",
+        "engine/tests/test_scheduler.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§12.6.2 transitions; priorities (§10.5.2); the GPU lane through the arbiter and a CPU lane for CPU NQ (§16.4); §6.9 pause, resume and cancel; §10.9.3 quarantine; §4.6 step 1; no cancel watchdog (§8.17)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/scheduler.py:293-315 (pause, resume, stop now)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_scheduler.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Items move only through §12.6.2's transitions, pause, resume and cancel behave as §6.9 says, and an item that crashes its host twice is quarantined.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "take-writer",
+      "title": "The take writer and provenance",
+      "deps": [
+        "scheduler-items",
+        "library-paths",
+        "audio-flac",
+        "backup-disk"
+      ],
+      "owns": [
+        "engine/voxpop_engine/takes.py",
+        "engine/tests/test_takes.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§13.5.1 steps 1–8; §13.3 and §0 rule 7: every provenance field; §13.4.2–§13.4.4 file first, row second, write intents; §13.10 `stop`; §9.6.6's four take crash points; `perf_stats`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_takes.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§13.12's take-writer row passes: a 24-bit FLAC at the native rate whose hash, size and frames match its row, committed after the rename, and nothing stored for bad or mismatched results.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "pipeline-flow",
+      "title": "Perform, take, check and verdict",
+      "deps": [
+        "take-writer",
+        "nq-gate",
+        "worker-client",
+        "faults",
+        "scheduler-items"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_pipeline.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/scheduler.py"
+      ],
+      "spec": [
+        "§6.9's flow (line and item in one transaction; tokens removed and placed by stage; the scheduled seed; `<item>:<n>` req ids; the take event before done); §16.1 the check item by `nq_placement`; the 350-character limit and `lab_only` refusal (§15.8–§15.9)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_pipeline.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "In-process with fake hosts, one line yields exactly one take with full provenance and one gate-v0 check, and `{{fault:garble}}` yields `listen` with a mismatch.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "recovery",
+      "title": "Start-up recovery",
+      "deps": [
+        "pipeline-flow"
+      ],
+      "owns": [
+        "engine/voxpop_engine/recovery.py",
+        "engine/tests/test_recovery.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§13.5.2 steps 1–7 (intents adopted or requeued; interrupted items requeued keeping `dispatch_n`; `.part` and `tmp/` sweeps; recompute; start paused with `restart_recovery`); §12.11; §4.5 step 12"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/db.py:1034-1048 (recover_interrupted)",
+        "engine/lyrebird_engine/lifecycle.py:391-429 (.part sweep)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_recovery.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Leftovers from each crash point resolve as §13.5.2 says (adopted or requeued, never two takes, no `.part` left), and the queue comes back paused.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "app-core",
+      "title": "API core: the Engine, errors, request rules, static UI, health and session",
+      "deps": [
+        "auth-sessions",
+        "redact-logging",
+        "db-core",
+        "test-isolation"
+      ],
+      "owns": [
+        "engine/voxpop_engine/app.py",
+        "engine/voxpop_engine/routes/__init__.py",
+        "engine/tests/test_app.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§6.1–§6.3 and §1.5 errors; §6.2 request rules (415, 413, 400 for unknown fields and params, 404 for malformed ids, objects only, cursors, 503 while stopping); §6.5 health within 100 ms without the database, and the session route; §6.15 static UI; §5.4.4 item 3"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/app.py:90-187 (errors, middleware, _Body)",
+        "engine/lyrebird_engine/app.py:560-720 (Engine, build_engine, static files, health, session)",
+        "engine/tests/test_api.py (kept cases)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_app.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§6.17 tests 2, 6 (its 503 part) and 7 pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "views",
+      "title": "API views",
+      "deps": [
+        "app-core",
+        "pipeline-flow",
+        "arbiter-hosts"
+      ],
+      "owns": [
+        "engine/voxpop_engine/views.py",
+        "engine/tests/test_views.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§6.16's views with every documented field (null when empty), in §1.3–§1.4's formats"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_views.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each view serialises a fixture record with every documented field and passes §1.4.2's rules.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "chip-engine",
+      "title": "The status chip, composed by the engine",
+      "deps": [
+        "views"
+      ],
+      "owns": [
+        "engine/voxpop_engine/chip.py",
+        "engine/tests/test_chip.py",
+        "engine/tests/fixtures/format_vectors.json",
+        "ui/src/gallery/chip-fixtures.json"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.8.1–§18.8.5 the chip object, §18.8.3's states and priorities, §18.8.4's vectors shared through `fixtures/format_vectors.json`; §18.8.8 `python -m voxpop_engine.chip --fixtures` with an up-to-date test; the launcher's 63-character tooltip"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_chip.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each row of §18.8.3 has a passing case with its priority, and chip-fixtures.json regenerates byte for byte.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "routes-admin",
+      "title": "Admin routes for the launcher",
+      "deps": [
+        "chip-engine",
+        "scheduler-items",
+        "admission",
+        "incidents-settle",
+        "app-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/routes/admin.py",
+        "engine/tests/test_routes_admin.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§6.6 the launcher routes, with status built from memory only; the admin class (§5.3.4); §6.17 test 8"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_routes_admin.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every admin route answers only with the launcher header, and status answers within 50 ms with 10,000 items queued without touching the database.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "routes-state",
+      "title": "State, settings and engine routes, and environment health",
+      "deps": [
+        "views",
+        "db-settings",
+        "registry",
+        "app-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/routes/state.py",
+        "engine/voxpop_engine/envs.py",
+        "engine/tests/test_routes_state.py",
+        "engine/tests/test_envs.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§6.7 state and settings; §6.8 the engine catalogue and its checks; §14.7's quick and health checks in `envs.py` (no subprocess); fakes report installed (§9.3.1)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_routes_state.py tests/test_envs.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The catalogue reports each environment's health from its stamp without a subprocess, and a settings patch with one bad key changes nothing.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "routes-booth",
+      "title": "Booth, segment, take, audio, queue and work-item routes",
+      "deps": [
+        "routes-state",
+        "pipeline-flow",
+        "app-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/routes/booth.py",
+        "engine/tests/test_routes_booth.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§6.9 perform-line with every field rule and error, the lists, the queue and work items; §6.10 audio from its file (Range, ETag, If-Range, 304, `file_missing`); §6.17 tests 3–5"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/app.py:495-519 (Range handling)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_routes_booth.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§6.17 tests 4 and 5 and the route part of test 3 pass: Range answers, honest-capability refusals and cursor walking.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "routes-gpu",
+      "title": "GPU, host, guard and incident routes",
+      "deps": [
+        "views",
+        "arbiter-hosts",
+        "app-core"
+      ],
+      "owns": [
+        "engine/voxpop_engine/routes/gpu.py",
+        "engine/tests/test_routes_gpu.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§6.11's routes and their 409 refusals"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_routes_gpu.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Each §6.11 route answers its documented shape and refuses the states it must with 409 `conflict`.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "events-stream",
+      "title": "Events: the stream, topics and catalogue",
+      "deps": [
+        "app-core",
+        "views",
+        "skel-engine-media"
+      ],
+      "owns": [
+        "engine/voxpop_engine/routes/events.py",
+        "engine/tests/test_events_stream.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/events.py",
+        "engine/tests/test_events.py",
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§7.1 the stream (`hello`, keepalive at 15 s, `gpu` every 10 s, `bye`, 16 streams); §7.2 topics; §7.3 the M0 catalogue; §7.6; §7.8 tests 4, 6, 7"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/events.py",
+        "engine/lyrebird_engine/app.py (SSE route)",
+        "engine/tests/test_events.py"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_events.py tests/test_events_stream.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§7.8 tests 4, 6 and 7 pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "events-coalesce",
+      "title": "Events: coalescing, throttling, slow clients, alerts and notices",
+      "deps": [
+        "events-stream",
+        "incident-notes",
+        "skel-engine-media"
+      ],
+      "owns": [
+        "engine/tests/test_events_coalesce.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/events.py"
+      ],
+      "spec": [
+        "§7.4 coalescing and ordering; §7.5 overflow resync; §7.7 alerts and notice dedupe; §7.8 tests 1–3, 5, 8, 9"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_events.py tests/test_events_stream.py tests/test_events_coalesce.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§7.8 tests 1, 2, 3, 5, 8 and 9 pass with a fake clock.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "engine-startup",
+      "title": "Engine assembly: the start-up sequence",
+      "deps": [
+        "main-cli",
+        "sweep",
+        "backup-disk",
+        "recovery",
+        "routes-admin",
+        "routes-booth",
+        "routes-gpu",
+        "events-coalesce",
+        "evidence-trail",
+        "app-core"
+      ],
+      "owns": [
+        "engine/tests/helpers/live_engine.py",
+        "engine/tests/test_startup.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/__main__.py",
+        "engine/voxpop_engine/app.py",
+        "engine/tests/test_main.py"
+      ],
+      "spec": [
+        "§4.5 steps 1–18 in order, its failures and the 5 s budget; §9.2's fake-mode refusals before any write; real mode refuses `VOXPOP_FAKE_*`; live test engines on 8691–8693 (`helpers/live_engine.py`)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_startup.py tests/test_main.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A live fake engine on 8691 prints its `VP_STARTING` lines and `VP_READY` within 5 s, and each start-up error code of §4.7 is produced by its fixture.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "engine-shutdown",
+      "title": "Engine assembly: the shutdown sequence and the drain",
+      "deps": [
+        "engine-startup",
+        "main-cli",
+        "app-core"
+      ],
+      "owns": [
+        "engine/tests/test_shutdown.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/__main__.py",
+        "engine/voxpop_engine/app.py"
+      ],
+      "spec": [
+        "§4.6 steps 1–6 (drain, the hung phase, hosts stopped under the engine's hold, close, `VP_EXIT`), stdin EOF and `left_running`; §10.4.7; §3.8 rows 3–4; §4.14's rows"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_shutdown.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Shutdowns by the admin route, stdin EOF and SIGTERM each end in `VP_EXIT` with exit 0, a slow fake host is never killed, and Keep waiting extends a hung host's deadline.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "openapi",
+      "title": "The OpenAPI document and the contract test",
+      "deps": [
+        "engine-shutdown",
+        "routes-state",
+        "events-stream"
+      ],
+      "owns": [
+        "tools/export_openapi.py",
+        "docs/api/openapi-v1.json",
+        "engine/tests/test_openapi.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§6.1 `tools/export_openapi.py` → `docs/api/openapi-v1.json`, regenerated and compared in T0; §6.17 test 1"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/export_openapi.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_openapi.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The regenerated document equals `docs/api/openapi-v1.json`, and §6.17 test 1 passes.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "ui-tokens",
+      "title": "Design tokens, base styles and motion",
+      "deps": [
+        "skel-ui-state",
+        "skel-ui-build",
+        "skel-ui-lib"
+      ],
+      "owns": [
+        "ui/src/lib/tokens.ts",
+        "ui/tests/tokens.test.ts"
+      ],
+      "also_edits": [
+        "ui/src/index.css",
+        "ui/src/lib/motion.ts"
+      ],
+      "spec": [
+        "§18.3.1–§18.3.4 tokens, contrast pairs, type, space, motion and reduced motion in `@theme static`; §18.2 `vp-`, `--vp-`, `cssVar()`, no hex in TypeScript"
+      ],
+      "lyrebird_sources": [
+        "ui/src/index.css:15-67 (theme block, reduced-motion variant)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "tokens.test.ts passes: every contrast pair meets its ratio, there is no stray colour token, and no TypeScript file holds a hex colour.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-fonts",
+      "title": "Vendored fonts",
+      "deps": [
+        "ui-tokens",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/src/assets/fonts/",
+        "ui/tests/fonts.test.ts"
+      ],
+      "also_edits": [
+        "ui/src/index.css"
+      ],
+      "spec": [
+        "§18.4 Inter and JetBrains Mono WOFF2 from official releases, `fonts.lock.json` with hashes, OFL files, local `@font-face` only; §2.5"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "fonts.test.ts passes: sizes and hashes match the lock, the licences are present, and no font URL is remote.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "icon-mark",
+      "title": "The app icon: the mark, ICO, PNG and SVG, and the favicon",
+      "deps": [
+        "ui-tokens",
+        "skel-launcher",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/public/voxpop.svg",
+        "ui/public/voxpop-small.svg",
+        "ui/src/lib/appIcon.ts",
+        "engine/tests/test_make_icon.py"
+      ],
+      "also_edits": [
+        "setup/make_icon.py",
+        "ui/index.html"
+      ],
+      "spec": [
+        "§18.5.1 the pop-filter mark; §18.5.2 vector drawing, 4×4 supersampling, nine frames, deterministic output, `--check`, `--frames`, `--svg-dir`; §18.5.3 the favicon and `appIcon.ts`; §18.13 erratum 3"
+      ],
+      "lyrebird_sources": [
+        "setup/make_icon.py:289-363 (PNG and ICO encoders, atomic write)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../setup/make_icon.py --check --svg-dir ../ui/public",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_make_icon.py",
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "make_icon.py writes the same bytes twice, `--check` passes on the committed SVGs, and the ICO holds its nine frames.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-icons",
+      "title": "UI icons and the Icon primitive",
+      "deps": [
+        "ui-tokens"
+      ],
+      "owns": [
+        "ui/src/kit/icons.ts",
+        "ui/src/kit/Icon.tsx",
+        "ui/tests/icons.test.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.5.5 the M0 icon set and its path rule; §18.7.1 Icon"
+      ],
+      "lyrebird_sources": [
+        "ui/src/pixel/Icon.tsx (replaced)",
+        "ui/src/pixel/icons.ts (replaced)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "icons.test.ts passes the path rule for every M0 icon.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "kit-buttons-fields",
+      "title": "Primitives: buttons and fields",
+      "deps": [
+        "ui-icons",
+        "ui-fonts",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/src/kit/Button.tsx",
+        "ui/src/kit/PlayButton.tsx",
+        "ui/src/kit/Field.tsx",
+        "ui/src/kit/fields.tsx"
+      ],
+      "also_edits": [
+        "ui/src/index.css"
+      ],
+      "spec": [
+        "§18.7.1 Button, IconButton, PlayButton, Field and the field family; §18.7.2 variants, sizes, states, one primary per screen, `note` and `shortcut`"
+      ],
+      "lyrebird_sources": [
+        "ui/src/pixel/Button.tsx (behaviour kept)",
+        "ui/src/pixel/controls.tsx:26-40, 208-253"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The primitives typecheck and build with every variant and state of §18.7.1–§18.7.2.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "kit-choices-overlays",
+      "title": "Primitives: choices, overlays and the drawer",
+      "deps": [
+        "kit-buttons-fields",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/src/kit/Segmented.tsx",
+        "ui/src/kit/Slider.tsx",
+        "ui/src/kit/Switch.tsx",
+        "ui/src/kit/Checkbox.tsx",
+        "ui/src/kit/Overlay.tsx",
+        "ui/src/kit/Drawer.tsx"
+      ],
+      "also_edits": [
+        "ui/src/index.css"
+      ],
+      "spec": [
+        "§18.7.1 Segmented (arrow keys; §18.13 erratum 4), Slider, Switch, Checkbox, Modal, ConfirmDialog, Popover and Drawer; §18.10.1–§18.10.2"
+      ],
+      "lyrebird_sources": [
+        "ui/src/pixel/controls.tsx:83-190",
+        "ui/src/pixel/Overlay.tsx:1-110",
+        "ui/src/index.css:544-556, 604-643"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The primitives typecheck and build; their keyboard behaviour is asserted by keyboard.test.ts and the e2e suites.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "kit-status",
+      "title": "Primitives: badges, progress, meter, timecode, empty state and ON AIR",
+      "deps": [
+        "kit-buttons-fields",
+        "skel-ui-lib",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/src/kit/Badge.tsx",
+        "ui/src/kit/Progress.tsx",
+        "ui/src/kit/Meter.tsx",
+        "ui/src/kit/Timecode.tsx",
+        "ui/src/kit/EmptyState.tsx",
+        "ui/src/kit/OnAirTally.tsx"
+      ],
+      "also_edits": [
+        "ui/src/lib/format.ts",
+        "ui/tests/format.test.ts",
+        "ui/src/index.css"
+      ],
+      "spec": [
+        "§18.7.1 badges, progress, meter, timecode, empty state and ON AIR (unwired); §18.7.3's words (`not_run` reads \"Not checked\")"
+      ],
+      "lyrebird_sources": [
+        "ui/src/components/StatusBar.tsx:63-123 (meter)",
+        "ui/src/pixel/Panel.tsx:100"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The timecode vectors pass in format.test.ts, and the primitives build.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "ui-keyboard",
+      "title": "Keyboard handling",
+      "deps": [
+        "kit-choices-overlays",
+        "skel-ui-lib"
+      ],
+      "owns": [
+        "ui/tests/keyboard.test.ts"
+      ],
+      "also_edits": [
+        "ui/src/lib/keyboard.ts"
+      ],
+      "spec": [
+        "§18.10.1–§18.10.3 `resolveKey` over keys × contexts, no clash within a scope, typing never triggers Space or J/K"
+      ],
+      "lyrebird_sources": [
+        "ui/src/lib/keyboard.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "keyboard.test.ts passes over every key and context and finds no clash within a scope.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "ui-api-state",
+      "title": "UI: API v1 types, client and stores",
+      "deps": [
+        "skel-ui-state",
+        "openapi",
+        "skel-ui-lib"
+      ],
+      "owns": [
+        "ui/src/state/booth.ts"
+      ],
+      "also_edits": [
+        "ui/src/api/client.ts",
+        "ui/src/api/types.ts",
+        "ui/src/state/live.ts",
+        "ui/src/state/server.ts",
+        "ui/src/state/bootstrap.ts",
+        "ui/tests/client.test.ts",
+        "ui/tests/stores.test.ts"
+      ],
+      "spec": [
+        "§6's M0 views as TypeScript types (checked against the OpenAPI file) and client calls; §7.6 SSE topics, resync and watchdog; the booth store with LyreBird's `liveMark` guard"
+      ],
+      "lyrebird_sources": [
+        "ui/src/state/jobs.ts:7-32 (liveMark and fromReply pattern)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "client.test.ts and stores.test.ts pass against recorded responses for every M0 route the UI uses.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-shell",
+      "title": "The shell: top bar, routing, title, session screens, toasts and message log",
+      "deps": [
+        "ui-api-state",
+        "kit-choices-overlays",
+        "kit-status",
+        "ui-keyboard",
+        "skel-ui-build",
+        "skel-ui-state",
+        "skel-ui-lib"
+      ],
+      "owns": [
+        "ui/src/shell/TopBar.tsx",
+        "ui/src/shell/MessageLog.tsx",
+        "ui/src/shell/title.ts"
+      ],
+      "also_edits": [
+        "ui/src/App.tsx",
+        "ui/src/main.tsx",
+        "ui/src/shell/SessionScreen.tsx",
+        "ui/src/shell/Toasts.tsx",
+        "ui/src/shell/LoadFailed.tsx",
+        "ui/src/state/ui.ts",
+        "ui/src/state/toasts.ts",
+        "ui/src/lib/notify.ts"
+      ],
+      "spec": [
+        "§18.6.1–§18.6.5 the top bar, hash routing (the nonce removed first), the title from the chip, four session screens, toasts, the message log and in-app alerts"
+      ],
+      "lyrebird_sources": [
+        "ui/src/components/Header.tsx:35-43 (tabs)",
+        "ui/src/App.tsx:32-52"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The app builds with the shell and its four session screens, and the window title follows §18.6.3.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-chip",
+      "title": "The status chip and its popover",
+      "deps": [
+        "ui-shell",
+        "chip-engine"
+      ],
+      "owns": [
+        "ui/src/shell/StatusChip.tsx",
+        "ui/src/shell/ChipPopover.tsx",
+        "ui/src/lib/chip.ts",
+        "ui/tests/chip.test.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.8.1 render the engine's chip (`connecting` up to 10 s, then `offline`); §18.8.6 popover blocks; §18.8.7 look, accessibility, hooks and throttled announcements"
+      ],
+      "lyrebird_sources": [
+        "ui/src/components/StatusBar.tsx (VRAM split, link LED)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "chip.test.ts passes: connecting then offline, window titles, throttled announcements, and unknown reasons and actions.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-settings",
+      "title": "The Settings drawer",
+      "deps": [
+        "ui-shell"
+      ],
+      "owns": [
+        "ui/src/shell/SettingsDrawer.tsx"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§18.9.1–§18.9.3 the drawer and M0's sections (Engines, Paths, General, Advanced › GPU, About with a gallery link); only `pass` reads \"Ready\""
+      ],
+      "lyrebird_sources": [
+        "ui/src/screens/settings/SettingsScreen.tsx (salvaged)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The drawer builds with M0's sections reading `/api/v1/state`, `/api/v1/settings` and `/api/v1/engines`, and only `pass` reads \"Ready\".",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-booth",
+      "title": "The M0 Booth preview",
+      "deps": [
+        "ui-shell",
+        "skel-ui-state"
+      ],
+      "owns": [
+        "ui/src/screens/booth/BoothPreview.tsx"
+      ],
+      "also_edits": [
+        "ui/src/audio/player.ts"
+      ],
+      "spec": [
+        "§18.6.6 the M0 Booth preview (text, engine and voice, Perform, take rows by state and verdict, Details, `/audio` played as \"take (unmastered)\", §6.10)"
+      ],
+      "lyrebird_sources": [
+        "ui/src/audio/player.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "The Booth preview builds and drives the client's perform, event and audio calls.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-mock",
+      "title": "The UI mock engine",
+      "deps": [
+        "ui-api-state",
+        "skel-ui-e2e-mock"
+      ],
+      "owns": [
+        "ui/mock/server.ts",
+        "ui/mock/data.ts"
+      ],
+      "also_edits": [
+        "ui/mock/audio.ts"
+      ],
+      "spec": [
+        "§9.13 the mock on 8696 with `VP_MOCK_READY`, M0's routes and events, `--auth` and the expiry route (§18.11.3 step 5); a `--selfcheck` that starts it, calls each route once and stops it (decided)"
+      ],
+      "lyrebird_sources": [
+        "ui/mock/server.ts (replaced)",
+        "ui/mock/data.ts (replaced)",
+        "ui/mock/audio.ts (WAV helpers)"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm run typecheck && node mock/server.ts --selfcheck"
+      ],
+      "acceptance": "The mock serves every M0 route and event the UI uses on 8696, prints `VP_MOCK_READY`, and its `--selfcheck` (start, call each route once, stop) exits 0.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-gallery",
+      "title": "The gallery page, sections 01–12",
+      "deps": [
+        "kit-status",
+        "kit-choices-overlays",
+        "icon-mark",
+        "ui-fonts",
+        "skel-ui-build"
+      ],
+      "owns": [
+        "ui/gallery.html",
+        "ui/src/gallery/main.tsx",
+        "ui/src/gallery/Gallery.tsx",
+        "ui/src/gallery/fixtures.ts"
+      ],
+      "also_edits": [
+        "ui/vite.config.ts"
+      ],
+      "spec": [
+        "§18.11.1 a second Vite entry, fixtures only, `?motion=reduce`, `data-gallery-ready`, `data-demo-state`; §18.11.2 sections 01–12"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "`npm run build` emits `dist/gallery.html` with sections 01–12, and the page sets `data-gallery-ready` once its fonts load.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-gallery-shell",
+      "title": "The gallery page, sections 13–20",
+      "deps": [
+        "ui-gallery",
+        "ui-chip",
+        "ui-settings",
+        "ui-booth"
+      ],
+      "owns": [],
+      "also_edits": [
+        "ui/src/gallery/Gallery.tsx",
+        "ui/src/gallery/fixtures.ts"
+      ],
+      "spec": [
+        "§18.11.2 sections 13–20 from fixtures (the chip grid from `chip-fixtures.json`)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm test && npm run build"
+      ],
+      "acceptance": "All 20 sections render from fixtures with no API call.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "launcher-look",
+      "title": "Launcher look: tokens, the new splash and dialogs",
+      "deps": [
+        "launcher-quit",
+        "ui-tokens",
+        "icon-mark",
+        "skel-launcher"
+      ],
+      "owns": [
+        "engine/tests/test_palette.py",
+        "engine/tests/test_launcher_version.py"
+      ],
+      "also_edits": [
+        "launcher/VoxPop.cs",
+        "launcher/build.ps1"
+      ],
+      "spec": [
+        "§4.11 Tokens, Segoe UI, the new splash and the restyled and new dialogs; §18.5.4 `--render-splash`; §4.13 build.ps1's rules and version; §18.3.5 shared colours (test_palette.py)"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs:2599-2986 (Palette, PixelFont, IconResource, SplashForm, AskCloseForm)"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_palette.py tests/test_launcher_version.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The launcher builds with the new splash (`--render-splash` writes its PNGs), and the palette and version tests pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "ui-shooter",
+      "title": "The shooter and the sign-off pack",
+      "deps": [
+        "ui-gallery-shell",
+        "ui-mock",
+        "launcher-look",
+        "skel-ui-e2e-mock"
+      ],
+      "owns": [],
+      "also_edits": [
+        "ui/mock/shoot.ts"
+      ],
+      "spec": [
+        "§18.11.3 steps 1–8 (the mock on 8696, the installed Chrome only, the gallery in both motions, app and session shots, icons and splash, the manifest, clean-up by pid and profile); §18.13 erratum 5; §18.11.4 sign-off pending"
+      ],
+      "lyrebird_sources": [
+        "ui/mock/shoot.ts"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm run build && npm run shots"
+      ],
+      "acceptance": "`npm run shots` exits 0 with a complete pack and its manifest under `%LOCALAPPDATA%\\VoxPop\\shots\\`.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "dev-scripts",
+      "title": "dev-engine.sh, selfcheck.sh, and the process and lease-holder helpers",
+      "deps": [
+        "engine-shutdown",
+        "gpu-worker-faults",
+        "nq-worker-fake"
+      ],
+      "owns": [
+        "engine/dev-engine.sh",
+        "engine/selfcheck.sh",
+        "engine/tests/helpers/procs.py",
+        "engine/tests/helpers/lease_holder.py",
+        "engine/tests/test_dev_scripts.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.13 `dev-engine.sh`; §9.7.2 `selfcheck.sh` (fake loop, real imports, `control` without torch, JSON lines); §9.8.3 `helpers/procs.py`; §9.11 `helpers/lease_holder.py`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_dev_scripts.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/selfcheck.sh control",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "`selfcheck.sh control` passes, the dev engine starts on 8690 on a fresh root and stops cleanly, and the lease holder plays another app on a test lease.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "slice-t0",
+      "title": "The M0 slice test (T0)",
+      "deps": [
+        "dev-scripts"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_slice.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.10 steps 1–9 on a live fake engine on 8691, with the garble variant"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_slice.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "test_slice.py passes: one line runs from the API to a played FLAC take with its provenance and NQ verdict.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "e2e-harness",
+      "title": "The e2e harness, process lister and auth suite on VoxPop",
+      "deps": [
+        "dev-scripts",
+        "skel-ui-e2e-mock",
+        "ui-shell"
+      ],
+      "owns": [],
+      "also_edits": [
+        "ui/e2e/harness.ts",
+        "ui/e2e/auth.e2e.ts",
+        "ui/e2e/wsl-procs.sh"
+      ],
+      "spec": [
+        "§9.9.1 the harness (Engine.start, device, ledger, api, stop; the installed Chrome only; `VOXPOP_E2E_*`; guarded clean-up); §9.8.3 `wsl-procs.sh`; §2.6 nothing written into the repo"
+      ],
+      "lyrebird_sources": [
+        "ui/e2e/harness.ts:170-346",
+        "ui/e2e/auth.e2e.ts",
+        "ui/e2e/wsl-procs.sh"
+      ],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm run typecheck && node --test --test-concurrency=1 e2e/auth.e2e.ts"
+      ],
+      "acceptance": "auth.e2e.ts passes against a fake engine on 8694, with the Host and Origin checks kept in dev mode.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "launcher-selftest",
+      "title": "The launcher's self-test",
+      "deps": [
+        "launcher-look",
+        "e2e-harness",
+        "skel-launcher"
+      ],
+      "owns": [],
+      "also_edits": [
+        "launcher/VoxPop.cs"
+      ],
+      "spec": [
+        "§4.12 checks 1–15 on `/tmp/vp-selftest-<8 hex>/` and port 8694; §9.9.3's additions"
+      ],
+      "lyrebird_sources": [
+        "launcher/LyreBird.cs:4064-4353 (SelfTest)"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/launcher/build.ps1",
+        "powershell.exe -NoProfile -Command '$p = Start-Process -FilePath C:/repos/VoxPop/launcher/VoxPop.exe -ArgumentList \"--selftest\" -NoNewWindow -Wait -PassThru; exit $p.ExitCode'"
+      ],
+      "acceptance": "`VoxPop.exe --selftest` exits 0 with all 15 checks PASS.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "install-ps1",
+      "title": "install.ps1 adapted",
+      "deps": [
+        "skel-install",
+        "launcher-selftest"
+      ],
+      "owns": [],
+      "also_edits": [
+        "setup/install.ps1"
+      ],
+      "spec": [
+        "§4.13 steps 1–5 and its switches; every missing prerequisite listed before any change; never builds envs, downloads models, touches the GPU or changes settings; idempotent"
+      ],
+      "lyrebird_sources": [
+        "setup/install.ps1"
+      ],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/setup/install.ps1 -SkipShortcut"
+      ],
+      "acceptance": "`install.ps1 -SkipShortcut` succeeds (UI built, launcher built, self-test passed), and a second run changes nothing.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "e2e-slice-status",
+      "title": "e2e: the slice and status-chip suites",
+      "deps": [
+        "e2e-harness",
+        "ui-booth",
+        "ui-chip",
+        "slice-t0"
+      ],
+      "owns": [
+        "ui/e2e/slice.e2e.ts",
+        "ui/e2e/status.e2e.ts"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.9.2 `slice.e2e.ts` and `status.e2e.ts`; §18.12's e2e row; §7.8 test 10"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "cd /c/repos/VoxPop/ui && npm run e2e"
+      ],
+      "acceptance": "`npm run e2e` passes the auth, slice and status suites, one at a time.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fault-foreign-holder",
+      "title": "Fault test 1: another app holds the lease",
+      "deps": [
+        "slice-t0"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_foreign_holder.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #1 with §10.11.2 #1"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_foreign_holder.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Another app holding the lease delays VoxPop's lines without overlap, every line completes, and a waiting line cancels cleanly.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "fault-cuda-incident",
+      "title": "Fault test 2: a CUDA incident and the breaker",
+      "deps": [
+        "slice-t0"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_cuda_incident.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #2 with §10.11.2 #2"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_cuda_incident.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A CUDA fault walks the incident procedure in order, and a third within the window trips the breaker.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fault-vram-poison",
+      "title": "Fault tests 3 and 4: VRAM never settles; a line crashes its host twice",
+      "deps": [
+        "slice-t0"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_vram_never_settles.py",
+        "engine/tests/scenarios/test_fault_poison_pill.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #3–#4 with §10.11.2 #3–#4"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_vram_never_settles.py tests/scenarios/test_fault_poison_pill.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A never-settling card leaves the GPU wedged with the lease held while CPU work completes, and a poison-pill line is quarantined after exactly two dispatches.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fault-hung-host",
+      "title": "Fault test 5: a hung host is never killed",
+      "deps": [
+        "slice-t0"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_hung_host.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #5 with §10.11.2 #5, including the `hang=2` variant through `on_late`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_hung_host.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A hung host is never signalled except with SIGUSR1, keeps the lease, and its late answer becomes the take.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fault-engine-killed",
+      "title": "Fault test 6: the engine killed at each crash point",
+      "deps": [
+        "slice-t0",
+        "recovery"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_engine_killed.py",
+        "docs/build/spec-errata/fault-engine-killed.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #6 once per crash point (§9.6.6), following §13.5.2's adoption rule (erratum E3, logged here); A's take circled through the engine's code, since the route is M1a (E4, D20)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_engine_killed.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "At every crash point the next engine recovers to exactly one take per attempt, nothing half-written, and a paused queue.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fault-fork-cpu-isolation",
+      "title": "Fault tests 7, 8 and 9: a forked child, CPU NQ without CUDA, isolation guards",
+      "deps": [
+        "slice-t0"
+      ],
+      "owns": [
+        "engine/tests/scenarios/test_fault_forked_child.py",
+        "engine/tests/scenarios/test_fault_cpu_nq_no_cuda.py",
+        "engine/tests/scenarios/test_fault_isolation_guards.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.11 #7–#9 with §10.11.2 #7 and #9, and §5.6 test 10"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/scenarios/test_fault_forked_child.py tests/scenarios/test_fault_cpu_nq_no_cuda.py tests/scenarios/test_fault_isolation_guards.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Fault tests 7, 8 and 9 pass.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "fixture-db",
+      "title": "The M0 exit fixture database",
+      "deps": [
+        "fault-cuda-incident",
+        "slice-t0"
+      ],
+      "owns": [
+        "tools/make_fixture_db.py",
+        "engine/tests/fixtures/db/m0-exit.db",
+        "engine/tests/fixtures/db/m0-exit.json",
+        "engine/tests/test_db_upgrade.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.12, §12.10.2 `make_fixture_db.py --milestone m0` (the slice plus fault test 2; `VACUUM INTO` at most 5 MB; a JSON summary); a newer schema refused (§1.6)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/make_fixture_db.py --milestone m0",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_db_upgrade.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "m0-exit.db is at most 5 MB and passes `quick_check` and dbcheck, and a newer schema is refused with `db`.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "m0-fake-exit",
+      "title": "M0's fake exit: install with the fake desktop icon and prove the slice",
+      "deps": [
+        "install-ps1",
+        "e2e-slice-status",
+        "fault-foreign-holder",
+        "fault-cuda-incident",
+        "fault-vram-poison",
+        "fault-hung-host",
+        "fault-engine-killed",
+        "fault-fork-cpu-isolation",
+        "fixture-db",
+        "ui-shooter"
+      ],
+      "owns": [
+        "docs/build/m0-fake-exit.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "PLAN §15 M0 \"Done when\", fake part; §4.13 `install.ps1 -Fake` (the shortcut to `--fake`, the self-test); the owner's double-click left pending (D17); the record lists each check"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/repos/VoxPop/setup/install.ps1 -Fake",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q",
+        "cd /c/repos/VoxPop/ui && npm run e2e"
+      ],
+      "acceptance": "`install.ps1 -Fake` succeeds with the fake shortcut and a passing self-test, the T0 and e2e suites pass, and the record lists the owner's pending check.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "backend-faster-whisper",
+      "title": "The faster-whisper adapter (the NQ judge), against stubs",
+      "deps": [
+        "nq-worker-fake",
+        "nq-gate"
+      ],
+      "owns": [
+        "engine/voxpop_engine/backends/faster_whisper.py",
+        "engine/tests/test_backend_faster_whisper.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§16.2 construction per placement, every transcribe argument explicit, seed 0, the whole generator, raw word rows, no fallback; §16.3 fields at `ready`; imports only inside `load`; §14.9's missing-file error"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_backend_faster_whisper.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Against stub faster_whisper and ctranslate2 modules the adapter makes exactly §16.2's calls in order and imports neither at module level.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "env-nq",
+      "title": "The `nq` environment and its self-checks",
+      "deps": [
+        "backend-faster-whisper",
+        "dev-scripts",
+        "env-control"
+      ],
+      "owns": [
+        "setup/envs/nq/requirements.in",
+        "setup/envs/nq/requirements.lock.txt",
+        "setup/envs/nq/env.lock.json"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/envcheck.py"
+      ],
+      "spec": [
+        "§14.1 `nq` (faster-whisper 1.2.1, ctranslate2 4.9.2, librosa, the cuBLAS and cuDNN wheels; no torch); §14.7 `ctranslate2`, `no_cuda_context` and `weights`; §9.7.2 and §16.12's T1 row"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh nq lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh nq",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh nq --full-check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/selfcheck.sh nq"
+      ],
+      "acceptance": "`nq` matches its lock, its full check passes with the weights re-hashed, and `selfcheck.sh nq` passes with no CUDA context.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "chatterbox-patches",
+      "title": "Parity patches P1–P7 and S1–S3, against stubs",
+      "deps": [
+        "registry",
+        "protocol-loop",
+        "gpu-worker-host"
+      ],
+      "owns": [
+        "engine/voxpop_engine/backends/chatterbox_patches.py",
+        "engine/tests/test_chatterbox_patches.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§15.3 P1–P7 and S1–S3 with `PATCH_VERSION = \"chatterbox-parity-1\"`, idempotent and at class level; §15.12's T0 row against stubs; `backends/`, not `hosts/` (E2, D4)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_chatterbox_patches.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "§15.12's T0 row passes against stub modules, and applying the patches twice wraps once.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "backend-chatterbox",
+      "title": "The parity adapter: load, prepare, generate, telemetry and its self-test",
+      "deps": [
+        "chatterbox-patches"
+      ],
+      "owns": [
+        "engine/voxpop_engine/backends/chatterbox.py",
+        "engine/tests/test_backend_chatterbox.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§15.2 `from_local` only and no VC model; §15.4 the generation call and its telemetry; §15.5–§15.6, §15.9; the T1 `--selftest` (patch targets present, no CUDA)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_backend_chatterbox.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Against stubs, `manual_seed` is the call immediately before `generate`, the host refuses text over 1,000 characters, and every §15.4 telemetry field is reported.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "env-clone-tools",
+      "title": "Clone tooling for the parity environment",
+      "deps": [
+        "env-control",
+        "run-engine",
+        "env-python"
+      ],
+      "owns": [
+        "engine/tests/test_env_clone.py"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh",
+        "setup/env_tools.py",
+        "engine/voxpop_engine/envcheck.py"
+      ],
+      "spec": [
+        "§14.6 clone steps 1–9 (venv without pip, `cp -R` without hard links, manifest, freeze, pin violations, byte-identical re-clones, path scan, stamp, archive); `lock` refused for clones; §14.7 clone checks"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_env_clone.py tests/test_setup_scripts.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On a small fake source venv in a temporary directory, the clone writes its manifest, freeze and pin violations deterministically and refuses hard links and escaping symlinks.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "env-parity",
+      "title": "The parity environment, cloned from ChapterStream's (read-only)",
+      "deps": [
+        "env-clone-tools",
+        "backend-chatterbox",
+        "dev-scripts"
+      ],
+      "owns": [
+        "setup/envs/chatterbox/env.lock.json",
+        "setup/envs/chatterbox/site-packages.sha256",
+        "setup/envs/chatterbox/pip-freeze.txt",
+        "setup/envs/chatterbox/pin-violations.json"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§14.6: the source facts re-checked (else stop for the owner); the C: space check; `host_env`; ChapterStream's env only read, its listing identical before and after (§0 rule 1); §15.12's T1 row"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh chatterbox",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh chatterbox --full-check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/selfcheck.sh chatterbox",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash -c 'cd /mnt/c/repos/VoxPop/engine && ~/.local/share/voxpop/envs/chatterbox/bin/python -s -m voxpop_engine.backends.chatterbox --selftest'"
+      ],
+      "acceptance": "`chatterbox` is a hard-link-free copy matching its committed manifest, its full check and T1 self-tests pass with no CUDA context, the archive is in `Library\\Backups\\envs\\`, and ChapterStream's environment is unchanged.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "notices",
+      "title": "Third-party notices",
+      "deps": [
+        "env-parity",
+        "env-nq",
+        "ui-fonts",
+        "seeds-nq-text"
+      ],
+      "owns": [
+        "tools/make_notices.py",
+        "THIRD_PARTY_NOTICES.md",
+        "engine/tests/test_notices.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§2.5 inputs (the UI lock, each env's distributions via `-I` importlib.metadata, fonts, textnorm, models.lock.json) with their hashes in the header; §2.6 the input-hash test"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/make_notices.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_notices.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "THIRD_PARTY_NOTICES.md is generated with every input's hash, and the test fails when an input changes.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "server-shim",
+      "title": "The server shim for supervised model servers",
+      "deps": [
+        "protocol-loop",
+        "hostenv",
+        "lease-locking",
+        "sweep"
+      ],
+      "owns": [
+        "engine/voxpop_engine/server_shim.py",
+        "engine/tests/test_server_shim.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§8.14 steps 1–6 (setsid, PDEATHSIG SIGTERM, the ownership marker, the lease fd across exec, an allowlisted env, exec or exit 1); §10.3.9; §10.4.8"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_server_shim.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "A fake server started through the shim leads its own process group, carries the marker, shares the lease description and gets SIGTERM when its supervisor dies.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "window-runner",
+      "title": "gpu_window.py: the run framework, refusals and the evidence tree",
+      "deps": [
+        "engine-shutdown",
+        "guard",
+        "evidence-trail",
+        "dev-scripts"
+      ],
+      "owns": [
+        "tools/gpu_window.py",
+        "engine/tests/test_gpu_window.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§17.1 `run`'s refusals, the real lease with purpose `gpu_window:<id>:<step>`, the guard before contexts, stop rules, the evidence tree, unfinished step folders moved aside on re-run, `report`; `--window last-w1|last-w2` and later CPU-only steps (D10); §9.7.3; §17.8"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_window.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On fakes `run` refuses each forbidden case, and a fake plan writes the evidence tree with `not_run` reasons after a `cuda` fault.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "window-baseline-kit",
+      "title": "gpu_window.py: machine-baseline, kit-check and the fixed texts",
+      "deps": [
+        "window-runner"
+      ],
+      "owns": [
+        "engine/tests/test_gpu_window_baseline.py",
+        "engine/tests/fixtures/golden/texts-v1.json"
+      ],
+      "also_edits": [
+        "tools/gpu_window.py"
+      ],
+      "spec": [
+        "§17.2 `machine-baseline` (read-only, redacted, no CUDA); §17.3 `kit-check` and `kit.json`; the fixed texts in `fixtures/golden/texts-v1.json`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_window_baseline.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On fixtures, machine-baseline renders every §17.2 section, and kit-check accepts a good kit and reports each defect of a bad one.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "tests-gpu",
+      "title": "The T2 tier: guards and smoke tests",
+      "deps": [
+        "window-runner"
+      ],
+      "owns": [
+        "engine/tests_gpu/conftest.py",
+        "engine/tests_gpu/test_smoke.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§9.7.3 T2 guards (`--gpu`, today's date, a real-lease preflight in 60 s, the guard idle, no other engine), otherwise `not_run`; a fresh `/tmp/vp-gpu-<8 hex>/` home; parity and NQ smoke tests"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests_gpu"
+      ],
+      "acceptance": "Without the go-ahead every T2 test is reported `not_run` with its reason, and nothing touches the real lease or a model.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "window-rules",
+      "title": "Probe rules: golden tolerances, determinism, safe length, capability and the NQ decision",
+      "deps": [
+        "seeds-nq-text",
+        "nq-gate",
+        "test-isolation"
+      ],
+      "owns": [
+        "tools/nq_probe.py",
+        "tools/probe_rules.py",
+        "engine/tests/test_probe_rules.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§15.10 tolerances and the regression rule; §17.7 determinism classes and the safe-length and capability rules; §16.7–§16.9 measurements, R1–R6 with the paired bootstrap, the disagreement step and the turbo rule; `nq_probe.py decide`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_probe_rules.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "Every rule is tested on synthetic data with a case for each outcome, including R1–R6 and the disagreement step.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "window1-steps",
+      "title": "Window 1's plan, on fakes",
+      "deps": [
+        "window-baseline-kit",
+        "tests-gpu",
+        "window-rules",
+        "pipeline-flow",
+        "window-runner"
+      ],
+      "owns": [
+        "engine/tests/test_gpu_window_w1.py"
+      ],
+      "also_edits": [
+        "tools/gpu_window.py"
+      ],
+      "spec": [
+        "§17.4 plan w1 and the deterministic K set; results to window.json and, with no engine running, the real database (D12); the no-kit fallback (D13)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_window_w1.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The w1 plan runs end to end on fake hosts with every step's record, and the planted-defect generator gives the same bytes for the same input.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "window2-steps",
+      "title": "Window 2's plan, on fakes",
+      "deps": [
+        "window-runner",
+        "server-shim",
+        "window-rules"
+      ],
+      "owns": [
+        "engine/tests/test_gpu_window_w2.py"
+      ],
+      "also_edits": [
+        "tools/gpu_window.py"
+      ],
+      "spec": [
+        "§17.5 plan w2 (preflight, five spikes in order, `judge`, wrap_up); spike scripts with `--result`; servers through the shim, stopped by process-group SIGTERM; cache listings; caps as `timebox`; §17.6 records (D21)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_gpu_window_w2.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On fakes a spike step writes a schema-1 record and verdict, a fake server is stopped by its process group with SIGTERM only, and a reached cap ends the step with `timebox`.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lb-patch-lease",
+      "title": "LyreBird patch, part 1: gpu_lease.py, paths and C1–C6, C10 (throwaway clone)",
+      "deps": [
+        "lease-locking",
+        "skel-repo"
+      ],
+      "owns": [
+        "tools/lyrebird_patch.sh",
+        "docs/build/lyrebird-patch/part-1.diff"
+      ],
+      "also_edits": [
+        "engine/tests/test_hygiene.py"
+      ],
+      "spec": [
+        "§11.4 `tools/lyrebird_patch.sh`: `prepare` (a fresh `--no-hardlinks` clone at b9f631f and a throwaway uv env from its `engine/lock.txt`), `test` (temporary lease and home, `-p no:cacheprovider`), `save-part <n>`; a hygiene exception",
+        "§11.1 items 1, 5 and 7; §11.2 rows gpu_lease.py, config.py, __main__.py, conftest.py and test_gpu_lease.py (C1–C6, C10)"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/config.py (in the clone)",
+        "engine/lyrebird_engine/__main__.py (in the clone)",
+        "engine/tests/conftest.py (in the clone)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh prepare",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh test"
+      ],
+      "acceptance": "In a throwaway clone LyreBird's whole fake suite passes with the new `gpu_lease.py` and C1–C6 and C10, and part-1.diff is saved.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lb-patch-worker",
+      "title": "LyreBird patch, part 2: engine-held locking, worker rules and C7–C9 (throwaway clone)",
+      "deps": [
+        "lb-patch-lease"
+      ],
+      "owns": [
+        "docs/build/lyrebird-patch/part-2.diff"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§11.1 items 2–4 and 6; §11.2 rows worker_client.py, gpu_worker.py, scheduler.py and test_worker_fake.py (C7–C9); LyreBird's kill paths untouched"
+      ],
+      "lyrebird_sources": [
+        "engine/lyrebird_engine/worker_client.py (in the clone)",
+        "engine/lyrebird_engine/gpu_worker.py (in the clone)",
+        "engine/lyrebird_engine/scheduler.py (in the clone)",
+        "engine/tests/test_worker_fake.py (in the clone)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh prepare",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh test"
+      ],
+      "acceptance": "In a fresh clone with part 1 applied, LyreBird's whole fake suite passes with C7–C9, and part-2.diff is saved.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lb-patch-diff",
+      "title": "LyreBird patch, part 3: its SPEC text, cross-implementation conformance and the owner's diff",
+      "deps": [
+        "lb-patch-worker",
+        "lb-patch-lease",
+        "skel-repo"
+      ],
+      "owns": [
+        "patches/lyrebird-gpu-lease-v1.diff",
+        "tools/lease_conformance.py",
+        "docs/build/lyrebird-patch/part-3.diff"
+      ],
+      "also_edits": [
+        "tools/lyrebird_patch.sh",
+        "engine/tests/test_hygiene.py"
+      ],
+      "spec": [
+        "§11.2 LyreBird's SPEC text; §11.3 `tools/lease_conformance.py` (C3, C5, C7 across both implementations); §11.4 `make-diff` with its cover text, `check-diff`, and `apply-real` and `test-real` for `lb-apply`; hygiene exceptions"
+      ],
+      "lyrebird_sources": [
+        "docs/SPEC.md (LyreBird's, in the clone)"
+      ],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh prepare",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh test",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/lease_conformance.py --clone /tmp/vp-lyrebird-patch-current",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh make-diff",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh check-diff"
+      ],
+      "acceptance": "The combined diff applies with `git apply --check` to a fresh clone at `b9f631f`, LyreBird's fake suite passes on it, and C3, C5 and C7 pass across the two implementations.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "lb-apply",
+      "title": "The LyreBird-patch unit: apply the diff to c:\\repos\\MusicPrompter and run LyreBird's fake tests",
+      "deps": [
+        "lb-patch-diff"
+      ],
+      "owns": [
+        "docs/build/lyrebird-patch/applied.md"
+      ],
+      "also_edits": [
+        "c:/repos/MusicPrompter/engine/lyrebird_engine/",
+        "c:/repos/MusicPrompter/engine/tests/",
+        "c:/repos/MusicPrompter/docs/SPEC.md"
+      ],
+      "spec": [
+        "STATUS.md, 2026-12-08: the one unit that writes to LyreBird, and only the patch's files; checks first (LyreBird not running, its tree clean at b9f631f, `apply --check`), else blocked with nothing changed; a re-run detects an applied patch (D15)",
+        "LyreBird's fake suite on the patched tree with the throwaway env and `-p no:cacheprovider`; `git status` shows only the patch; no commit; revert with `git apply -R`"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh apply-real",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/tools/lyrebird_patch.sh test-real",
+        "git -C /c/repos/MusicPrompter status --porcelain"
+      ],
+      "acceptance": "The diff is applied, uncommitted, to c:\\repos\\MusicPrompter, LyreBird's fake suite passes there and `git status` lists only the patch's files; otherwise the unit is blocked with nothing changed.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "machine-baseline",
+      "title": "The machine-baseline research note",
+      "deps": [
+        "window-baseline-kit"
+      ],
+      "owns": [
+        "docs/research/<YYYY-MM-DD>-machine-baseline.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§17.2's read-only checks with their raw, redacted output in the dated note (PLAN §5.4); no CUDA; records whether `/usr/local/cuda-12.8` exists"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py machine-baseline"
+      ],
+      "acceptance": "The dated note holds every §17.2 check with its command and redacted raw output, or `not_measurable` with the reason.",
+      "gpu": false,
+      "est_minutes": 10
+    },
+    {
+      "id": "spec-module-map",
+      "title": "SPEC §19's module map and §2.1's new folders",
+      "deps": [
+        "m0-fake-exit",
+        "notices",
+        "window1-steps",
+        "window2-steps",
+        "lb-patch-diff"
+      ],
+      "owns": [
+        "docs/build/spec-errata/spec-module-map.md"
+      ],
+      "also_edits": [
+        "docs/SPEC.md"
+      ],
+      "spec": [
+        "§19 from the tree and m0-units.json (Appendix A is the draft); §2.1's new folders; §20 lists the logged errata"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "SPEC §19 lists every module and script in the tree with its origin and unit, and the T0 suite still passes.",
+      "gpu": false,
+      "est_minutes": 12
+    },
+    {
+      "id": "w1-preflight-baseline",
+      "title": "Window 1: the request note, preflight and the idle baseline",
+      "deps": [
+        "machine-baseline",
+        "window1-steps",
+        "env-parity",
+        "env-nq",
+        "tests-gpu",
+        "m0-fake-exit"
+      ],
+      "owns": [
+        "docs/research/<YYYY-MM-DD>-gpu-window-1-request.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.1 the request note quoting the standing permission (D10); §17.4 preflight (D11) and idle_baseline (120 samples) to window.json and `gpu.idle_baseline` (D12)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only preflight",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only idle_baseline"
+      ],
+      "acceptance": "window.json records a passing preflight and the idle baseline, and `gpu.idle_baseline` is set.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w1-parity-smoke",
+      "title": "Window 1: the parity smoke test and host RAM",
+      "deps": [
+        "w1-preflight-baseline"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.4 parity_smoke (`r01`, or the built-in conditionals: D13) with its timings, memory and RAM; `r01-builtin` rendered without the kit; the T2 smoke test"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only parity_smoke",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests_gpu --gpu -k parity"
+      ],
+      "acceptance": "parity_smoke is `pass` with its timings, memory and RAM recorded, and the host has exited with VRAM settled.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w1-golden",
+      "title": "Window 1: the golden set, capability and safe-length renders",
+      "deps": [
+        "w1-parity-smoke"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §15.10 runs A and B, §17.7's capability and safe-length renders, the CPU judge beside run B, the K set; `parity-v1-builtin` without the kit (D13); about 45 min of GPU time"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only golden_a",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only golden_b",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only known_bad"
+      ],
+      "acceptance": "Runs A and B are complete, or each missing cell is recorded with its reason, and the K set exists.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w1-nq-probe",
+      "title": "Window 1: the NQ placement probe, GPU fp16 against CPU int8",
+      "deps": [
+        "w1-golden"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.4 nq_gpu and nq_cpu (large-v3 and turbo), §16.7's no-CUDA confirmation, the optional v2_smoke and wrap_up; H is `not_run` without the kit"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only nq_gpu",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only nq_cpu",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only v2_smoke",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w1 --plan w1 --only wrap_up"
+      ],
+      "acceptance": "nq_gpu and nq_cpu have their measurements or `not_run` reasons, the no-CUDA confirmation is recorded, and wrap_up passes.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w1-decide",
+      "title": "Window 1: decisions, fixtures and the research note",
+      "deps": [
+        "w1-nq-probe"
+      ],
+      "owns": [
+        "engine/voxpop_engine/capabilities/chatterbox.json",
+        "engine/tests/fixtures/golden/parity-v1-builtin.json",
+        "engine/tests/fixtures/nq/",
+        "docs/research/<YYYY-MM-DD>-gpu-window-1.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "G1 (the CPU judge is a real model); §16.8 placement (R1 without H); §15.10 the golden manifest; §17.7 results into `capabilities/chatterbox.json`; §16.10 fixtures; §15.8 measured times; the note lists what waits for the owner"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/nq_probe.py decide --window last-w1",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py report --window last-w1",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "`nq_placement` is set by the rule with its evidence, the golden manifest, capability manifest and NQ fixtures are written, and the window-1 note lists what waits for the owner.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-env-chatterbox-v3",
+      "title": "Window 2 prep: the `chatterbox-v3` environment and its spike script",
+      "deps": [
+        "window2-steps",
+        "env-parity",
+        "env-clone-tools",
+        "env-python"
+      ],
+      "owns": [
+        "setup/envs/chatterbox-v3/requirements.in",
+        "setup/envs/chatterbox-v3/overrides.txt",
+        "setup/envs/chatterbox-v3/requirements.lock.txt",
+        "setup/envs/chatterbox-v3/env.lock.json",
+        "setup/envs/chatterbox-v3/pin-violations.json",
+        "tools/spike/spike_chatterbox_v3.py"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh"
+      ],
+      "spec": [
+        "§17.5 prep: the full SHA of `ab55923`, `from_local` with `t3_model=\"v3\"` checked, scripts read into `reviewed`; §14.1 rules 4–5 (cu130 torch, parity's pins through overrides, no gradio); the source by commit with a `--no-deps` install (setup-engine.sh gains `sources`); the spike script"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh chatterbox-v3 lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh chatterbox-v3",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh chatterbox-v3 --check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /home/david/.local/share/voxpop/envs/chatterbox-v3/bin/python -s /mnt/c/repos/VoxPop/tools/spike/spike_chatterbox_v3.py --help"
+      ],
+      "acceptance": "`chatterbox-v3` builds from its hashed lock and pinned source, passes its standard check with no CUDA context, and its spike script's `--help` runs.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-spike-chatterbox-v3",
+      "title": "Window 2: the Chatterbox Multilingual V3 spike",
+      "deps": [
+        "w2-env-chatterbox-v3",
+        "w1-decide"
+      ],
+      "owns": [
+        "docs/research/<YYYY-MM-DD>-gpu-window-2-request.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "G1; the w2 request note and preflight; §17.5's row (cap 45 min; overrides as listed); §17.6 record and verdict"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only preflight",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only spike_chatterbox_v3"
+      ],
+      "acceptance": "`spikes/chatterbox-v3.json` holds a verdict (works, works_with_overrides, or blocked with its blocker) and its measurements.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-env-qwen3tts",
+      "title": "Window 2 prep: the `qwen3tts` environment and its spike script",
+      "deps": [
+        "window2-steps",
+        "env-control"
+      ],
+      "owns": [
+        "setup/envs/qwen3tts/requirements.in",
+        "setup/envs/qwen3tts/requirements.lock.txt",
+        "setup/envs/qwen3tts/env.lock.json",
+        "tools/spike/spike_qwen3tts.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§14.1 `qwen3tts` (qwen-tts 0.1.1, transformers 4.57.3, accelerate 1.12.0, cu130 torch), scripts read into `reviewed`; the spike script per §17.5's row"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh qwen3tts lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh qwen3tts",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh qwen3tts --check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /home/david/.local/share/voxpop/envs/qwen3tts/bin/python -s /mnt/c/repos/VoxPop/tools/spike/spike_qwen3tts.py --help"
+      ],
+      "acceptance": "`qwen3tts` builds from its hashed lock, passes its standard check with no CUDA context, and its spike script's `--help` runs.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-spike-qwen3tts",
+      "title": "Window 2: the Qwen3-TTS 1.7B Base spike",
+      "deps": [
+        "w2-env-qwen3tts",
+        "w2-spike-chatterbox-v3"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.5 row `spike_qwen3tts` (cap 45 min); §17.6"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only spike_qwen3tts"
+      ],
+      "acceptance": "`spikes/qwen3tts.json` holds a verdict and its measurements.",
+      "gpu": true,
+      "est_minutes": 12
+    },
+    {
+      "id": "w2-env-voxcpm2",
+      "title": "Window 2 prep: the `voxcpm2` environment and its spike script",
+      "deps": [
+        "window2-steps",
+        "env-control"
+      ],
+      "owns": [
+        "setup/envs/voxcpm2/requirements.in",
+        "setup/envs/voxcpm2/requirements.lock.txt",
+        "setup/envs/voxcpm2/env.lock.json",
+        "tools/spike/spike_voxcpm2.py"
+      ],
+      "also_edits": [],
+      "spec": [
+        "§14.1 `voxcpm2` (voxcpm 2.0.3, cu130 torch), scripts read into `reviewed`; the spike script per §17.5's row"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh voxcpm2 lock",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh voxcpm2",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh voxcpm2 --check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /home/david/.local/share/voxpop/envs/voxcpm2/bin/python -s /mnt/c/repos/VoxPop/tools/spike/spike_voxcpm2.py --help"
+      ],
+      "acceptance": "`voxcpm2` builds from its hashed lock, passes its standard check with no CUDA context, and its spike script's `--help` runs.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-spike-voxcpm2",
+      "title": "Window 2: the VoxCPM2 spike",
+      "deps": [
+        "w2-env-voxcpm2",
+        "w2-spike-qwen3tts"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.5 row `spike_voxcpm2` (cap 45 min; `optimize` off as its override); §17.6"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only spike_voxcpm2"
+      ],
+      "acceptance": "`spikes/voxcpm2.json` holds a verdict and its measurements.",
+      "gpu": true,
+      "est_minutes": 12
+    },
+    {
+      "id": "w2-env-zonos3",
+      "title": "Window 2 prep: ZONOS3's source, its environment and the CUDA-server spike script",
+      "deps": [
+        "window2-steps",
+        "server-shim",
+        "env-python"
+      ],
+      "owns": [
+        "setup/envs/zonos3/env.lock.json",
+        "setup/envs/zonos3/uv.lock",
+        "tools/spike/spike_zonos3.py"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh"
+      ],
+      "spec": [
+        "§17.5 prep 3: the code pinned at the day's default-branch commit; install scripts, `serve.sh` and `env.sh` read into `reviewed`; §14.1 `uv_project` (`uv sync --locked`; setup-engine.sh gains `uv_project`); caches under `cache/zonos3/`; the CUDA-server spike script through the shim"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh zonos3",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh zonos3 --check",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /home/david/.local/share/voxpop/envs/zonos3/bin/python -s /mnt/c/repos/VoxPop/tools/spike/spike_zonos3.py --help"
+      ],
+      "acceptance": "`zonos3` syncs from upstream's lock at the pinned commit, passes its standard check with no CUDA context, and the reviewed list names every script read.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-build-zonos3-ggml",
+      "title": "Window 2 prep: build ZONOS3's ggml-CUDA server",
+      "deps": [
+        "w2-env-zonos3",
+        "machine-baseline",
+        "env-python"
+      ],
+      "owns": [
+        "setup/envs/zonos3/ggml-build.json"
+      ],
+      "also_edits": [
+        "setup/setup-engine.sh"
+      ],
+      "spec": [
+        "§17.5 prep 3: the ggml-CUDA server from the same commit (CMake, CUDA 12.8, arch 120, at most 4 jobs), the binary's SHA-256 recorded; no toolkit is a documented blocker, never a system install (D14)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/setup/setup-engine.sh zonos3 build-ggml"
+      ],
+      "acceptance": "`ggml-build.json` records the built binary's SHA-256, or the documented blocker.",
+      "gpu": false,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-spike-zonos3-cuda",
+      "title": "Window 2: ZONOS3 through Zyphra's CUDA server",
+      "deps": [
+        "w2-env-zonos3",
+        "w2-spike-voxcpm2"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.5 row `spike_zonos3_cuda` (cap 2 h; JIT on the first start; memory ratio 0.5, then measured; process-group SIGTERM, settle, release; never killed)"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only spike_zonos3_cuda"
+      ],
+      "acceptance": "`spikes/zonos3-cuda_server.json` holds a verdict and its measurements, and the server's process group is gone.",
+      "gpu": true,
+      "est_minutes": 15
+    },
+    {
+      "id": "w2-spike-zonos3-ggml",
+      "title": "Window 2: ZONOS3 through the ggml-CUDA server",
+      "deps": [
+        "w2-build-zonos3-ggml",
+        "w2-spike-zonos3-cuda"
+      ],
+      "owns": [],
+      "also_edits": [],
+      "spec": [
+        "G1; §17.5 row `spike_zonos3_ggml` (cap 90 min); `blocked` without GPU work if the build failed; `not_run` and moved to M4 if time runs out"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window $(date -u +%Y%m%d)-w2 --plan w2 --only spike_zonos3_ggml"
+      ],
+      "acceptance": "`spikes/zonos3-ggml_cuda.json` holds a verdict, or a recorded `not_run` or blocker, with its evidence.",
+      "gpu": true,
+      "est_minutes": 12
+    },
+    {
+      "id": "w2-wrapup",
+      "title": "Window 2: verdicts judged, and the research note",
+      "deps": [
+        "w2-spike-zonos3-ggml"
+      ],
+      "owns": [
+        "docs/research/<YYYY-MM-DD>-gpu-window-2.md"
+      ],
+      "also_edits": [],
+      "spec": [
+        "G1 (the CPU judge is a real model); `judge` WER and CER of each `p01` against §17.6's 0.15 bar; wrap_up; §17.6 every engine has a verdict; §17.1 the note"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window last-w2 --only judge",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py run --window last-w2 --only wrap_up",
+        "MSYS_NO_PATHCONV=1 VOXPOP_GPU_WINDOW=$(date -u +%Y%m%d) WSLENV=VOXPOP_GPU_WINDOW/u wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh ../tools/gpu_window.py report --window last-w2"
+      ],
+      "acceptance": "Every target engine has a verdict with its evidence, and the window-2 note is drafted.",
+      "gpu": true,
+      "est_minutes": 12
+    }
+  ]
+}

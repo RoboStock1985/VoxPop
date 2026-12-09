@@ -1,0 +1,7 @@
+{"procs": [
+ {"pid": 200, "ppid": 1, "argv": ["/e/bin/python", "-m", "lyrebird_engine", "--home", "{APP}"], "env": {"LYREBIRD_HOME": "{APP}"}},
+ {"pid": 201, "ppid": 1, "argv": ["/e/bin/python", "-m", "lyrebird_engine.gpu_worker"], "env": {"LB_PARENT_PID": "200", "TMPDIR": "{APP}/tmp", "VOXPOP_HOME": "{APP}"}},
+ {"pid": 202, "ppid": 1, "argv": ["/e/bin/python", "-m", "lyrebird_engine", "--home", "{INSTALL}"], "env": {"HOME": "{APP}"}},
+ {"pid": 210, "ppid": 1, "argv": ["/cs/venv/bin/python", "-m", "uvicorn", "app.main:app", "--port", "8000"], "env": {"HOME": "{APP}"}},
+ {"pid": 211, "ppid": 1, "argv": ["/cs/venv/bin/python", "-m", "chapterstream.worker"], "env": {"CHAPTERSTREAM_HOME": "{APP}"}}
+]}

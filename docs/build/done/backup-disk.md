@@ -1,0 +1,5 @@
+# backup-disk: done
+Built `engine/voxpop_engine/backup.py` (make_backup, daily_backup, premigrate_backup, prune_backups, list_backups, names/sidecars), `engine/voxpop_engine/disk.py` (readings, levels ok/low/stop/floor, DiskMonitor with 10 s cache, admission by kind, would_cross_stop), tests `test_backup.py` (8) and `test_disk.py` (6). Edited `db.py` (premigrate now via backup.py; failure raises the existing "Couldn't back up..." DatabaseError, migration never starts) and three name assertions in `tests/test_db.py`.
+Tests: `...py.sh -m pytest -q tests/test_backup.py tests/test_disk.py tests/test_db.py` all pass. Full suite (ignoring tests/test_auth.py, which needs a later unit's test_api): 715 passed, 3 failed that are not this unit's (hygiene sister-app names in ui/registry; two flaky/other-unit lease tests).
+Decisions: spec-errata/backup-disk.md.
+Follow-ups: startup unit calls `daily_backup(db, paths.backups_dir)` from maintenance; approval/prerestore/manual use `make_backup` with the reason; the app_version argument should come from the release version.

@@ -1,0 +1,6 @@
+# env-control errata
+- SPEC 14.1 (control): "pinned to LyreBird's engine/lock.txt versions where shared". LyreBird's lock has fastapi, uvicorn, pydantic, httpx, numpy, soundfile, regex, pytest; those are pinned in requirements.in. python-multipart, jiwer and more-itertools are not in it, so they float at lock time (resolved to 0.0.34, 4.0.0, 11.2.1) and are frozen in the hashed lock.
+- SPEC 14.7 (envcheck): `cuda_archs` is emitted as [] and `torch` from the lock (null) for non-torch envs. `not_measurable` counts as non-failing for the overall state. `--update-stamp` is an added flag so setup can record the result in the stamp (full result goes to `full_check`).
+- SPEC 14.7 (sys_path): the "interpreter directory" is taken as the whole CPython install dir (stdlib lives there), plus the venv's resolved interpreter bin dir. '' / cwd is resolved to the CWD (engine/).
+- SPEC 14.7: `imports` for control is listed with module names (multipart for python-multipart, more_itertools); defaults live in env_tools.py DEFAULTS and are copied into env.lock.json.
+- `tools` standard check: no_cuda_context is applied to all envs per spec; no_torch only to control. `tools` has no numpy/soundfile (SPEC 14.1 rule 3 vs its own row); left as the table says.

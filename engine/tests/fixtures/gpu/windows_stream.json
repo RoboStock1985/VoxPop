@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "about": "WindowsGpu.open_stream (SPEC 10.10.2): the rolling record's long-running nvidia-smi.exe -lms stream. 'lines' are single output lines and the 'win' record each gives (or 'not_measurable'); 'probes' are the one-shot query open_stream runs first, to learn whether the driver accepts clocks_event_reasons.active; 'streams' are whole runs (stderr merged into stdout, CRLF line ends) with the exit code.",
+  "source": "Written in nvidia-smi.exe's output format; the 'rendering' line gives SPEC 10.10.2's example record. Not a recording, because this unit may not touch the real GPU.",
+  "command": ["/mnt/c/Windows/System32/nvidia-smi.exe", "--query-gpu=timestamp,memory.used,memory.total,utilization.gpu,utilization.memory,temperature.gpu,power.draw,clocks.sm,clocks.mem,clocks_event_reasons.active,pstate", "--format=csv,noheader,nounits", "-lms", "3000"],
+  "fallback_command": ["/mnt/c/Windows/System32/nvidia-smi.exe", "--query-gpu=timestamp,memory.used,memory.total,utilization.gpu,utilization.memory,temperature.gpu,power.draw,clocks.sm,clocks.mem,clocks_throttle_reasons.active,pstate", "--format=csv,noheader,nounits", "-lms", "3000"],
+  "probe_timeout_s": 10.0,
+  "lines": [
+    {"name": "idle", "line": "2026/12/08 18:14:57.000, 1897, 32607, 2, 1, 34, 24.31, 180, 405, 0x0000000000000001, P8",
+     "expect": {"used_mb": 1897, "total_mb": 32607, "util_pct": 2, "mem_util_pct": 1, "temp_c": 34, "power_w": 24.31,
+                "sm_mhz": 180, "mem_mhz": 405, "event_reasons": "0x0000000000000001", "pstate": "P8"}},
+    {"name": "rendering", "line": "2026/12/08 18:15:03.000, 14540, 32607, 87, 41, 61, 312.50, 2602, 13801, 0x0000000000000000, P1",
+     "expect": {"used_mb": 14540, "total_mb": 32607, "util_pct": 87, "mem_util_pct": 41, "temp_c": 61, "power_w": 312.5,
+                "sm_mhz": 2602, "mem_mhz": 13801, "event_reasons": "0x0000000000000000", "pstate": "P1"}},
+    {"name": "fields_not_supported", "line": "2026/12/08 18:15:06.000, 14544, 32607, [N/A], [N/A], 62, [Not Supported], 2602, 13801, [Not Supported], P1",
+     "expect": {"used_mb": 14544, "total_mb": 32607, "util_pct": null, "mem_util_pct": null, "temp_c": 62, "power_w": null,
+                "sm_mhz": 2602, "mem_mhz": 13801, "event_reasons": null, "pstate": "P1"}},
+    {"name": "memory_not_available", "line": "2026/12/08 18:15:09.000, [N/A], 32607, 87, 41, 61, 312.50, 2602, 13801, 0x0000000000000000, P1",
+     "not_measurable": "non-numeric memory values"},
+    {"name": "units_printed", "line": "2026/12/08 18:15:09.000, 14540 MiB, 32607 MiB, 87 %, 41 %, 61, 312.50 W, 2602 MHz, 13801 MHz, 0x0000000000000000, P1",
+     "not_measurable": "non-numeric memory values"},
+    {"name": "power_with_unit", "line": "2026/12/08 18:15:12.000, 14540, 32607, 87, 41, 61, 312.50 W, 2602, 13801, 0x0000000000000000, P1",
+     "not_measurable": "non-numeric value '312.50 W'"},
+    {"name": "no_timestamp", "line": ", 14540, 32607, 87, 41, 61, 312.50, 2602, 13801, 0x0000000000000000, P1",
+     "not_measurable": "no timestamp"},
+    {"name": "driver_message", "line": "Unable to determine the device handle for GPU0000:01:00.0: GPU is lost.  Reboot the system to recover this GPU",
+     "not_measurable": "expected 11 values"}
+  ],
+  "probes": {
+    "accepted": {"returncode": 0, "stderr": "",
+                 "stdout": "2026/12/08 18:14:54.000, 1897, 32607, 2, 1, 34, 24.31, 180, 405, 0x0000000000000001, P8\r\n"},
+    "event_field_rejected": {"returncode": 2, "stderr": "",
+                             "stdout": "Field \"clocks_event_reasons.active\" is not a valid field to query.\r\n\r\n"},
+    "driver_unreachable": {"returncode": 9, "stderr": "",
+                           "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\r\n\r\n"}
+  },
+  "streams": [
+    {"name": "runs_then_gpu_lost", "returncode": 15,
+     "output": "2026/12/08 18:14:57.000, 1897, 32607, 2, 1, 34, 24.31, 180, 405, 0x0000000000000001, P8\r\n2026/12/08 18:15:03.000, 14540, 32607, 87, 41, 61, 312.50, 2602, 13801, 0x0000000000000000, P1\r\n\r\nUnable to determine the device handle for GPU0000:01:00.0: GPU is lost.  Reboot the system to recover this GPU\r\n",
+     "expect": [
+       {"used_mb": 1897, "total_mb": 32607, "util_pct": 2, "mem_util_pct": 1, "temp_c": 34, "power_w": 24.31,
+        "sm_mhz": 180, "mem_mhz": 405, "event_reasons": "0x0000000000000001", "pstate": "P8"},
+       {"used_mb": 14540, "total_mb": 32607, "util_pct": 87, "mem_util_pct": 41, "temp_c": 61, "power_w": 312.5,
+        "sm_mhz": 2602, "mem_mhz": 13801, "event_reasons": "0x0000000000000000", "pstate": "P1"},
+       {"not_measurable": "unexpected nvidia-smi.exe output: expected 11 values"}],
+     "ended": "nvidia-smi.exe stream ended (exit code 15): Unable to determine the device handle for GPU0000:01:00.0: GPU is lost."},
+    {"name": "driver_unloaded_at_start", "returncode": 9,
+     "output": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\r\n\r\n",
+     "expect": [{"not_measurable": "unexpected nvidia-smi.exe output"}],
+     "ended": "nvidia-smi.exe stream ended (exit code 9): NVIDIA-SMI has failed"}
+  ]
+}

@@ -1,0 +1,2 @@
+# ui-icons errata
+None.

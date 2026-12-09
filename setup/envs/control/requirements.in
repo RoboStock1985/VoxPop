@@ -1,0 +1,15 @@
+# Direct requirements of the `control` environment (SPEC 14.1). torch is forbidden here.
+# Versions shared with LyreBird's engine/lock.txt are pinned to it; the rest float to the
+# newest release at lock time and are then frozen, with hashes, in requirements.lock.txt.
+# Lock: setup/setup-engine.sh control lock
+fastapi==0.138.0
+uvicorn==0.49.0
+pydantic==2.13.4
+httpx==0.28.1
+python-multipart
+numpy==2.4.6
+soundfile==0.14.0
+jiwer
+regex==2026.5.9
+more-itertools
+pytest==9.2.0

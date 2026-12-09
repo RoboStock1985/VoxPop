@@ -1,0 +1,5 @@
+# env-resolved errata
+- SPEC 14.5 step 3 (`uv venv --python <exact interpreter>`): uv 0.11.21 rewrites `pyvenv.cfg` home to its minor-version link (`cpython-3.12-linux-x86_64-gnu`), contradicting the 14.7 `python` check (exact directory). Decision: after `uv venv`, setup-engine.sh rewrites `home` to the exact interpreter bin directory and relinks `bin/python*` to it.
+- SPEC 14.4 compile: `uv pip compile` is run with `--no-header` so the lock has no machine-specific paths; `--index-url https://pypi.org/simple --index-strategy first-index` come from the defaults, not read back from env.lock.json yet.
+- SPEC 14.7: `voxpop_engine.envcheck` does not exist yet. Decision: `env_tools.py check` implements an interim standard check (stamp/env_stale, python, distributions + forbid, sys_path, imports); `weights`, `no_cuda_context` etc. belong to the engine unit. The `tools` env.lock.json uses imports [huggingface_hub, hf_xet], forbid [torch].
+- Quick check implemented in env_tools.py (stamp + python files only) rather than voxpop_engine/envs.py.

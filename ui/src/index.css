@@ -1,0 +1,311 @@
+/*
+ * VoxPop styles: tokens, base styles and motion (SPEC 18.3). The `vp-` component
+ * layer is added by the kit units. No hex colour appears in any .ts/.tsx file;
+ * code reads tokens with cssVar() from lib/tokens.ts.
+ */
+@import 'tailwindcss';
+
+/* Vendored fonts (SPEC 18.4): local files only, pinned by assets/fonts/fonts.lock.json. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: block;
+  src: url('./assets/fonts/inter/InterVariable.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: italic; font-weight: 100 900; font-display: block;
+  src: url('./assets/fonts/inter/InterVariable-Italic.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: block;
+  src: url('./assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: block;
+  src: url('./assets/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2') format('woff2'); }
+
+/* `reduced:` variant = reduced motion (OS setting or app setting), see lib/motion.ts. */
+@custom-variant reduced (&:where([data-motion='reduce'], [data-motion='reduce'] *));
+
+/* static: the component layer reads these variables directly, so keep them all. */
+@theme static {
+  --color-*: initial;
+  --color-bg: #0e0f11;
+  --color-surface: #15171a;
+  --color-raised: #1c1f23;
+  --color-sunken: #0a0b0d;
+  --color-hover: #252930;
+  --color-line: #2c3036;
+  --color-line-strong: #6c727b;
+  --color-ink: #eceae5;
+  --color-ink-2: #a6aab1;
+  --color-ink-3: #8e939b;
+  --color-amber: #f2a93b;
+  --color-amber-hover: #f5b85a;
+  --color-amber-ink: #1a1206;
+  --color-teal: #2fbfc4;
+  --color-teal-hover: #4ccdd1;
+  --color-teal-ink: #04191b;
+  --color-pass: #62c26e;
+  --color-fail: #f2665f;
+  --color-fail-ink: #2a0605;
+  --color-onair: #d92b22;
+  --color-onair-ink: #ffffff;
+  --color-onair-off: #3a1d1b;
+  --color-backdrop: rgb(5 6 8 / 0.64);
+  --color-amber-wash: color-mix(in srgb, var(--color-amber) 14%, transparent);
+  --color-teal-wash: color-mix(in srgb, var(--color-teal) 14%, transparent);
+  --color-pass-wash: color-mix(in srgb, var(--color-pass) 14%, transparent);
+  --color-fail-wash: color-mix(in srgb, var(--color-fail) 14%, transparent);
+
+  --font-*: initial;
+  --font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-md: 14px;
+  --text-md--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 40px;
+
+  --spacing: 4px;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 0.48), 0 0 0 1px var(--color-line);
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --vp-dur-press: 80ms;
+  --vp-dur-fast: 140ms;
+  --vp-dur-enter: 200ms;
+  --vp-dur-pulse: 1600ms;
+  --vp-dur-indeterminate: 1400ms;
+  --vp-dur-spin: 900ms;
+
+  --vp-z-drawer: 30;
+  --vp-z-toasts: 40;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: dark;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--text-md--line-height);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-amber) 35%, transparent);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+/* Figures that change or line up. */
+.tabular,
+table,
+output,
+meter,
+progress {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- motion */
+/* Reduced motion: every animation and transition off (SPEC 18.3.4 rule 5). */
+[data-motion='reduce'],
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ------------------------------------------------------ kit: spinner (buttons) */
+@keyframes vp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vp-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: vp-spin var(--vp-dur-spin) linear infinite;
+}
+
+/* ------------------------------------------------ kit: choices and overlays */
+/* Checkbox (SPEC 18.7.1): native, amber when checked or indeterminate. */
+.vp-check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  background: var(--color-sunken);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+}
+.vp-check:hover { border-color: var(--color-amber); }
+.vp-check:checked,
+.vp-check:indeterminate { background: var(--color-amber); border-color: var(--color-amber); }
+.vp-check:checked::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--color-amber-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.vp-check:indeterminate::after { content: ''; width: 9px; height: 2px; background: var(--color-amber-ink); }
+.vp-check:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Slider: amber fill from the minimum to the value; a tick at the default. */
+.vp-slider { position: relative; height: 24px; display: flex; align-items: center; }
+.vp-slider input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vp-slider input[type='range']:disabled { opacity: 0.4; cursor: not-allowed; }
+.vp-slider input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--color-amber) calc(var(--vp-f) * 100%), var(--color-sunken) 0);
+  border: 1px solid var(--color-line);
+}
+.vp-slider input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  border: 2px solid var(--color-amber);
+}
+.vp-slider[data-has-default]::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  left: calc(8px + (100% - 16px) * var(--vp-def));
+  margin-left: -1px;
+  background: var(--color-ink-3);
+  pointer-events: none;
+}
+
+/* Modal dialog: native <dialog>, centred, no backdrop click handling. */
+.vp-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  max-width: calc(100vw - 48px);
+  overflow: visible;
+}
+.vp-dialog::backdrop { background: var(--color-backdrop); }
+.vp-dialog-frame {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 64px);
+  background: var(--color-raised);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Popover: anchored below its button, flipping at the edges (Chrome anchor positioning). */
+.vp-popover {
+  position: fixed;
+  inset: auto;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  overflow: visible;
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-block, flip-inline;
+}
+.vp-popover-frame {
+  background: var(--color-raised);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+  padding: 4px;
+}
+
+/* Drawer: non-modal, docked right under the top bar (SPEC 18.9.1). */
+@keyframes vp-drawer-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+.vp-drawer {
+  position: fixed;
+  top: var(--vp-topbar-h, 48px);
+  right: 0;
+  bottom: 0;
+  z-index: var(--vp-z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 64px));
+  background: var(--color-raised);
+  box-shadow: var(--shadow-raised);
+  animation: vp-drawer-in var(--vp-dur-enter) var(--ease-out);
+}
+
+/* ------------------------------------------ kit: progress, meter, ON AIR */
+.vp-progress { height: 4px; border-radius: var(--radius-full); background: var(--color-sunken); overflow: hidden; }
+.vp-progress > span { display: block; height: 100%; background: var(--color-amber); border-radius: inherit; }
+@keyframes vp-indet {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+.vp-progress[data-indeterminate] > span {
+  width: 40%;
+  animation: vp-indet var(--vp-dur-indeterminate) var(--ease-in-out) infinite;
+}
+:root[data-motion='reduce'] .vp-progress[data-indeterminate] > span { animation: none; transform: none; }
+.vp-meter { display: flex; height: 8px; border-radius: var(--radius-sm); background: var(--color-sunken); overflow: hidden; }
+.vp-meter > span { display: block; height: 100%; }
+.vp-onair[data-lit] { box-shadow: 0 0 12px var(--color-onair); }

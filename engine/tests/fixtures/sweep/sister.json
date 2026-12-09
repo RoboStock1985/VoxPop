@@ -1,0 +1,22 @@
+{"about": "SPEC 10.4.8, 10.11.2 test 11: the sister app's engine and GPU workers (one holding the lease, one orphaned) and other apps' servers. Some carry this app home in VOXPOP_HOME, TMPDIR or --home. None may match, so the sweep signals nothing. {SISTER}, {SISTER_REPO} and {SB_} are filled in by the test (tests/test_hygiene.py keeps the names out of tracked files).",
+ "proc_locks": [201],
+ "procs": [
+  {"pid": 200, "ppid": 1, "argv": ["/home/u/{SISTER_REPO}/engine/.venv/bin/python", "-m", "{SISTER}_engine", "--home", "{APP}", "--port", "8765"],
+   "env": {"HOME": "/home/u", "VOXPOP_HOME": "{APP}"}, "lease": {"held": false}, "on_term": "ignore", "expect": "none",
+   "note": "the sister engine, pointed at this app home"},
+  {"pid": 201, "ppid": 200, "argv": ["/home/u/{SISTER_REPO}/engine/.venv/bin/python", "-m", "{SISTER}_engine.gpu_worker", "--host", "audiocraft"],
+   "env": {"{SB_}PARENT_PID": "200", "TMPDIR": "{APP}/tmp", "VOXPOP_HOME": "{APP}", "VOXPOP_PARENT_PID": "4000"},
+   "lease": {"held": true}, "on_term": "ignore", "expect": "none",
+   "note": "the sister GPU worker in its section, holding the lease, with this home's tmp/ as TMPDIR"},
+  {"pid": 202, "ppid": 1, "argv": ["/home/u/{SISTER_REPO}/engine/.venv/bin/python", "-m", "{SISTER}_engine.gpu_worker"],
+   "env": {"{SB_}PARENT_PID": "4242", "TMPDIR": "{APP}/tmp"}, "lease": {"held": false}, "on_term": "ignore", "expect": "none",
+   "note": "an orphaned sister GPU worker (its engine is gone), waiting for the lease"},
+  {"pid": 203, "ppid": 1, "argv": ["python3", "-m", "{SISTER}_engine", "--home", "."], "env": {}, "cwd": "{APP}", "expect": "none",
+   "note": "the sister engine whose relative --home resolves to this app home"},
+  {"pid": 210, "ppid": 1, "argv": ["/cs/venv/bin/python", "-m", "uvicorn", "app.main:app", "--port", "8000"], "env": {"HOME": "{APP}"}, "expect": "none",
+   "note": "another app's server"},
+  {"pid": 211, "ppid": 1, "argv": ["/usr/local/bin/voxpop_engine", "--home", "{APP}"], "env": {}, "expect": "none",
+   "note": "named like the engine but not python -m: names alone never match"},
+  {"pid": 212, "ppid": 1, "argv": ["{INSTALL}/envs/tts/bin/python3.11", "-m", "server", "--port", "8686"], "env": {}, "exe": "{INSTALL}/envs/tts/bin/python3.11", "expect": "none",
+   "note": "an executable under the install's envs/ on a server port, without VoxPop's mark: ports and paths alone never match"}
+ ]}

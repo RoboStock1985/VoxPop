@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "about": "WindowsGpu.versions (SPEC 10.10.5): the GPU name and the driver and VBIOS versions for the version record. Replayed like wsl_memory.json.",
+  "source": "Written in nvidia-smi.exe's output format (driver 610.62 as in SPEC 10.10.5's notice); not a recording, because this unit may not touch the real GPU.",
+  "command": ["/mnt/c/Windows/System32/nvidia-smi.exe", "--query-gpu=name,driver_version,vbios_version", "--format=csv,noheader"],
+  "timeout_s": 10.0,
+  "cases": [
+    {"name": "rtx_5090", "returncode": 0, "stdout": "NVIDIA GeForce RTX 5090, 610.62, 98.02.2E.00.95\r\n", "stderr": "",
+     "expect": {"name": "NVIDIA GeForce RTX 5090", "driver_version": "610.62", "vbios_version": "98.02.2E.00.95"}},
+    {"name": "missing_value", "returncode": 0, "stdout": "NVIDIA GeForce RTX 5090, 610.62\r\n", "stderr": "",
+     "not_measurable": "unexpected nvidia-smi.exe output: expected 3 values"},
+    {"name": "driver_unreachable", "returncode": 9,
+     "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\r\n\r\n",
+     "stderr": "",
+     "not_measurable": "nvidia-smi.exe exited with 9: NVIDIA-SMI has failed"},
+    {"name": "previous_call_still_running",
+     "raises": {"type": "NotMeasurable", "message": "nvidia-smi.exe: not_measurable, the previous call is still running"},
+     "not_measurable": "not_measurable, the previous call is still running"}
+  ]
+}

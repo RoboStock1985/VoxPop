@@ -1,0 +1,36 @@
+{
+  "name": "voxpop-ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VoxPop UI: React + Vite + TypeScript + Tailwind v4, served by the engine from ui/dist.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.e2e.json",
+    "build": "npm run typecheck && vite build",
+    "test": "node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "e2e": "node --test --test-concurrency=1 \"e2e/**/*.e2e.ts\"",
+    "mock": "node mock/server.ts",
+    "shots": "node mock/shoot.ts"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "playwright-core": "1.65.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}

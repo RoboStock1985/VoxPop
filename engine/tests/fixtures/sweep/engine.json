@@ -1,0 +1,8 @@
+{"about": "SPEC 10.4.8 step 1: a stale engine of this app home that ignores SIGTERM, with its GPU host in a section. Engine and host share the OFD that holds the lease. The tests vary on_term and the lease.",
+ "proc_locks": [600],
+ "procs": [
+  {"pid": 600, "ppid": 1, "argv": ["{INSTALL}/envs/engine/bin/python", "-m", "voxpop_engine", "--home", "{APP}", "--launcher-stdin"],
+   "env": {"HOME": "/home/u"}, "lease": {"fd": 9, "held": true}, "on_term": "ignore"},
+  {"pid": 601, "ppid": 600, "argv": ["{INSTALL}/envs/engine/bin/python", "-m", "voxpop_engine.gpu_worker", "--host", "chatterbox"],
+   "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "600"}, "lease": {"held": true, "taker": 600}, "on_term": "ignore"}
+ ]}

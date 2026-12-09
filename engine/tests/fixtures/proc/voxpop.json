@@ -1,0 +1,13 @@
+{"procs": [
+ {"pid": 100, "ppid": 1, "argv": ["/i/envs/engine/bin/python", "-m", "voxpop_engine", "--home", "{APP}"], "env": {"HOME": "/home/u"}, "cwd": "/"},
+ {"pid": 101, "ppid": 100, "argv": ["/i/envs/engine/bin/python", "-m", "voxpop_engine.gpu_worker"], "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "100"}},
+ {"pid": 102, "ppid": 1, "argv": ["/i/envs/engine/bin/python", "-m", "voxpop_engine.gpu_worker"], "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "100"}},
+ {"pid": 103, "ppid": 100, "argv": ["python", "-m", "voxpop_engine.nq_worker"], "env": {"VOXPOP_OWNER_HOME": "{APP}"}},
+ {"pid": 104, "ppid": 100, "argv": ["/x/server", "--port", "9"], "env": {"VOXPOP_OWNER_HOME": "{APP}"}, "exe": "{INSTALL}/envs/tts/bin/python3.11"},
+ {"pid": 105, "ppid": 100, "argv": ["ffmpeg", "-i", "x"], "env": {"VOXPOP_OWNER_HOME": "{APP}"}, "exe": "/usr/bin/ffmpeg"},
+ {"pid": 106, "ppid": 1, "argv": ["python", "-m", "voxpop_engine", "--home", "/elsewhere/home"], "env": {}},
+ {"pid": 107, "ppid": 1, "argv": ["python", "-m", "voxpop_engine.gpu_worker"], "env": {"VOXPOP_OWNER_HOME": "/elsewhere/home"}},
+ {"pid": 108, "ppid": 1, "argv": ["python", "-m", "voxpop_engine"], "env": {"VOXPOP_HOME": "{APP}"}, "state": "Z"},
+ {"pid": 109, "ppid": 1, "argv": ["python", "-c", "pass", "-m", "voxpop_engine", "--home", "{APP}"], "env": {}},
+ {"pid": 110, "ppid": 1, "argv": ["python", "-m", "voxpop_engine", "--home", ".."], "env": {}, "cwd": "{APP}/tmp"}
+]}

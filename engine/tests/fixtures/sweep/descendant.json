@@ -1,0 +1,12 @@
+{"about": "SPEC 10.4.8: a candidate is lease-involved when any descendant holds the lease. Host 500 has no lease fd; its child 501 (no VoxPop mark, so never matched) holds the lease.",
+ "proc_locks": [501],
+ "procs": [
+  {"pid": 500, "ppid": 1, "argv": ["{INSTALL}/envs/engine/bin/python", "-m", "voxpop_engine.gpu_worker", "--host", "voxcpm"],
+   "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "5000"}, "on_term": "ignore", "expect": "term",
+   "note": "lease-involved through its child: SIGTERM only"},
+  {"pid": 501, "ppid": 500, "argv": ["/usr/bin/python3", "-c", "import worker"], "env": {}, "lease": {"held": true}, "on_term": "ignore", "expect": "none",
+   "note": "the holder, without VoxPop's mark: never matched, never signalled"},
+  {"pid": 502, "ppid": 1, "argv": ["{INSTALL}/envs/engine/bin/python", "-m", "voxpop_engine.nq_worker"],
+   "env": {"VOXPOP_OWNER_HOME": "{APP}", "VOXPOP_PARENT_PID": "5000"}, "on_term": "ignore", "expect": "kill",
+   "note": "no lease fd, so lease-free although the lease is held: SIGKILL after 10 s"}
+ ]}

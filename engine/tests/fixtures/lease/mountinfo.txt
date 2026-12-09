@@ -1,0 +1,8 @@
+82 67 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered
+131 82 0:69 / /mnt/c rw,noatime - 9p C:\134 rw,aname=drvfs;path=C:\;uid=1000;gid=1000
+137 82 0:73 / /tmp rw,nosuid,nodev - tmpfs tmpfs rw,size=14368080k
+140 82 0:80 / /srv/fuse rw,nosuid,nodev,relatime - fuse.sshfs host:/x rw,user_id=1000
+141 82 0:81 / /srv/my\040disk rw,relatime shared:5 master:2 - xfs /dev/sde rw
+142 82 0:82 / /srv/stack rw,relatime - btrfs /dev/sdf rw
+143 142 0:83 / /srv/stack rw,relatime - nfs4 server:/export rw
+144 82 0:84 / /srv/stackb rw,relatime - tmpfs tmpfs rw

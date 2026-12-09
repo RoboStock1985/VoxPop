@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "about": "WindowsGpu.compute_apps (SPEC 10.8.2): the Windows processes with a compute context. On a WDDM card the per-process memory is [N/A]; WSL processes don't appear one by one. nvidia-smi.exe doesn't quote its CSV, so a path may contain a comma. Replayed like wsl_memory.json.",
+  "source": "Written in nvidia-smi.exe's output format; not a recording, because this unit may not touch the real GPU.",
+  "command": ["/mnt/c/Windows/System32/nvidia-smi.exe", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
+  "timeout_s": 10.0,
+  "cases": [
+    {"name": "two_windows_apps", "returncode": 0, "stderr": "",
+     "stdout": "14820, C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe, [N/A]\r\n22344, C:\\Tools\\ComfyUI\\python_embeded\\python.exe, [N/A]\r\n",
+     "expect": [
+       {"pid": 14820, "process_name": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "used_mb": null},
+       {"pid": 22344, "process_name": "C:\\Tools\\ComfyUI\\python_embeded\\python.exe", "used_mb": null}]},
+    {"name": "none", "returncode": 0, "stdout": "", "stderr": "", "expect": []},
+    {"name": "none_said_in_words", "returncode": 0, "stdout": "No running processes found\r\n", "stderr": "", "expect": []},
+    {"name": "comma_in_path", "returncode": 0, "stderr": "",
+     "stdout": "9120, C:\\Program Files\\Acme, Inc\\Render Worker\\worker.exe, [N/A]\r\n",
+     "expect": [{"pid": 9120, "process_name": "C:\\Program Files\\Acme, Inc\\Render Worker\\worker.exe", "used_mb": null}]},
+    {"name": "memory_reported", "returncode": 0, "stderr": "",
+     "stdout": "22344, C:\\Tools\\ComfyUI\\python_embeded\\python.exe, 18234\r\n",
+     "expect": [{"pid": 22344, "process_name": "C:\\Tools\\ComfyUI\\python_embeded\\python.exe", "used_mb": 18234}]},
+    {"name": "pid_missing", "returncode": 0, "stderr": "", "stdout": "python.exe, [N/A]\r\n",
+     "not_measurable": "unexpected nvidia-smi.exe output: expected pid, process name and memory"},
+    {"name": "pid_not_a_number", "returncode": 0, "stderr": "", "stdout": "[N/A], python.exe, [N/A]\r\n",
+     "not_measurable": "unexpected nvidia-smi.exe output: non-numeric pid"},
+    {"name": "driver_unreachable", "returncode": 9,
+     "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\r\n\r\n",
+     "stderr": "",
+     "not_measurable": "nvidia-smi.exe exited with 9: NVIDIA-SMI has failed"},
+    {"name": "abandoned",
+     "raises": {"type": "HelperAbandoned", "pid": 5151,
+                "message": "nvidia-smi.exe did not finish within 10 s and ignored SIGTERM for 10 s: abandoned (pid 5151)"},
+     "not_measurable": "abandoned (pid 5151)"}
+  ]
+}

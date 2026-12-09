@@ -1,0 +1,7 @@
+# Errata: db-schema
+
+- **E1 (§12.4 placeholders).** SPEC §12.4 held `<<SQL 1>>` .. `<<SQL 8>>` markers. Decision: replaced each with a fenced `sql` block holding the matching section of `schema_v1.sql` (comments kept). `test_sql_equals_spec_blocks` extracts the blocks between "### 12.4" and "### 12.5", strips `--` comments, collapses whitespace and compares with the file. The file's leading `PRAGMA application_id` line sits in block 1.
+- **§12.9.1 "inserts its `migrations` row".** Migration 1 creates the `migrations` table itself, so the runner inserts the row after the migration body, inside the same transaction. Decision: the insert happens only if a table named `migrations` exists, so fake migration lists in db-core tests (no such table) still work. `app_version` is the constant `db.APP_VERSION = "0.0.0"` (no version source exists yet); `backup_name` is the premigrate backup's file name or NULL; `duration_ms` is the migration body's wall time.
+- **application_id set twice.** `schema_v1.sql` contains `PRAGMA application_id` and the runner (db-core) also sets it for k == 1. Harmless and identical; kept both so the file alone builds a marked database.
+- **"a new database's sqlite_master equals running schema_v1.sql alone"** is tested on `type, name, tbl_name, sql` rows (excluding `sqlite_*` internals); the data in `migrations` is the only difference by design.
+- **Line endings.** The SQL file is CRLF in the working tree (autocrlf); comparison normalises whitespace so it does not matter.

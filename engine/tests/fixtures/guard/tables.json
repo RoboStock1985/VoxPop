@@ -1,0 +1,78 @@
+{
+ "_about": "Fixture process tables for the foreign-GPU guard (SPEC 10.8.5, 10.8.7, 10.11.1), in guard.FakeProcessScan's record format: pid, side, argv (WSL) or cmdline/name/exe/parent (Windows), ports (its listeners) and lease_fd (same: an fd on the lease file with the lease identity; other: one with another identity). Every table is 'base' plus its own records. Command lines follow each app's launch scripts (SPEC 10.8.5 sources); ComfyUI's follow the owner's start script, which runs venv\\Scripts\\python.exe main.py inside C:\\repos\\ComfyUI.",
+ "base": [
+  {"pid": 1, "side": "wsl", "argv": ["/sbin/init"]},
+  {"pid": 312, "side": "wsl", "argv": ["-bash"]},
+  {"pid": 500, "side": "wsl", "argv": ["/home/u/.local/share/voxpop/envs/control/bin/python", "-m", "voxpop_engine", "--home", "/home/u/.local/share/voxpop"], "ports": [8680]},
+  {"pid": 520, "side": "wsl", "argv": ["/home/u/.local/share/voxpop/envs/chatterbox/bin/python", "-m", "voxpop_engine.host", "--host", "chatterbox"]},
+  {"pid": 4, "side": "windows", "name": "System", "cmdline": ""},
+  {"pid": 1180, "side": "windows", "name": "dwm.exe", "exe": "C:\\WINDOWS\\system32\\dwm.exe", "cmdline": "\"dwm.exe\""},
+  {"pid": 6120, "side": "windows", "name": "explorer.exe", "exe": "C:\\WINDOWS\\Explorer.EXE", "cmdline": "C:\\WINDOWS\\Explorer.EXE"},
+  {"pid": 7400, "side": "windows", "name": "chrome.exe", "exe": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "cmdline": "\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --type=gpu-process --gpu-preferences=UAAAAAAAAADgAAAEAAAAAAAAAAAAAAAAAABgAAEAAAA"},
+  {"pid": 880, "side": "windows", "name": "svchost.exe", "exe": "C:\\WINDOWS\\system32\\svchost.exe", "cmdline": "C:\\WINDOWS\\system32\\svchost.exe -k RPCSS -p", "ports": [135]}
+ ],
+ "tables": {
+  "idle": [],
+  "sister_engine_only": [
+   {"pid": 200, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/control/bin/python", "-m", "lyrebird_engine", "--home", "/home/u/.local/share/lyrebird"], "ports": [8642]}
+  ],
+  "sister_worker_patched": [
+   {"pid": 200, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/control/bin/python", "-m", "lyrebird_engine", "--home", "/home/u/.local/share/lyrebird"], "ports": [8642], "lease_fd": "same"},
+   {"pid": 201, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/audiocraft/bin/python", "-m", "lyrebird_engine.gpu_worker"], "lease_fd": "same"}
+  ],
+  "sister_worker_unpatched": [
+   {"pid": 200, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/control/bin/python", "-m", "lyrebird_engine", "--home", "/home/u/.local/share/lyrebird"], "ports": [8642]},
+   {"pid": 201, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/audiocraft/bin/python", "-m", "lyrebird_engine.gpu_worker"]}
+  ],
+  "sister_mismatch": [
+   {"pid": 200, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/control/bin/python", "-m", "lyrebird_engine", "--home", "/home/u/.local/share/lyrebird"], "ports": [8642], "lease_fd": "other"},
+   {"pid": 201, "side": "wsl", "argv": ["/home/u/.local/share/lyrebird/envs/audiocraft/bin/python", "-m", "lyrebird_engine.gpu_worker"], "lease_fd": "other"}
+  ],
+  "cs_chatterbox_pool": [
+   {"pid": 3100, "side": "wsl", "argv": ["bash", "tools/chatterbox_server/launch_pool.sh"]},
+   {"pid": 3101, "side": "wsl", "argv": ["/home/u/cs/venv-chatterbox/bin/python", "tools/chatterbox_server/server.py", "--port", "8765"], "ports": [8765]},
+   {"pid": 3102, "side": "wsl", "argv": ["/home/u/cs/venv-chatterbox/bin/python", "tools/chatterbox_server/server.py", "--port", "8766"], "ports": [8766]}
+  ],
+  "cs_musicgen": [
+   {"pid": 3200, "side": "wsl", "argv": ["/home/u/cs/venv-audiocraft/bin/python", "tools/musicgen_server/server.py", "--port", "8770"], "ports": [8770]}
+  ],
+  "cs_audiogen": [
+   {"pid": 3300, "side": "wsl", "argv": ["/home/u/cs/venv-audiocraft/bin/python", "tools/audiogen_server/server.py", "--port", "8771"], "ports": [8771]}
+  ],
+  "cs_other_orpheus": [
+   {"pid": 3400, "side": "wsl", "argv": ["/home/u/cs/venv-orpheus/bin/python", "server.py", "--port", "8790"], "ports": [8790]}
+  ],
+  "qwen_vllm": [
+   {"pid": 3500, "side": "wsl", "argv": ["/home/u/llm/bin/python", "-m", "vllm.entrypoints.openai.api_server", "--model", "Qwen/Qwen3.6-27B-NVFP4", "--port", "8010"], "ports": [8010]}
+  ],
+  "qwen_sglang": [
+   {"pid": 3510, "side": "wsl", "argv": ["/home/u/llm/bin/python", "-m", "sglang.launch_server", "--model-path", "Qwen/Qwen3.6-27B-NVFP4", "--port", "8011"], "ports": [8011]}
+  ],
+  "cs_whisper": [
+   {"pid": 8800, "side": "windows", "name": "python.exe", "exe": "D:\\apps\\ChapterStream\\venv\\Scripts\\python.exe", "cmdline": "venv\\Scripts\\python.exe backend\\main.py", "parent": 6120},
+   {"pid": 8801, "side": "windows", "name": "python.exe", "exe": "C:\\Python311\\python.exe", "cmdline": "\"C:\\Python311\\python.exe\" backend\\main.py", "parent": 8800, "ports": [8000]}
+  ],
+  "comfyui_owner": [
+   {"pid": 9000, "side": "windows", "name": "cmd.exe", "exe": "C:\\WINDOWS\\system32\\cmd.exe", "cmdline": "C:\\WINDOWS\\system32\\cmd.exe /c \"\"D:\\apps\\ChapterStream\\start-comfyui.bat\"\"", "parent": 6120},
+   {"pid": 9100, "side": "windows", "name": "python.exe", "exe": "C:\\repos\\ComfyUI\\venv\\Scripts\\python.exe", "cmdline": "venv\\Scripts\\python.exe  main.py --listen 0.0.0.0 --port 8188 --fp8_e4m3fn-unet --gpu-only", "parent": 9000},
+   {"pid": 9101, "side": "windows", "name": "python.exe", "exe": "C:\\Python311\\python.exe", "cmdline": "\"C:\\Python311\\python.exe\" main.py --listen 0.0.0.0 --port 8188 --fp8_e4m3fn-unet --gpu-only", "parent": 9100, "ports": [8188]}
+  ],
+  "comfyui_portable": [
+   {"pid": 9200, "side": "windows", "name": "python.exe", "exe": "D:\\ComfyUI_windows_portable\\python_embeded\\python.exe", "cmdline": ".\\python_embeded\\python.exe -s ComfyUI\\main.py --windows-standalone-build", "parent": 6120, "ports": [8188]}
+  ],
+  "chatterbox_and_comfyui": [
+   {"pid": 3101, "side": "wsl", "argv": ["/home/u/cs/venv-chatterbox/bin/python", "tools/chatterbox_server/server.py", "--port", "8765"], "ports": [8765]},
+   {"pid": 9200, "side": "windows", "name": "python.exe", "exe": "D:\\ComfyUI_windows_portable\\python_embeded\\python.exe", "cmdline": ".\\python_embeded\\python.exe -s ComfyUI\\main.py --windows-standalone-build", "parent": 6120, "ports": [8188]}
+  ],
+  "lookalikes": [
+   {"pid": 4000, "side": "wsl", "argv": ["/usr/bin/python3", "-m", "http.server", "8000"], "ports": [8000]},
+   {"pid": 4001, "side": "wsl", "argv": ["/usr/bin/python3", "server.py", "--port", "8000"], "ports": [8000]},
+   {"pid": 4002, "side": "wsl", "argv": ["/usr/bin/python3", "-m", "lyrebird_engine.tools.export"]},
+   {"pid": 4003, "side": "wsl", "argv": ["/usr/bin/python3", "tools/backend/main.py"]},
+   {"pid": 9300, "side": "windows", "name": "python.exe", "exe": "C:\\tools\\notes\\venv\\Scripts\\python.exe", "cmdline": "venv\\Scripts\\python.exe main.py", "parent": 6120},
+   {"pid": 9301, "side": "windows", "name": "Code.exe", "exe": "C:\\Program Files\\Microsoft VS Code\\Code.exe", "cmdline": "\"C:\\Program Files\\Microsoft VS Code\\Code.exe\" C:\\repos\\ComfyUI\\main.py"},
+   {"pid": 9302, "side": "windows", "name": "node.exe", "exe": "C:\\Program Files\\nodejs\\node.exe", "cmdline": "node.exe backend\\main.py.js"},
+   {"pid": 9303, "side": "wsl", "argv": ["/usr/bin/python3", "-c", "import ComfyUI"], "ports": [8188]}
+  ]
+ }
+}

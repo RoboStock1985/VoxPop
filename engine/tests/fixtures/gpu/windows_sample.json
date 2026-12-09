@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "about": "WindowsGpu.sample (SPEC 10.8.2): one of the guard's samples of the card from Windows, nvidia-smi.exe through WSL interop. Utilisation comes only from here. Replayed like wsl_memory.json; the Windows tool ends its lines with CRLF.",
+  "source": "Written in nvidia-smi.exe's output format with RTX 5090 values; not a recording, because this unit may not touch the real GPU.",
+  "command": ["/mnt/c/Windows/System32/nvidia-smi.exe", "--query-gpu=memory.used,memory.total,utilization.gpu", "--format=csv,noheader,nounits"],
+  "timeout_s": 10.0,
+  "cases": [
+    {"name": "idle_desktop", "returncode": 0, "stdout": "1897, 32607, 3\r\n", "stderr": "",
+     "expect": {"used_mb": 1897, "total_mb": 32607, "util_pct": 3}},
+    {"name": "another_app_rendering", "returncode": 0, "stdout": "27931, 32607, 98\r\n", "stderr": "",
+     "expect": {"used_mb": 27931, "total_mb": 32607, "util_pct": 98}},
+    {"name": "utilisation_not_available", "returncode": 0, "stdout": "1897, 32607, [N/A]\r\n", "stderr": "",
+     "not_measurable": "unexpected nvidia-smi.exe output: non-numeric values"},
+    {"name": "used_above_total", "returncode": 0, "stdout": "40000, 32607, 5\r\n", "stderr": "",
+     "not_measurable": "unexpected nvidia-smi.exe output: implausible values"},
+    {"name": "utilisation_above_100", "returncode": 0, "stdout": "1897, 32607, 101\r\n", "stderr": "",
+     "not_measurable": "unexpected nvidia-smi.exe output: implausible values"},
+    {"name": "two_values", "returncode": 0, "stdout": "1897, 32607\r\n", "stderr": "",
+     "not_measurable": "unexpected nvidia-smi.exe output: expected 3 values"},
+    {"name": "driver_unreachable", "returncode": 9,
+     "stdout": "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.\r\n\r\n",
+     "stderr": "",
+     "not_measurable": "nvidia-smi.exe exited with 9: NVIDIA-SMI has failed"},
+    {"name": "interop_disabled",
+     "raises": {"type": "HelperError", "message": "Cannot run nvidia-smi.exe: [Errno 8] Exec format error: '/mnt/c/Windows/System32/nvidia-smi.exe'"},
+     "not_measurable": "Exec format error"},
+    {"name": "hangs", "raises": {"type": "HelperTimeout", "message": "nvidia-smi.exe did not finish within 10 s"},
+     "not_measurable": "nvidia-smi.exe did not finish within 10 s"}
+  ]
+}

@@ -1,0 +1,8 @@
+# library-paths errata
+- §1.8.6 "six folders": Projects, Voices, Recordings, Lab, Exports, Backups. `_quarantine` is the seventh, listed but created on demand (§13), so `Library.ensure_dirs` makes the six plus the work dir. `config.Paths.ensure()` (config-roots) still creates the old LyreBird `Library/` folder and has no Projects/Voices/Recordings/Lab; decision: not edited here (not my file); the engine start-up unit should call `Library.ensure_dirs()` and `config.Paths.library_dir` should be dropped.
+- §1.8.8 "at most 200 characters" for a library-relative path: applied to every stored path of both roots (the part after `root:`). The `.part` name (+14 chars) is not counted; the 260 limit leaves room.
+- §1.8.8 Windows-legal names: also refuse `CONIN$`, `CONOUT$`, superscript COM/LPT digits, non-NFC names and a name over 255 characters; a reserved name is matched on the part before the first dot, case-insensitively.
+- §1.8.8 "folder fsync on ext4": done everywhere, best effort (OSError ignored), because DrvFs refuses it.
+- §1.8.8 never overwrite: the final name is taken by hard link (atomic fail on a clash), falling back to check + `os.replace` where there are no hard links. A too-long `-2` name is made to fit by cutting the stem.
+- §13.13 LyreBird's take/sidecar/export naming (`master_paths`, `write_sidecar`, `export_filename`) was dropped from library.py: takes are FLAC by id in `work:` and have no sidecar. Sidecars (library files) are a later unit's concern and can use `Library.place`.
+- Record ids: SPEC fixes no id grammar here; `check_id` accepts `<1-4 lowercase letters/digits>_<6-64 hex>`.

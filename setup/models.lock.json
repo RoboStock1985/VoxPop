@@ -1,0 +1,98 @@
+{
+  "_comment": [
+    "Model weights VoxPop installs, each pinned to an exact Hugging Face commit.",
+    "setup/download_models.py reads this file. It copies files another local cache already holds,",
+    "downloads the rest into VoxPop's own cache (<VOXPOP_HOME>/models/hf/hub), checks every file",
+    "against Hugging Face's metadata for the pinned commit, and points refs/main at that commit.",
+    "Change a revision deliberately, and record why in docs/STATUS.md.",
+    "Revisions were read from the Hugging Face API on 2026-12-08."
+  ],
+  "schema": 1,
+  "models": [
+    {
+      "name": "chatterbox",
+      "repo": "ResembleAI/chatterbox",
+      "revision": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+      "licence": "MIT (Perth watermark on every output)",
+      "use": "Chatterbox (Serially parity): English t3_cfg + Multilingual V2. Chatterbox Multilingual V3: t3_mtl23ls_v3 (GitHub master ab55923 loads it with ve.pt, s3gen.pt and the tokenizer files). s3gen_v3 is fetched in case a fix starts using it.",
+      "copy_from": ["~/.cache/huggingface/hub"],
+      "include": [
+        "t3_cfg.safetensors",
+        "ve.safetensors",
+        "s3gen.safetensors",
+        "tokenizer.json",
+        "conds.pt",
+        "ve.pt",
+        "s3gen.pt",
+        "t3_mtl23ls_v2.safetensors",
+        "grapheme_mtl_merged_expanded_v1.json",
+        "Cangjie5_TC.json",
+        "mtl_tokenizer.json",
+        "t3_mtl23ls_v3.safetensors",
+        "s3gen_v3.pt",
+        "s3gen_v3.safetensors"
+      ]
+    },
+    {
+      "name": "faster-whisper-large-v3",
+      "repo": "Systran/faster-whisper-large-v3",
+      "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+      "licence": "MIT",
+      "use": "NQ transcription (ChapterStream's model). Copied from the Windows Hugging Face cache.",
+      "copy_from": ["%USERPROFILE%/.cache/huggingface/hub"],
+      "include": ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
+    },
+    {
+      "name": "faster-whisper-large-v3-turbo",
+      "repo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+      "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+      "licence": "MIT",
+      "use": "Faster NQ candidate, measured against large-v3 in Milestone 0. Copied from the Windows Hugging Face cache.",
+      "copy_from": ["%USERPROFILE%/.cache/huggingface/hub"],
+      "include": ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
+    },
+    {
+      "name": "voxcpm2",
+      "repo": "openbmb/VoxCPM2",
+      "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+      "licence": "Apache-2.0",
+      "use": "VoxCPM2 engine."
+    },
+    {
+      "name": "qwen3-tts-tokenizer",
+      "repo": "Qwen/Qwen3-TTS-Tokenizer-12Hz",
+      "revision": "7dd38ad4e9bad454aae9cd937d0cd577604fe229",
+      "licence": "Apache-2.0",
+      "use": "Qwen3-TTS speech tokenizer (each 1.7B repo also carries a copy)."
+    },
+    {
+      "name": "qwen3-tts-base",
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "licence": "Apache-2.0",
+      "use": "Qwen3-TTS 1.7B Base: cloning from a reference clip and transcript."
+    },
+    {
+      "name": "qwen3-tts-customvoice",
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "revision": "0c0e3051f131929182e2c023b9537f8b1c68adfe",
+      "licence": "Apache-2.0",
+      "use": "Qwen3-TTS 1.7B CustomVoice: preset speakers plus instructions."
+    },
+    {
+      "name": "qwen3-tts-voicedesign",
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
+      "licence": "Apache-2.0",
+      "use": "Qwen3-TTS 1.7B VoiceDesign: a voice from a text description."
+    },
+    {
+      "name": "zonos3-mini",
+      "repo": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "licence": "Apache-2.0 weights (preset voices evaluation-only until upstream #9 answers the consent question)",
+      "use": "ZONOS3-Mini: the CUDA server (lm/, autoencoder/, speaker_encoders/) and the ggml-CUDA fallback (gguf/). The browser build (web/) is skipped.",
+      "exclude": ["web/*"]
+    }
+  ]
+}

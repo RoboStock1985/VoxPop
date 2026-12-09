@@ -1,0 +1,50 @@
+# Errata: lease-locking
+
+- **§8.10 / §8.6 vs §10.3.2 / §10.3.4: who waits, and timeouts (contradiction, not settled here).**
+  - §8.10 has the *host* waiting for the lease (its main thread polls, `lease` events, `lease_wait_s` → `lease_timeout`). §10.3.2 says only the engine calls `flock` on a host's OFD while the engine is alive. §10.3.4 says a wait has no timeout and lease v1 has no `lease_timeout`. protocol.py (protocol-messages) already carries `lease_wait_s` and the four lease event states.
+  - Decision: the waits in `lease.py` work on any OFD, so either side can use them. Events go through `on_event` as dicts shaped like §8.10's `lease` events without `ev` and `req_id`, so `protocol.lease_event(req_id, **event)` works. The caller adds `max_hold_s` to `acquired`.
+  - `acquire(timeout_s=None)` means no timeout, as §10.3.4 requires. `timeout_s` exists only for a command's `lease_wait_s`: outcome `timeout`, which a host reports as `lease_timeout`. A timeout ends after one last try at the deadline. `timeout_s=0` means one try, with no waiter note and no events.
+  - Follow-up: protocol-loop and arbiter-core must settle which side waits.
+- **§10.3.7, when the 2.0 s window starts.** SPEC says "for at most 2.0 s" after releasing.
+  - Decision: the window is measured from the release, using `time.monotonic()` (`LeaseClient.released_at`), not from the start of the next acquire. A client that asks again more than 2.0 s after its release doesn't yield, because the waiter has already had at least two tries.
+  - A first acquire, with nothing released yet, never yields.
+  - The yield happens before the first try, so no waiter note is written while yielding. Time spent yielding is `WaitResult.yield_s`, and it is counted in `wait_s`.
+- **§10.3.7, which notes count.**
+  - A waiter note counts only if it is live (pid alive with the same start ticks) and its app is not this client's app, so VoxPop never yields to itself.
+  - "Until the holder note names that app": the holder note counts only if its pid is alive with the same start ticks, so a crashed process's stale note doesn't end the yield. Its liveness is checked without the `/proc/locks` scan, because this runs every 0.1 s.
+  - With waiter notes from more than one other app, the client keeps yielding while any app not named on the holder note has a live waiter note.
+- **§10.3.7, sections shorter than the 0.1 s check (a limit of the rule; implemented as written).** An app that is yielding has no waiter note yet: it writes one only after a failed try. So if the app it yields to takes a section shorter than the yielder's 0.1 s check plus one try, that app sees no waiter note when it releases, and can take the lease again.
+  - A scratch run on 2026-12-09 showed this:
+    - Sections of 0.2 s and 0.3 s alternated strictly.
+    - With 0.05 s sections, each app took two in a row once at the start, then they alternated.
+    - With sections of 0 s, one app ran all six of its sections within 6 ms.
+  - The extra time is bounded by about one check period (0.1 s), and the window still caps every yield at 2.0 s. Real GPU sections (load, `tts.generate`, a guard check, teardown) are much longer.
+  - A fix needs both apps. Each would write its waiter note when its yield starts, and yield only to the notes it saw then (a note that has gone, or changed its `since`, has had its turn). Doing only the first half would make the two apps yield to each other for up to 2.0 s.
+  - Not done here, because it changes the protocol the two apps share. Follow-up for the owner and the LyreBird patch: adopt it in SPEC for both apps, or keep the rule as it is.
+  - C5 is tested with 0.3 s sections.
+- **First holder identification in a new process.** It takes about 150 ms, against about 20 ms afterwards. `classify_process` imports `lifecycle` and `config` lazily, and here they are read from `/mnt/c`. This delays only that process's first retry. The engine has those modules loaded already. The timing tests warm the identification up first.
+- **§10.3.4, re-identifying the holder.** Re-identification runs on its own 1.0 s schedule inside the sleeps, so it is never tied to the poll times.
+  - The first failure always publishes `waiting`, with `holder: null` if the holder can't be identified.
+  - After that, `holder` is published only when the holder object changed. Any field counts, including `purpose`, because the holder note was rewritten.
+  - If a re-identification finds the lease free, it publishes nothing (no `holder: null` event) and tries at once. That can only shorten the gap.
+- **§10.3.4, the sleep.** A sleep starts after the failed try's own work: the first failure writes the note and identifies the holder. So the gap between two tries is the delay plus that work.
+- **§10.3.4, "unless another wait follows at once".** `WaitCancel.withdraw()` (or `LeaseWait.withdraw()`) ends the wait with outcome `withdrawn` and keeps the waiter note. `cancel()` ends it with `cancelled` and deletes the note. The first call wins.
+  - The next wait reuses the kept note unchanged, keeping its `since` and also its `purpose`: lease-files' `begin_wait` returns the existing note as it is, and `test_lease_files.py` asserts this. `purpose` is display only, and turn-taking uses only app, pid and liveness.
+  - If no wait follows after a withdrawal, the caller calls `end_wait()`.
+- **C6, within 1.1 s.** Cancelling sets an event that the sleeping wait blocks on, so the wait wakes at once instead of at its next poll. Measured at a few milliseconds, in-process and across processes, even in the middle of a 1.0 s gap.
+  - A cancel set before a try stops the wait without trying, so §8.11.1's "the lease is never taken" holds.
+  - A cancel that arrives while the successful `flock` call is running leaves the result `acquired`. The caller then releases.
+- **§10.3.2, `arbiter_overlap`.** It is detected on a wait's first failure when this client holds a section through another of its fds.
+  - It is logged at ERROR as `arbiter_overlap: host X is waiting for the GPU lease, which host Y holds ...` and sets `WaitResult.overlap`.
+  - The wait then goes on as usual. The holder is "ours", so it is never listed in `foreign_holders`.
+  - It is not published as an event: SPEC asks only for a log line.
+- **§10.3.6, release step 4.** `release()` returns `held_s`. The caller publishes `released` and writes the lease log line (§10.10.4, the evidence-trail unit).
+  - `WaitResult` carries what that line needs from the wait: `wait_s`, `yield_s`, and `foreign_holders` (`{"app", "pid", "purpose", "seen_s"}`, keyed on app, pid and purpose, as in the §10.10.4 example).
+  - `Section.started` is the monotonic time at acquiring.
+- **§10.3.2, closing the fd.** "After releasing, the engine closes its fd": `close_ofd(fd)` refuses the fd that holds the lease, because closing it could end the hold with the holder note left behind (C4).
+- **§10.3.4, the `vp-lease` thread.** `start_wait()` runs `acquire()` on a daemon thread named `vp-lease`, and returns a `LeaseWait` handle with `cancel`, `withdraw`, `done` and `result`; `on_done` runs on that thread. `acquire()` refuses to run on a thread with a running asyncio loop. It checks `sys.modules` and never imports asyncio, so hosts don't pay for it.
+- **Concurrent waits on one client.** One wait per client is the expected use, because the arbiter puts its own work in order. Concurrent waits share the app's one waiter note. If one wait's ending deletes the note, a wait still running writes it again on its next failed try.
+- **Listeners.** An exception from `on_event` or `on_done` is logged and never ends the wait or leaves a note behind, since the lock is the truth.
+- **C5 test set-up.** Both roles use VoxPop's client, with app ids `voxpop` and the sister app's. The patched sister implementation doesn't exist yet; the cross-implementation run is lb-patch-diff's `tools/lease_conformance.py` (§11.3).
+  - Alternation is checked only while both apps are asking: from the later app's first ask until one app has finished its rounds.
+- **Copy hygiene.** `test_lease_locking.py` never writes the sister app's name. It uses `lease.SISTER_APP` and says "the sister app", because `test_hygiene.py` isn't this unit's to add an exception to.

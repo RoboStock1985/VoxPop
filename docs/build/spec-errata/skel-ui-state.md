@@ -1,0 +1,8 @@
+# Errata: skel-ui-state
+
+- SPEC §18.2 / §18.6.4-5: the kit (`ui/src/kit/`) does not exist yet. Decided: the shell parts (LoadFailed, SessionScreen, Toasts/NoticeLog) are plain markup using `vp-` class names (`vp-btn`, `vp-card`, `vp-toast`, `vp-well`, `vp-wordmark`, with `data-variant`/`data-size`/`data-level`) and no pixel icons; the styles unit must define them, and the shell unit may swap in kit primitives. The 48 px logo and spinner of §18.6.4 are left to the styling unit. Toasts show at most 2 actions (§18.6.5).
+- SPEC §6.7: `api` in `client.ts` has no `getState`. Decided: `state/server.ts` exports `fetchState()` (and `loadSettings`/`saveSettings`) built on the exported `request`/`pick`; `client.ts` untouched. The player calls `GET /api/v1/takes/{id}` and builds the audio URL itself (`takeAudioUrl`) for the same reason.
+- SPEC §7.3: `hello` carries the whole `StateView`, so there is no per-store resync; `live.ts` exposes `onLiveEvent(name, fn)` and `onResync(fn)` so later screen units register their own handlers without live.ts importing them. `server.ts` models state/settings/gpu/work as opaque `View`s until the screen units type them.
+- `ui.ts` has no tabs (LyreBird's `tab`/`exportTakeId` dropped); it holds `logOpen`, `settingsOpen` and `reduceMotion` (mirrored to `<html data-motion="reduce">` and `lib/motion.ts` via `applyMotion`). Nothing calls `applyMotion` at start-up yet: the shell unit must call it when settings load.
+- `toasts.ts` installs itself as `useAction`'s error reporter (lib/useAction.ts asks for this).
+- `stores.test.ts`: LyreBird's job/take/pixel-icon tests dropped with their stores; replaced with toast, session, server, ui and live tests.
