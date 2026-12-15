@@ -105,7 +105,7 @@ def test_quit_chain_steps(code: str):
     assert "--query-gpu=memory.used --format=csv,noheader,nounits" in code
     assert "WaitForExit(10000)" in code                        # step 1: 10 s, then abandoned
     assert '"/api/v1/admin/queue"' in code and '{ "action", "pause" }' in code   # step 2
-    assert '"/api/v1/admin/shutdown"' in code and '{ "reason", reason }' in code  # step 3
+    assert '"/api/v1/admin/shutdown"' in code and '{ "mode", reason == "session_ending"' in code  # step 3
     assert '"quit"' in code and '"restart"' in code
     assert "Timeouts.Request" in code and "TimeSpan.FromSeconds(5);" in code
     assert 'StartsWith("VP_STOPPING "' in code                  # step 4

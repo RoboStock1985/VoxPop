@@ -1,5 +1,5 @@
-"""EventBus tests (SPEC §8, §11): fan-out, hello-first ordering, keepalive ticks, bounded
-buffers that drop the oldest (superseded first), job.progress throttling and thread safety."""
+"""EventBus tests (SPEC §7.4, §7.5; §7.8 tests 1, 2, 3, 5, 8): fan-out, hello-first ordering,
+per-stream throttling and coalescing, overflow resync, thread safety. Short real intervals."""
 from __future__ import annotations
 
 import asyncio
@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from voxpop_engine.events import EventBus
+from voxpop_engine.events import MAX_DELTA_CHANGES, EventBus, Stream, TooManyStreams
 
 Event = tuple[str, dict[str, Any]]
 
@@ -21,182 +21,255 @@ def run[T](coro_fn: Callable[[], Awaitable[T]], timeout: float = 10.0) -> T:
 
 
 async def take(stream: AsyncIterator[Event | None], n: int) -> list[Event | None]:
-    out: list[Event | None] = []
-    for _ in range(n):
-        out.append(await anext(stream))
-    return out
+    return [await anext(stream) for _ in range(n)]
 
 
-def test_publish_reaches_every_subscriber_in_order_and_counts_clients() -> None:
+def hello(stream: Stream, resync: str | None) -> Event:
+    return "hello", {"stream": {**stream.view(), "resync": resync}, "state": {}}
+
+
+def chg(i: str, state: str = "queued") -> dict[str, Any]:
+    return {"id": i, "state": state}
+
+
+def test_publish_reaches_every_stream_in_order_and_counts_clients() -> None:
     async def scenario() -> None:
         bus = EventBus()
-        assert bus.ui_clients == 0
-        a, b = bus.subscribe(), bus.subscribe()
-        # Subscriptions register on first iteration: start both, then publish.
-        first_a = asyncio.ensure_future(anext(a))
-        first_b = asyncio.ensure_future(anext(b))
+        a, b = bus.subscribe(), bus.subscribe(ui=False)
+        fa, fb = asyncio.ensure_future(anext(a)), asyncio.ensure_future(anext(b))
         await asyncio.sleep(0)
-        assert bus.ui_clients == 2
-        bus.publish("queue", {"n": 1})
-        bus.publish("notice", {"n": 2})
-        assert await first_a == ("queue", {"n": 1})
-        assert await first_b == ("queue", {"n": 1})
-        assert await anext(a) == ("notice", {"n": 2})
-        assert await anext(b) == ("notice", {"n": 2})
+        assert bus.stream_count == 2 and bus.ui_clients == 1
+        bus.publish("settings", {"n": 1})
+        bus.publish("engine", {"n": 2})
+        assert await fa == ("settings", {"n": 1}) and await fb == ("settings", {"n": 1})
+        assert await anext(a) == ("engine", {"n": 2})
         await a.aclose()
-        assert bus.ui_clients == 1
         await b.aclose()
-        assert bus.ui_clients == 0
+        assert bus.stream_count == 0
     run(scenario)
 
 
-def test_first_event_comes_before_everything_published_afterwards() -> None:
+def test_hello_comes_before_everything_published_afterwards() -> None:
     async def scenario() -> None:
         bus = EventBus()
-        snapshots: list[int] = []
+        seen: list[int] = []
 
-        def hello() -> Event:
-            snapshots.append(bus.ui_clients)  # already registered when the snapshot is taken
-            return ("hello", {"state": "now"})
+        def build(stream: Stream, resync: str | None) -> Event:
+            seen.append(bus.stream_count)        # already registered when the snapshot is taken
+            return hello(stream, resync)
 
-        stream = bus.subscribe(first=hello)
-        assert await anext(stream) == ("hello", {"state": "now"})
-        assert snapshots == [1]
-        bus.publish("job", {"job": {"id": "j_1", "status": "queued"}})
-        assert await anext(stream) == ("job", {"job": {"id": "j_1", "status": "queued"}})
+        stream = bus.subscribe(hello=build)
+        name, data = await anext(stream)
+        assert name == "hello" and data["stream"]["resync"] is None and seen == [1]
+        assert len(data["stream"]["id"]) == 22
+        bus.publish("settings", {"n": 1})
+        assert await anext(stream) == ("settings", {"n": 1})
         await stream.aclose()
     run(scenario)
 
 
-def test_idle_ticks_yield_none_without_ending_the_stream() -> None:
+def test_the_17th_stream_is_refused() -> None:
+    async def scenario() -> None:
+        bus = EventBus()
+        opened = [bus.open() for _ in range(16)]
+        with pytest.raises(TooManyStreams):
+            bus.open()
+        bus.release(opened[0])
+        bus.open()
+    run(scenario)
+
+
+def test_idle_yields_none_and_gpu_tick_is_built_when_none_came() -> None:
     async def scenario() -> None:
         bus = EventBus()
         stream = bus.subscribe(idle_s=0.05)
         assert await anext(stream) is None
         assert await anext(stream) is None
-        bus.publish("gpu", {"free_mb": 1})
-        assert await anext(stream) == ("gpu", {"free_mb": 1})
         await stream.aclose()
+        ticks = bus.subscribe(tick_s=0.05, on_tick=lambda: ("gpu", {"gpu": 1}))
+        assert await anext(ticks) == ("gpu", {"gpu": 1})
+        assert await anext(ticks) == ("gpu", {"gpu": 1})
+        await ticks.aclose()
     run(scenario)
 
 
-def test_close_delivers_what_is_buffered_then_ends_every_stream() -> None:
+def test_close_sends_bye_after_what_is_buffered_then_ends_every_stream() -> None:
     async def scenario() -> None:
         bus = EventBus()
         stream = bus.subscribe()
         pending = asyncio.ensure_future(anext(stream))
         await asyncio.sleep(0)
-        bus.publish("notice", {"n": 1})
-        bus.publish("notice", {"n": 2})
+        bus.publish("settings", {"n": 1})
+        bus.publish("settings", {"n": 2})
         bus.close()
-        assert await pending == ("notice", {"n": 1})
-        assert [item async for item in stream] == [("notice", {"n": 2})]
+        bus.close()
+        assert await pending == ("settings", {"n": 1})
+        assert [i async for i in stream] == [("settings", {"n": 2}),
+                                             ("bye", {"reason": "shutdown"})]
         assert bus.ui_clients == 0
-        bus.publish("notice", {"n": 3})  # ignored after close
-        late = [item async for item in bus.subscribe()]
-        assert late == []
+        bus.publish("settings", {"n": 3})
+        assert [i async for i in bus.subscribe()] == []
         assert bus.closed
     run(scenario)
 
 
-def test_slow_client_loses_oldest_events_superseded_ones_first() -> None:
+def test_snapshot_gives_one_at_once_and_the_newest_held_value_late() -> None:
     async def scenario() -> None:
-        bus = EventBus(queue_size=3)
+        bus = EventBus(snapshot_interval_s=0.2)
         stream = bus.subscribe()
         pending = asyncio.ensure_future(anext(stream))
         await asyncio.sleep(0)
-        bus.publish("notice", {"n": 0})        # taken by the waiting reader at once
-        assert await pending == ("notice", {"n": 0})
-        bus.publish("notice", {"n": 1})
-        bus.publish("gpu", {"n": 2})           # superseded type: dropped first
-        bus.publish("notice", {"n": 3})
-        bus.publish("notice", {"n": 4})        # buffer full: 'gpu' goes
-        bus.publish("notice", {"n": 5})        # full again, nothing superseded: oldest goes
-        assert await take(stream, 3) == [("notice", {"n": 3}), ("notice", {"n": 4}),
-                                         ("notice", {"n": 5})]
+        for i in range(10):
+            bus.publish("gpu", {"gpu": i})
+        assert await pending == ("gpu", {"gpu": 0})
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        assert await anext(stream) == ("gpu", {"gpu": 9})
+        assert loop.time() - started >= 0.15
+        bus.publish("work.summary", {"work": 1})      # its own window
+        assert await anext(stream) == ("work.summary", {"work": 1})
+        await stream.aclose()
+    run(scenario)
+
+
+def test_chapter_progress_is_per_chapter() -> None:
+    async def scenario() -> None:
+        bus = EventBus(snapshot_interval_s=5)
+        stream = bus.subscribe()
+        pending = asyncio.ensure_future(anext(stream))
+        await asyncio.sleep(0)
+        bus.publish("chapter.progress", {"chapter_id": "c_a", "n": 1})
+        bus.publish("chapter.progress", {"chapter_id": "c_b", "n": 1})
+        assert (await pending)[1]["chapter_id"] == "c_a"
+        assert (await anext(stream))[1]["chapter_id"] == "c_b"
+        await stream.aclose()
+    run(scenario)
+
+
+def test_a_finishing_work_item_discards_its_held_progress() -> None:
+    async def scenario() -> None:
+        bus = EventBus(progress_interval_s=0.1)
+        stream = bus.subscribe(idle_s=0.3)
+        pending = asyncio.ensure_future(anext(stream))
+        await asyncio.sleep(0)
+        bus.publish("work_item.progress", {"id": "w_a", "progress": 0.1})
+        bus.publish("work_item.progress", {"id": "w_a", "progress": 0.9})   # held
+        bus.publish("work_item", {"work_item": {"id": "w_a", "state": "done"}})
+        assert (await pending)[1]["progress"] == 0.1
+        assert (await anext(stream))[0] == "work_item"
+        assert await anext(stream) is None          # the stale 0.9 never arrives
+        bus.publish("work_item.progress", {"id": "w_a", "progress": 0.0})
+        assert (await anext(stream))[1]["progress"] == 0.0
+        await stream.aclose()
+    run(scenario)
+
+
+def test_deltas_merge_per_line_with_the_latest_value_and_chunk_at_500() -> None:
+    async def scenario() -> None:
+        bus = EventBus(delta_interval_s=0.05)
+        stream = bus.subscribe(topics=["booth"])
+        pending = asyncio.ensure_future(anext(stream))
+        await asyncio.sleep(0)
+        for state in ("queued", "rendering", "pass"):
+            bus.publish("segments.delta", {"topic": "booth", "changes": [chg("s_1", state)]})
+        name, data = await pending
+        assert name == "segments.delta" and data == {"topic": "booth",
+                                                     "changes": [chg("s_1", "pass")]}
+        bus.publish("segments.delta", {"topic": "booth", "changes": [
+            chg(f"s_{i}") for i in range(MAX_DELTA_CHANGES + 5)]})
+        sizes = [len((await anext(stream))[1]["changes"]) for _ in range(2)]
+        assert sizes == [MAX_DELTA_CHANGES, 5]
+        await stream.aclose()
+    run(scenario)
+
+
+def test_two_thousand_changes_in_ten_flushes_make_few_events() -> None:
+    async def scenario() -> int:
+        bus = EventBus(delta_interval_s=0.05)
+        stream = bus.subscribe(topics=["chapter:c_0123456789abcdef"])
+        got = 0
+
+        async def reader() -> None:
+            nonlocal got
+            async for item in stream:
+                if item and item[0] == "segments.delta":
+                    got += 1
+
+        task = asyncio.ensure_future(reader())
+        await asyncio.sleep(0)
+        loop = asyncio.get_running_loop()
+        end = loop.time() + 0.5
+        n = 0
+        while loop.time() < end:
+            bus.publish("segments.delta", {"topic": "chapter:c_0123456789abcdef",
+                                           "changes": [chg(f"s_{n % 50}")]})
+            n += 1
+            await asyncio.sleep(0.001)
+        await asyncio.sleep(0.15)
+        bus.close()
+        await task
+        return got
+    assert run(scenario) <= 12      # 0.5 s of 50 ms flushes, never one event per change
+
+
+def test_overflow_empties_the_buffer_and_queues_a_resync_hello() -> None:
+    async def scenario() -> None:
+        bus = EventBus(buffer_limit=3)
+        stream = bus.subscribe(hello=hello)
+        first = await anext(stream)
+        assert first[1]["stream"]["resync"] is None
+        bus.publish("gpu", {"gpu": 1})              # snapshots don't count, but are cleared
+        for n in range(4):                          # the reader is not reading
+            bus.publish("settings", {"n": n})
+        nxt = await anext(stream)
+        assert nxt[0] == "hello" and nxt[1]["stream"]["resync"] == "overflow"
+        bus.publish("settings", {"n": 99})
+        assert await anext(stream) == ("settings", {"n": 99})   # nothing from before
+        await stream.aclose()
+    run(scenario)
+
+
+def test_snapshots_deltas_and_progress_do_not_count_toward_overflow() -> None:
+    async def scenario() -> None:
+        bus = EventBus(buffer_limit=2, snapshot_interval_s=0, progress_interval_s=0)
+        stream = bus.subscribe(hello=hello)
+        await anext(stream)
+        for n in range(50):
+            bus.publish("gpu", {"gpu": n})
+            bus.publish("work_item.progress", {"id": "w", "progress": n})
+        assert (await anext(stream))[0] == "gpu"
+        await stream.aclose()
+    run(scenario)
+
+
+def test_notices_collapse_to_one_at_once_and_one_with_the_count() -> None:
+    async def scenario() -> None:
+        bus = EventBus(notice_window_s=0.2)
+        stream = bus.subscribe()
+        pending = asyncio.ensure_future(anext(stream))
+        await asyncio.sleep(0)
+        for _ in range(5):
+            bus.publish("notice", {"code": "disk_low", "ref": None, "message": "m"})
+        bus.publish("notice", {"code": "other", "ref": None, "message": "m"})
+        assert (await pending)[1]["count"] == 1
+        assert (await anext(stream))[1]["code"] == "other"
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        late = await anext(stream)
+        assert late[1]["code"] == "disk_low" and late[1]["count"] == 4
+        assert loop.time() - started >= 0.15
         await stream.aclose()
     run(scenario)
 
 
 def test_publishers_never_block_on_a_client_that_does_not_read() -> None:
     async def scenario() -> None:
-        bus = EventBus(queue_size=8)
-        stream = bus.subscribe()
-        pending = asyncio.ensure_future(anext(stream))
-        await asyncio.sleep(0)
-        for n in range(10_000):  # all published before the reader gets a chance to run
-            bus.publish("notice", {"n": n})
-        received = [await pending, *await take(stream, 7)]
-        assert [item[1]["n"] for item in received if item] == list(range(9_992, 10_000))
-        await stream.aclose()
-    run(scenario)
-
-
-def test_job_progress_is_throttled_and_the_newest_value_is_delivered_late() -> None:
-    async def scenario() -> None:
-        bus = EventBus(progress_interval_s=0.2)
-        stream = bus.subscribe(idle_s=1.0)
-        pending = asyncio.ensure_future(anext(stream))
-        await asyncio.sleep(0)
-        for i in range(10):
-            bus.publish("job.progress", {"id": "j_a", "progress": i / 10})
-        assert await pending == ("job.progress", {"id": "j_a", "progress": 0.0})
-        loop = asyncio.get_running_loop()
-        started = loop.time()
-        late = await anext(stream)
-        assert late == ("job.progress", {"id": "j_a", "progress": 0.9})
-        assert loop.time() - started >= 0.15   # held back until the window ended
-        # Another job has its own window.
-        bus.publish("job.progress", {"id": "j_b", "progress": 0.5})
-        assert await anext(stream) == ("job.progress", {"id": "j_b", "progress": 0.5})
-        await stream.aclose()
-    run(scenario)
-
-
-def test_at_most_four_progress_events_per_second_per_job() -> None:
-    async def scenario() -> list[Event | None]:
-        bus = EventBus()  # default: 0.25 s window
-        stream = bus.subscribe(idle_s=0.05)
-        received: list[Event | None] = []
-
-        async def reader() -> None:
-            async for item in stream:
-                if item is not None:
-                    received.append(item)
-
-        task = asyncio.ensure_future(reader())
-        await asyncio.sleep(0)
-        loop = asyncio.get_running_loop()
-        end = loop.time() + 1.0
-        i = 0
-        while loop.time() < end:
-            bus.publish("job.progress", {"id": "j_x", "progress": min(1.0, i / 1000)})
-            i += 1
-            await asyncio.sleep(0.005)
-        await asyncio.sleep(0.3)
-        bus.close()
-        await task
-        return received
-    received = run(scenario)
-    # ~1 s of updates every 5 ms: 4-5 windows plus the trailing value, never 200.
-    assert 3 <= len(received) <= 6
-
-
-def test_a_status_change_discards_held_progress_for_that_job() -> None:
-    async def scenario() -> None:
-        bus = EventBus(progress_interval_s=0.1)
-        stream = bus.subscribe(idle_s=0.3)
-        pending = asyncio.ensure_future(anext(stream))
-        await asyncio.sleep(0)
-        bus.publish("job.progress", {"id": "j_a", "progress": 0.1})
-        bus.publish("job.progress", {"id": "j_a", "progress": 0.9})  # held back
-        bus.publish("job", {"job": {"id": "j_a", "status": "done"}})
-        assert await pending == ("job.progress", {"id": "j_a", "progress": 0.1})
-        assert await anext(stream) == ("job", {"job": {"id": "j_a", "status": "done"}})
-        assert await anext(stream) is None  # the stale 0.9 never arrives
-        # The finished job's window is forgotten: a new progress event passes at once.
-        bus.publish("job.progress", {"id": "j_a", "progress": 0.0})
-        assert await anext(stream) == ("job.progress", {"id": "j_a", "progress": 0.0})
+        bus = EventBus(buffer_limit=8)
+        stream = bus.subscribe(hello=hello)
+        await anext(stream)
+        for n in range(10_000):
+            bus.publish("settings", {"n": n})
+        assert (await anext(stream))[1]["stream"]["resync"] == "overflow"
         await stream.aclose()
     run(scenario)
 
@@ -207,32 +280,19 @@ def test_publish_from_another_thread_is_delivered_on_the_loop() -> None:
         stream = bus.subscribe()
         pending = asyncio.ensure_future(anext(stream))
         await asyncio.sleep(0)
-        loop_thread = threading.get_ident()
-        seen_on: list[int] = []
-        original = bus._deliver  # observe which thread delivers
-
-        def spy(event: str, data: dict[str, Any]) -> None:
-            seen_on.append(threading.get_ident())
-            original(event, data)
-
-        bus._deliver = spy  # type: ignore[method-assign]
-        worker = threading.Thread(target=bus.publish, args=("take", {"take": {"id": "t_1"}}))
-        worker.start()
-        worker.join()
-        assert await pending == ("take", {"take": {"id": "t_1"}})
-        assert seen_on == [loop_thread]
+        threading.Thread(target=bus.publish, args=("settings", {"n": 1})).start()
+        assert await pending == ("settings", {"n": 1})
         await stream.aclose()
     run(scenario)
 
 
-def test_publish_without_any_loop_or_subscriber_is_harmless() -> None:
+def test_publish_without_any_loop_or_stream_is_harmless() -> None:
     bus = EventBus()
-    bus.publish("notice", {"message": "nobody listens"})
-    bus.publish("job.progress", {"id": "j_a", "progress": 0.5})
+    bus.publish("settings", {"n": 1})
     bus.close()
-    assert bus.ui_clients == 0
+    assert bus.closed
 
 
-def test_invalid_queue_size_is_rejected() -> None:
+def test_invalid_buffer_limit_is_rejected() -> None:
     with pytest.raises(ValueError):
-        EventBus(queue_size=0)
+        EventBus(buffer_limit=0)

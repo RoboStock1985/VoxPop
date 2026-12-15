@@ -31,6 +31,25 @@ only through ports: the lane (``GpuArbiter``), the lease, the hosts, settle, the
 canary and the incidents table. ``arbiter-hosts`` wires the real pool and arbiter; the tests
 script them. Choices made where SPEC is silent or contradicts itself are in
 ``docs/build/spec-errata/incidents-procedure.md``.
+
+Also here (``incidents-settle``; its choices are in ``docs/build/spec-errata/incidents-settle.md``):
+
+- **Settle (§10.9.5):** ``VramSettle`` is the settle port. It reads device memory every 0.5 s
+  after the reap. It is flat when the last 4 readings lie within 16 MiB, at least 2 s after the
+  reap, and settled once flat with half the hosts' VRAM back (``before_mb`` from
+  ``DeviceHistory``). Flat but not back runs the guard. Not settled by 120 s fails, and three
+  failed readings in a row hold to the deadline as ``not_measurable``. Planned stops settle
+  through the same port (``PlannedStop``).
+- **The wedged GPU (§10.9.6):** a wedge writes the setting ``gpu.wedged_at`` (``WedgeMarker``),
+  which a passing canary clears. ``IncidentProcedure.wedge`` wedges from outside an incident:
+  a leftover in state ``D`` (§10.4.8), or a planned stop that doesn't settle.
+- **Sleep and resume (§10.9.8):** ``SleepWatch``. A suspend pauses the lane (``suspend``). A
+  resume comes from the launcher's event or the 5 s clock backstop. It waits for the command in
+  flight, tears every host down under the lease (``IncidentProcedure.tear_down_hosts``), then
+  unpauses with the canary first.
+- **At engine start (§10.9.9):** ``start_check`` picks the lane's pause reason and whether the
+  canary is owed. ``IncidentProcedure.at_start`` applies it, seeds the breakers from the last
+  hour's rows, and adopts the incidents the last run left open.
 """
 from __future__ import annotations
 
@@ -40,7 +59,9 @@ import json
 import logging
 import math
 import secrets
+import threading
 import unicodedata
+from collections import deque
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,8 +72,9 @@ import soundfile as sf
 
 from . import arbiter as arb
 from . import evidence as ev
+from . import guard as gd
 from . import registry
-from .gpu import Clock, SystemClock
+from .gpu import Clock, GpuMemory, SystemClock, Unreadable
 from .ids import new_id, parse_iso
 
 log = logging.getLogger(__name__)
@@ -639,21 +661,55 @@ def canary_request(trigger: arb.GpuRequest, *, out_dir: str | Path,
                    audio: str | Path | None = None, req_id: str | None = None
                    ) -> arb.GpuRequest:
     """The canary as an arbiter request: class ``recovery`` (it goes first while the lane is
-    recovering), on the triggering request's host."""
+    recovering), on the triggering request's host. A TTS canary in the trigger's voice carries
+    that voice's ``voice.prepare`` (the trigger's ``prepare``, or the trigger itself when it is
+    one): the canary's host is fresh, so its voice cache is empty (§8.7.3)."""
     rid = req_id or f"canary.{secrets.token_hex(6)}"
-    return arb.GpuRequest(id=rid, host=trigger.host,
-                          command=canary_command(trigger, out_dir=out_dir, audio=audio),
-                          priority=arb.RECOVERY, chapter_id=None, work_item_id=None)
+    command = canary_command(trigger, out_dir=out_dir, audio=audio)
+    return arb.GpuRequest(id=rid, host=trigger.host, command=command,
+                          priority=arb.RECOVERY, chapter_id=None, work_item_id=None,
+                          prepare=_canary_prepare(trigger, command))
+
+
+def _canary_prepare(trigger: arb.GpuRequest, command: Mapping[str, Any]
+                    ) -> dict[str, Any] | None:
+    voice = command.get("voice_key")
+    if command.get("cmd") != "tts.generate" or not isinstance(voice, str):
+        return None
+    source = (trigger.prepare if trigger.cmd == "tts.generate"
+              else trigger.command if trigger.cmd == "voice.prepare" else None)
+    if (not isinstance(source, Mapping) or source.get("cmd") != "voice.prepare"
+            or source.get("voice_key") != voice
+            or source.get("model_key") != command.get("model_key")):
+        return None
+    return {k: v for k, v in source.items() if k not in ("req_id", "fault")}
 
 
 # ---------------------------------------------------------------------------
-# Settle's result (§10.9.5; the settle itself is incidents-settle's)
+# Settle (§10.9.5)
 # ---------------------------------------------------------------------------
+
+SETTLED: Final = "settled"
+VRAM_NOT_FLAT: Final = "vram_not_flat"
+VRAM_NOT_RETURNED: Final = "vram_not_returned"
+SETTLE_NOT_MEASURABLE: Final = "not_measurable"
+SETTLE_INTERVAL_S: Final = 0.5       # a device reading every 0.5 s after the reap
+SETTLE_FLAT_READINGS: Final = 4      # flat: the last 4 readings ...
+SETTLE_FLAT_BAND_MB: Final = 16      # ... lie within 16 MiB of each other ...
+SETTLE_MIN_S: Final = 2.0            # ... at least 2 s after the reap
+SETTLE_RETURNED_SHARE: Final = 0.5   # settled: half the hosts' VRAM back ...
+SETTLE_SMALL_HOST_MB: Final = 256    # ... or hosts smaller than this
+SETTLE_DEADLINE_S: Final = 120.0     # not settled by then: settle_failed
+SETTLE_FAILED_READINGS: Final = 3    # failed readings in a row: hold to the deadline
+BEFORE_READINGS: Final = 3           # before_mb: the highest of the last 3 readings before
+
 
 @dataclass(frozen=True)
 class SettleResult:
     """The note's ``settle`` (§10.10.6). ``settled`` and ``not_measurable`` (§10.9.5 step 6) let
-    the procedure go on; ``vram_not_flat`` and ``vram_not_returned`` are ``settle_failed``."""
+    the procedure go on; ``vram_not_flat`` and ``vram_not_returned`` are ``settle_failed``.
+    ``vram_unexplained``: flat but not back, and the guard named another app (step 4); ``guard``
+    is that guard's verdict when it ran."""
     result: str
     before_mb: int | None = None
     after_mb: int | None = None
@@ -661,6 +717,7 @@ class SettleResult:
     host_mb: int | None = None
     seconds: float | None = None
     vram_unexplained: bool = False
+    guard: str | None = None
 
     def __post_init__(self) -> None:
         if self.result not in ev.SETTLE_RESULTS:
@@ -669,12 +726,225 @@ class SettleResult:
 
     @property
     def ok(self) -> bool:
-        return self.result in ("settled", "not_measurable")
+        return self.result in (SETTLED, SETTLE_NOT_MEASURABLE)
 
     def as_record(self) -> dict[str, Any]:
+        """The note's ``settle`` and the lease log's (§10.9.5: ``before_mb``, ``after_mb``,
+        ``released_mb`` and the duration)."""
         return {"result": self.result, "before_mb": self.before_mb, "after_mb": self.after_mb,
                 "released_mb": self.released_mb, "host_mb": self.host_mb,
                 "seconds": self.seconds}
+
+
+def is_flat(used_mb: Sequence[int]) -> bool:
+    """Step 2's band: the last 4 readings lie within 16 MiB of each other."""
+    last = list(used_mb)[-SETTLE_FLAT_READINGS:]
+    return len(last) == SETTLE_FLAT_READINGS and max(last) - min(last) <= SETTLE_FLAT_BAND_MB
+
+
+def returned_enough(released_mb: int | None, host_mb: int | None) -> bool:
+    """Step 3: half the hosts' VRAM came back, or the hosts had less than 256 MiB. When
+    ``before_mb`` or ``host_mb`` is unknown the share can't be judged, and a flat card settles
+    (errata: the canary and admission still check the card before work)."""
+    if host_mb is not None and host_mb < SETTLE_SMALL_HOST_MB:
+        return True
+    if released_mb is None or host_mb is None:
+        return True
+    return released_mb >= SETTLE_RETURNED_SHARE * host_mb
+
+
+def _used_mb(reading: Any) -> int | None:
+    if isinstance(reading, Unreadable) or not isinstance(reading, Mapping):
+        return None
+    used = reading.get("used_mb")
+    if isinstance(used, bool) or not isinstance(used, (int, float)) or not math.isfinite(used):
+        return None
+    return int(used)
+
+
+class DeviceHistory:
+    """The device readings (§10.7.1) the engine took, with their wall-clock times: settle's
+    ``before_mb``. ``watch(device)`` wraps a ``DeviceMemory`` so each good reading is kept, and
+    admission and the settle can share it; ``add`` keeps one read elsewhere."""
+
+    def __init__(self, *, clock: Clock | None = None, keep: int = 64) -> None:
+        self.clock: Clock = clock or SystemClock()
+        self._readings: deque[tuple[float, int]] = deque(maxlen=keep)
+        self._lock = threading.Lock()
+
+    def add(self, used_mb: int, at: float | None = None) -> None:
+        when = self.clock.time() if at is None else float(at)
+        with self._lock:
+            self._readings.append((when, int(used_mb)))
+
+    def note(self, reading: GpuMemory | Unreadable) -> GpuMemory | Unreadable:
+        """Keep a reading if it is one (an ``Unreadable`` isn't); returns it."""
+        used = _used_mb(reading)
+        if used is not None:
+            self.add(used)
+        return reading
+
+    def before(self, at: float, *, count: int = BEFORE_READINGS) -> int | None:
+        """The highest of the last ``count`` readings taken at or before ``at`` (wall clock);
+        None when there is none."""
+        with self._lock:
+            earlier = sorted(r for r in self._readings if r[0] <= at)
+        last = [mb for _, mb in earlier[-count:]]
+        return max(last) if last else None
+
+    def watch(self, device: Any) -> WatchedDevice:
+        return WatchedDevice(device, self)
+
+
+class WatchedDevice:
+    """A ``DeviceMemory`` whose good readings go into a ``DeviceHistory``."""
+
+    def __init__(self, device: Any, history: DeviceHistory) -> None:
+        self.device = device
+        self.history = history
+
+    def read(self) -> GpuMemory | Unreadable:
+        reading: GpuMemory | Unreadable = self.device.read()
+        return self.history.note(reading)
+
+    def versions(self) -> Any:
+        return self.device.versions()
+
+
+@dataclass(frozen=True)
+class PlannedStop:
+    """A planned teardown's settle (§10.9.5: "Planned stops settle too"), as the settle port takes
+    it beside an ``Incident``: ``detected_at`` is when the stop was sent (wall clock),
+    ``host_mb`` the VRAM of the hosts stopped."""
+    id: str
+    detected_at: float
+    host_mb: int | None = None
+    hosts: tuple[str, ...] = ()
+    host: str | None = None
+
+
+class VramSettle:
+    """The settle port (§10.9.5), ``async (subject) -> SettleResult``, where ``subject`` is an
+    ``Incident`` or a ``PlannedStop``.
+
+    ``before_mb`` is the highest of the last three readings in ``history`` before the subject's
+    ``detected_at``, and ``host_mb`` is the subject's. After the reap it reads ``device`` every
+    0.5 s. Each reading goes into ``history``, and a reading that fails counts as failed.
+
+    - Once flat (the last 4 within 16 MiB, at least 2 s after the reap), half the VRAM back, or
+      hosts under 256 MiB, is ``settled``.
+    - Flat but not back runs ``guard`` once (a ``GuardResult``, or its verdict): ``shared`` is
+      ``settled`` with ``vram_unexplained``. Otherwise it keeps reading, so memory a slow
+      driver gives back late still settles.
+    - At 120 s, flat but not back is ``vram_not_returned``, and not flat is ``vram_not_flat``.
+    - Three failed readings in a row hold the lease to the 120 s, then ``not_measurable``.
+
+    ``scale`` is the fake time scale (§9.6.5). ``on_result(result)`` gets every settle, for the
+    lease log. ``threaded`` runs the device read and the guard in a thread (each blocks: up to
+    5 s for ``nvidia-smi``, about 5 s for the guard)."""
+
+    def __init__(self, device: Any, *, history: DeviceHistory | None = None,
+                 guard: Callable[[], Any] | None = None, clock: Clock | None = None,
+                 sleep: Callable[[float], Awaitable[None]] | None = None, scale: float = 1.0,
+                 on_result: Callable[[SettleResult], None] | None = None,
+                 threaded: bool = True) -> None:
+        if not scale > 0:
+            raise ValueError(f"scale must be above 0, got {scale!r}.")
+        self.device = device
+        self.clock: Clock = clock or (history.clock if history is not None else SystemClock())
+        self.history = history if history is not None else DeviceHistory(clock=self.clock)
+        self.guard = guard
+        self.scale = scale
+        self.on_result = on_result
+        self.threaded = threaded
+        self._sleep = sleep or asyncio.sleep
+
+    async def __call__(self, subject: Any) -> SettleResult:
+        before = self.history.before(float(subject.detected_at))
+        host_mb = getattr(subject, "host_mb", None)
+        result = await self.run(before_mb=before, host_mb=host_mb)
+        log.info("Settle for %s: %s.", getattr(subject, "id", "a stop"), result.as_record())
+        return result
+
+    async def run(self, *, before_mb: int | None, host_mb: int | None) -> SettleResult:
+        """Settle from now (the hosts have been reaped)."""
+        interval = SETTLE_INTERVAL_S * self.scale
+        minimum = SETTLE_MIN_S * self.scale
+        deadline = SETTLE_DEADLINE_S * self.scale
+        start = self.clock.monotonic()
+        window: list[int] = []
+        failed = 0
+        flat = False
+        after: int | None = None
+        verdict: str | None = None
+
+        def done(result: str, *, unexplained: bool = False) -> SettleResult:
+            released = None if before_mb is None or after is None else before_mb - after
+            out = SettleResult(result, before_mb=before_mb, after_mb=after, released_mb=released,
+                               host_mb=host_mb,
+                               seconds=round(self.clock.monotonic() - start, 3),
+                               vram_unexplained=unexplained, guard=verdict)
+            if self.on_result is not None:
+                try:
+                    self.on_result(out)
+                except Exception:  # noqa: BLE001 - the settle's result stands
+                    log.exception("A settle's result couldn't be logged.")
+            return out
+
+        due = start
+        while True:
+            used = _used_mb(await self._read())
+            elapsed = self.clock.monotonic() - start
+            if used is None:
+                failed += 1
+                if failed >= SETTLE_FAILED_READINGS:
+                    log.warning("GPU memory can't be read after the hosts stopped; the lease is "
+                                "held for the settle's full %.0f s.", deadline)
+                    rest = deadline - (self.clock.monotonic() - start)
+                    if rest > 0:
+                        await self._sleep(rest)
+                    return done(SETTLE_NOT_MEASURABLE)
+            else:
+                failed = 0
+                after = used
+                window = [*window, used][-SETTLE_FLAT_READINGS:]
+                flat = elapsed >= minimum and is_flat(window)
+                if flat:
+                    released = None if before_mb is None else before_mb - used
+                    if returned_enough(released, host_mb):
+                        return done(SETTLED)
+                    if verdict is None:
+                        verdict = await self._guard_verdict()
+                        if verdict == gd.SHARED:
+                            return done(SETTLED, unexplained=True)
+            if self.clock.monotonic() - start >= deadline:
+                return done(VRAM_NOT_RETURNED if flat else VRAM_NOT_FLAT)
+            due = max(due + interval, self.clock.monotonic())   # a slow guard: no burst after
+            await self._sleep(max(0.0, due - self.clock.monotonic()))
+
+    async def _read(self) -> Any:
+        try:
+            if self.threaded:
+                reading = await asyncio.to_thread(self.device.read)
+            else:
+                reading = self.device.read()
+        except Exception as exc:  # noqa: BLE001 - a failed reading, as §10.7.1's
+            log.warning("A settle reading failed: %s", exc)
+            return Unreadable(str(exc))
+        if not (isinstance(self.device, WatchedDevice) and self.device.history is self.history):
+            self.history.note(reading)
+        return reading
+
+    async def _guard_verdict(self) -> str:
+        if self.guard is None:
+            return gd.NOT_MEASURABLE
+        try:
+            result = (await asyncio.to_thread(self.guard)) if self.threaded else self.guard()
+        except Exception:  # noqa: BLE001 - no verdict: the memory isn't explained
+            log.exception("The guard failed during a settle.")
+            return gd.NOT_MEASURABLE
+        verdict = result if isinstance(result, str) else getattr(result, "verdict", None)
+        return verdict if isinstance(verdict, str) else gd.NOT_MEASURABLE
 
 
 # ---------------------------------------------------------------------------
@@ -770,6 +1040,95 @@ class ArbiterCanary:
         return await self.arbiter.run(request)
 
 
+class EngineLease:
+    """``LeasePort`` over the engine's ``LeaseClient`` (``arbiter-hosts``): what the procedure
+    takes when no section holds the lease (an idle host died, §10.9.2 step 2; the sleep resume's
+    teardown, §10.9.8). ``take`` waits through the engine's own OFD, opened on first use and never
+    passed to a host, on a ``vp-lease`` thread (§10.3.4), purpose ``teardown``; a foreign holder
+    delays it. ``release`` gives back only what that OFD holds. ``held`` is VoxPop holding the
+    lease through any OFD (a failing section's). Hosts never lock on ``shutdown`` (§8.7.8), so a
+    host stopped under this hold exits. ``host()`` names the host in the holder note;
+    ``on_write()`` runs after each release (the arbiter's ``own_lease_write``)."""
+
+    def __init__(self, client: Any, *, purpose: str = "teardown",
+                 host: Callable[[], str | None] | None = None,
+                 on_write: Callable[[], None] | None = None) -> None:
+        self.client = client
+        self.purpose = purpose
+        self._host = host
+        self.on_write = on_write
+        self._fd: int | None = None
+        self.takes = 0
+
+    @property
+    def fd(self) -> int:
+        if self._fd is None:
+            self._fd = self.client.open_ofd()
+        return self._fd
+
+    def held(self) -> bool:
+        return self.client.section is not None
+
+    def holds(self) -> bool:
+        """This port's own OFD holds the lease."""
+        section = self.client.section
+        return section is not None and self._fd is not None and section.fd == self._fd
+
+    async def take(self) -> None:
+        if self.holds():
+            return
+        fd = self.fd
+        host = None
+        if self._host is not None:
+            try:
+                host = self._host()
+            except Exception:  # noqa: BLE001 - the note's host is advisory
+                log.exception("The host for the GPU lease's holder note couldn't be read.")
+        loop = asyncio.get_running_loop()
+        finished: asyncio.Future[None] = loop.create_future()
+
+        def settle() -> None:
+            if not finished.done():
+                finished.set_result(None)
+
+        wait = self.client.start_wait(fd, host=host or "engine", purpose=self.purpose,
+                                      on_done=lambda _: loop.call_soon_threadsafe(settle))
+        try:
+            await asyncio.shield(finished)
+        except asyncio.CancelledError:
+            wait.cancel()
+            await asyncio.shield(finished)
+            if wait.result(0).acquired:
+                self.release()
+            raise
+        result = wait.result(0)
+        if not result.acquired:
+            raise RuntimeError(f"The GPU lease wait ended {result.outcome}.")
+        self.takes += 1
+
+    def release(self) -> None:
+        if not self.holds():
+            return
+        assert self._fd is not None
+        self.client.release(self._fd)
+        if self.on_write is not None:
+            try:
+                self.on_write()
+            except Exception:  # noqa: BLE001
+                log.exception("The lease write hook failed.")
+
+    def close(self) -> None:
+        """Close the engine's OFD (shutdown). Kept while it holds the lease: a wedged GPU keeps
+        it held until the engine exits (§10.9.6)."""
+        if self._fd is None or self.holds():
+            return
+        fd, self._fd = self._fd, None
+        try:
+            self.client.close_ofd(fd)
+        except Exception:  # noqa: BLE001
+            log.exception("The engine's lease fd couldn't be closed.")
+
+
 # ---------------------------------------------------------------------------
 # The incidents table (§12)
 # ---------------------------------------------------------------------------
@@ -817,6 +1176,83 @@ class MemoryIncidentRows:
         self.rows[str(row["id"])] = dict(row)
 
 
+def start_rows(db: Any, now: float, *, scale: float = 1.0) -> list[dict[str, Any]]:
+    """The ``incidents`` rows §10.9.9 looks at when the engine starts: those the last run left
+    ``open``, and those opened in the last hour (the breakers' and the back-off's window)."""
+    since = ev.instant(now - BACKOFF_WINDOW_S * scale)
+    rows = db.read("SELECT * FROM incidents WHERE state = ? OR opened_at >= ? "
+                   "ORDER BY opened_at", (OPEN, since))
+    return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# The wedged GPU's marker (§10.9.6: the setting gpu.wedged_at)
+# ---------------------------------------------------------------------------
+
+WEDGED_AT_SETTING: Final = "gpu.wedged_at"
+
+
+class WedgeMarker(Protocol):
+    """The setting ``gpu.wedged_at`` (§10.9.6, §12): the instant the GPU was wedged, or None.
+    Set at the wedge; the next start reads it (``wedged_previous_run``); a passing canary clears
+    it."""
+
+    def get(self) -> str | None: ...
+
+    def set(self, at: str) -> None: ...
+
+    def clear(self) -> None: ...
+
+
+class MemoryWedgeMarker:
+    """``WedgeMarker`` in memory (tests, fakes)."""
+
+    def __init__(self, value: str | None = None) -> None:
+        self.value = value
+
+    def get(self) -> str | None:
+        return self.value
+
+    def set(self, at: str) -> None:
+        self.value = at
+
+    def clear(self) -> None:
+        self.value = None
+
+
+class DbWedgeMarker:
+    """``WedgeMarker`` as the row ``gpu.wedged_at`` of the ``settings`` table. It is the
+    engine's, never in the owner's patch: ``settings.py``'s registry doesn't list it (errata)."""
+
+    def __init__(self, db: Any) -> None:
+        self.db = db
+
+    def get(self) -> str | None:
+        rows = self.db.read("SELECT value_json FROM settings WHERE key = ?",
+                            (WEDGED_AT_SETTING,))
+        if not rows:
+            return None
+        try:
+            value = json.loads(rows[0]["value_json"])
+        except ValueError:
+            value = None
+        if not isinstance(value, str):
+            log.warning("The stored %s isn't an instant; read as wedged now.", WEDGED_AT_SETTING)
+            return ev.instant(SystemClock().time())   # still a wedge: the safe side
+        return value
+
+    def set(self, at: str) -> None:
+        with self.db.write() as cx:
+            cx.execute("INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?) "
+                       "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, "
+                       "updated_at = excluded.updated_at",
+                       (WEDGED_AT_SETTING, json.dumps(at), at))
+
+    def clear(self) -> None:
+        with self.db.write() as cx:
+            cx.execute("DELETE FROM settings WHERE key = ?", (WEDGED_AT_SETTING,))
+
+
 # ---------------------------------------------------------------------------
 # One record
 # ---------------------------------------------------------------------------
@@ -843,6 +1279,9 @@ class Incident:
     breaker: BreakerCheck | None = None
     backoff_s: float | None = None
     canary: CanaryCheck | None = None
+    host_mb: int | None = None         # the VRAM of the hosts step 3 stopped (§10.7.2), for settle
+    stopped: list[str] = field(default_factory=list)   # the hosts step 3 reaped
+    base_row: Mapping[str, Any] | None = None   # adopted at start without its note: its row
 
     @property
     def tripped(self) -> str | None:
@@ -859,6 +1298,23 @@ def incident_row(incident: Incident, *, fake: bool = False) -> dict[str, Any]:
     card = rec.get("card") or {}
     kernel = rec.get("kernel_log") or "unavailable: no incident note"
     proceed = set(card.get("proceed_while_loaded") or {}) | set(card.get("used_unproven") or [])
+    row = _row_from_note(incident, rec, device, kernel, proceed, fake=fake)
+    if incident.note is None and incident.base_row is not None:
+        # Adopted at start with its note gone: what only the note knew stays as the row had it.
+        base = incident.base_row
+        for col in _NOTE_COLUMNS:
+            if col in base:
+                row[col] = base[col]
+    return row
+
+
+# The row's columns that come from the note (kept from the stored row when the note is gone).
+_NOTE_COLUMNS: Final = ("lease_json", "memory_pressure", "vram_used_mb", "vram_total_mb",
+                        "proceed_unproven_json", "kernel_log", "versions_json")
+
+
+def _row_from_note(incident: Incident, rec: Mapping[str, Any], device: Mapping[str, Any],
+                   kernel: str, proceed: set[str], *, fake: bool) -> dict[str, Any]:
     return {
         "id": incident.id, "kind": incident.kind, "state": incident.outcome,
         "summary": summary(incident.kind, incident.host),
@@ -906,6 +1362,7 @@ def _collect(future: asyncio.Future[Any]) -> None:
 RECOVERING_MESSAGE: Final = "Recovering from a GPU error"
 CANARY_PENDING_MESSAGE: Final = "A test line runs before the next GPU work"
 CANARY_RUNNING_MESSAGE: Final = "Running a test line after a GPU error"
+SLEEP_CANARY_MESSAGE: Final = "Checking the GPU after sleep"
 WSL_RESTART_STEPS: Final = ("When you're ready, run `wsl --shutdown` in PowerShell, then start "
                             "VoxPop again.")
 
@@ -949,11 +1406,17 @@ class IncidentProcedure:
     Context providers (each optional, each read at detection): ``lease_status`` (§10.3.8),
     ``card`` (``arbiter.card_record``), ``device`` (``{used_mb, total_mb, memory_pressure}``),
     ``versions`` (the stored version record), ``last_user_action`` (§6), ``nq_audio`` (the most
-    recent take with an NQ ``pass``), ``wsl_apps`` (labels for the wedged notice) and
-    ``quarantined_items`` (the database's count)."""
+    recent take with an NQ ``pass``), ``wsl_apps`` (labels for the wedged notice),
+    ``quarantined_items`` (the database's count) and ``host_vram`` (a host's VRAM, §10.7.2,
+    read before step 3 stops it, for settle's ``host_mb``).
+
+    Also (§10.9.5-§10.9.9): ``wedge(kind, ...)`` (a wedge from outside an incident),
+    ``tear_down_hosts(reason)`` (a planned teardown of every host: the sleep resume),
+    ``owe_canary()``, and ``at_start(check, rows)``. ``wedged_at`` is the ``gpu.wedged_at``
+    marker."""
 
     def __init__(self, *, lane: LanePort, lease: LeasePort, hosts: HostsPort,
-                 settle: Callable[[Incident], Awaitable[SettleResult]], items: WorkItems,
+                 settle: Callable[[Any], Awaitable[SettleResult]], items: WorkItems,
                  notes: ev.IncidentNotes, canary: CanaryPort | None = None,
                  rows: IncidentRows | None = None, notices: ev.NoticeBoard | None = None,
                  breakers: Breakers | None = None, clock: Clock | None = None,
@@ -966,10 +1429,14 @@ class IncidentProcedure:
                  nq_audio: Callable[[], str | Path | None] | None = None,
                  wsl_apps: Callable[[], Sequence[str]] | None = None,
                  quarantined_items: Callable[[], int] | None = None,
+                 host_vram: Callable[[str], int | None] | None = None,
+                 wedged_at: WedgeMarker | None = None,
                  canary_dir: str | Path | None = None, scale: float = 1.0,
-                 fake: bool = False) -> None:
+                 fake: bool = False,
+                 on_wedge: Callable[[str], None] | None = None) -> None:
         if not scale > 0:
             raise ValueError(f"scale must be above 0, got {scale!r}.")
+        self.on_wedge = on_wedge                 # every wedge (the pool's ``set_wedged``)
         self.lane = lane
         self.lease = lease
         self.hosts = hosts
@@ -994,6 +1461,8 @@ class IncidentProcedure:
         self._nq_audio = nq_audio
         self._wsl_apps = wsl_apps
         self._quarantined_items = quarantined_items
+        self._host_vram = host_vram
+        self.wedged_at = wedged_at
 
         self.phase = PHASE_IDLE
         self.canary_owed = False                 # the next GPU work runs the canary first
@@ -1031,9 +1500,17 @@ class IncidentProcedure:
         return self._open_record(d, device=d.device_incident)
 
     def finish(self, incident: Incident, outcome: str, *,
-               canary_audio: bytes | None = None) -> None:
-        """End a record: its note is finalised (§10.10.6) and its row updated."""
-        self._finalise(incident, outcome, canary_audio=canary_audio)
+               canary_audio: bytes | None = None,
+               host_stderr: str | Sequence[str] | None = None) -> None:
+        """End a record: its note is finalised (§10.10.6) and its row updated. ``host_stderr``
+        replaces the note's ``host-stderr.txt`` (a hung host's stacks arrive after SIGUSR1)."""
+        self._finalise(incident, outcome, canary_audio=canary_audio, host_stderr=host_stderr)
+
+    def add_step(self, incident: Incident, step: str,
+                 detail: str | Mapping[str, Any] | None = None) -> None:
+        """Add a step to a record another procedure owns (``hung``: the owner's
+        ``owner_action``); its note and row are updated."""
+        self._step(incident, step, detail)
 
     def on_section(self, record: Mapping[str, Any]) -> None:
         """The arbiter's ``on_section``: a section that sent one of the requests' own commands
@@ -1068,16 +1545,123 @@ class IncidentProcedure:
 
     def require_canary(self, message: str = CANARY_PENDING_MESSAGE) -> None:
         """The next GPU work runs the canary first (a resume from sleep, §10.9.8): the lane
-        shows ``recovering`` with ``canary_pending`` until it passes."""
+        shows ``recovering`` with ``canary_pending`` until it passes. While the lane is paused
+        for a breaker or a failed canary, the canary is only owed: the owner's resume runs it."""
         if self.phase == PHASE_WEDGED:
             return
-        self.canary_owed = True
-        self._fresh_since = max(self._fresh_since, self.clock.time())
-        if self._lock.locked() or self._recovering():
+        self.owe_canary()
+        if self._lock.locked() or self._recovering() or self.phase == PHASE_PAUSED:
             return          # an incident's procedure is running: its own canary comes first
         self.phase = PHASE_CANARY_PENDING
         self._lane("begin_recovery", message)
         self._start(self._canary_flow)
+
+    def owe_canary(self) -> None:
+        """The first GPU work after the owner resumes runs the canary, in a host started from
+        now (§10.9.9's start reasons, a sleep while the lane was paused). Nothing runs now."""
+        if self.phase == PHASE_WEDGED:
+            return
+        self.canary_owed = True
+        self._fresh_since = max(self._fresh_since, self.clock.time())
+
+    def wedge(self, kind: str, *, host: str | None = None, pid: int | None = None,
+              detail: Mapping[str, Any] | None = None,
+              settle: SettleResult | None = None) -> Incident | None:
+        """§10.9.6 from outside an incident: a leftover from an earlier run still in state ``D``
+        60 s after its ``SIGTERM`` (§10.4.8, ``stuck_host``), or a planned stop whose host won't
+        die (``stuck_host``) or whose memory doesn't settle (``settle_failed``, with its
+        result). The lane is wedged, nothing VoxPop holds is released, ``gpu.wedged_at`` is set
+        and the notice raised. Returns the record; None when the GPU is already wedged."""
+        if kind not in (STUCK_HOST, SETTLE_FAILED):
+            raise ValueError(f"Only {STUCK_HOST} and {SETTLE_FAILED} wedge the GPU, not {kind!r}.")
+        if self.phase == PHASE_WEDGED:
+            log.warning("Another %s on a wedged GPU (host %s, pid %s).", kind, host, pid)
+            return None
+        self._stop_recovery()
+        record = Detected(kind=kind, host=host, in_section=False, pid=pid,
+                          error={"code": kind, "message": summary(kind, host)})
+        return self._wedge_with(record, {"host": host, "pid": pid, **dict(detail or {})},
+                                settle=settle)
+
+    async def tear_down_hosts(self, reason: str = "sleep") -> bool:
+        """A planned teardown of every VoxPop GPU host (§10.9.8's resume), under the lease:
+        it is taken unless VoxPop holds it, each host is stopped and reaped one at a time, and
+        the memory settles (§10.9.5: "Planned stops settle too"). A host that won't die or a
+        settle that fails wedges the GPU (§10.9.6) with the lease kept; otherwise what was
+        taken is released. Returns False when the GPU is wedged."""
+        async with self._lock:
+            if self.phase == PHASE_WEDGED:
+                return False
+            hosts = list(self.hosts.gpu_hosts())
+            if not hosts:
+                return True
+            now = self.clock.time()
+            took = False
+            if not self._lease_held():
+                try:
+                    await self.lease.take()
+                    took = True
+                except Exception:  # noqa: BLE001 - stopping the hosts matters more
+                    log.exception("The GPU lease couldn't be taken to stop the hosts (%s).",
+                                  reason)
+            host_mb = self._hosts_mb(hosts)
+            try:
+                for host in hosts:
+                    reaped = await self._stop_host(host, None, reason)
+                    if reaped.stuck:
+                        self._stop_recovery()
+                        self._wedge_with(
+                            Detected(kind=STUCK_HOST, host=host, in_section=False,
+                                     error={"code": STUCK_HOST,
+                                            "message": summary(STUCK_HOST, host)}),
+                            {"host": host, "reason": reason, **dict(reaped.detail)},
+                            settle=None)
+                        return False
+                stop = PlannedStop(id=f"stop.{reason}", detected_at=now, host_mb=host_mb,
+                                   hosts=tuple(hosts),
+                                   host=hosts[0] if len(hosts) == 1 else None)
+                try:
+                    settled = await self.settle(stop)
+                except Exception:  # noqa: BLE001 - unmeasured, as §10.9.5 step 6
+                    log.exception("Settle failed to run after stopping the hosts (%s).", reason)
+                    settled = SettleResult(SETTLE_NOT_MEASURABLE)
+            except asyncio.CancelledError:
+                # The engine is shutting down: what was taken is given back once every host is
+                # gone; a host not yet reaped keeps it held (§10.9.6).
+                if took and not self._unreaped():
+                    self._release()
+                raise
+            if not settled.ok:
+                self._stop_recovery()
+                self._wedge_with(
+                    Detected(kind=SETTLE_FAILED, host=stop.host, in_section=False,
+                             error={"code": SETTLE_FAILED,
+                                    "message": summary(SETTLE_FAILED, stop.host)}),
+                    {"settle": settled.result, "reason": reason, "hosts": list(hosts)},
+                    settle=settled)
+                return False
+            if took:
+                self._release()
+            return True
+
+    def at_start(self, check: StartCheck, rows: Iterable[Mapping[str, Any]] = ()) -> None:
+        """§10.9.9, once, before the arbiter dispatches anything. The breakers get the last
+        hour's device incidents, and the incidents the last run left open are adopted (their
+        rows and notes end with this run's canary). The lane is paused for
+        ``check.pause_reason``. With the canary owed, the owner's resume runs it first, or,
+        when nothing pauses the lane, the next GPU work does."""
+        for t in check.breaker_history:
+            self.breakers.add(t)
+        wanted = set(check.open_incidents)
+        for row in rows:
+            if row.get("id") in wanted and all(r.id != row["id"] for r in self.records):
+                self._adopt(row)
+        if check.canary_owed:
+            self.owe_canary()
+        if check.pause_reason is not None:
+            self._lane("pause", check.pause_reason)
+        elif check.canary_owed:
+            self.require_canary(CANARY_PENDING_MESSAGE)
 
     def status(self) -> dict[str, Any]:
         """§10.5.6's ``incidents``: the open records, the records of the last 24 h, and the
@@ -1139,24 +1723,17 @@ class IncidentProcedure:
                               "without it.", inc.id)
             self._update(inc, lease=self._read(self._lease_status, None))
 
-        # 3. Stop every VoxPop GPU host, one at a time.
-        for host in list(self.hosts.gpu_hosts()):
-            try:
-                sent = await self.hosts.send_stop(host)
-            except Exception:  # noqa: BLE001 - reap it anyway
-                log.exception("Stopping the %s host failed (incident %s).", host, inc.id)
-                sent = False
-            if sent:
-                self._step(inc, "host_stop_sent", {"host": host})
-            try:
-                reaped = await self.hosts.reap(host)
-            except Exception as exc:  # noqa: BLE001 - not known to be gone: treated as stuck
-                log.exception("Reaping the %s host failed (incident %s).", host, inc.id)
-                reaped = HostReaped(host, stuck=True, detail={"error": str(exc)})
+        # 3. Stop every VoxPop GPU host, one at a time (their VRAM read first, for settle).
+        hosts = list(self.hosts.gpu_hosts())
+        inc.host_mb = self._hosts_mb([*hosts, *([d.host] if d.host and d.host not in hosts
+                                                else [])])
+        for host in hosts:
+            reaped = await self._stop_host(host, inc, f"incident {inc.id}")
             if reaped.stuck:
                 await self._wedge(STUCK_HOST, d, {"host": host, **dict(reaped.detail)},
                                   host=host, settle=None)
                 return inc
+            inc.stopped.append(host)
             self._step(inc, "host_reaped", {"host": host, **dict(reaped.detail)})
 
         # 4. Settle (§10.9.5); a failure wedges the GPU (§10.9.6).
@@ -1169,7 +1746,8 @@ class IncidentProcedure:
         inc.settle = settled
         self._update(inc, settle=settled.as_record())
         self._step(inc, "settle", {**settled.as_record(),
-                                   "vram_unexplained": settled.vram_unexplained})
+                                   "vram_unexplained": settled.vram_unexplained,
+                                   "guard": settled.guard})
         if not settled.ok:
             await self._wedge(SETTLE_FAILED, d, {"settle": settled.result}, host=d.host,
                               settle=settled)
@@ -1253,27 +1831,42 @@ class IncidentProcedure:
         """§10.9.6: a ``settle_failed`` or ``stuck_host`` record (for ``host``); the lane
         ``wedged``; the lease stays held (the arbiter keeps a wedged section's, and a lease this
         procedure took is never released); one notice."""
-        self.phase = PHASE_WEDGED
         same = host == d.host
-        rec = self._open_record(
+        self._wedge_with(
             Detected(kind=kind, host=host, in_section=d.in_section,
                      pid=d.pid if same else None,
                      pid_start_ticks=d.pid_start_ticks if same else None,
                      env_lock_sha256=d.env_lock_sha256 if same else None,
                      model_key=d.model_key, engine_key=d.engine_key,
                      error={"code": kind, "message": summary(kind, host)}),
-            device=False)
+            detail, settle=settle)
+
+    def _wedge_with(self, record: Detected, detail: Mapping[str, Any], *,
+                    settle: SettleResult | None) -> Incident:
+        self.phase = PHASE_WEDGED
+        rec = self._open_record(record, device=False)
         if settle is not None:
             rec.settle = settle
             self._update(rec, settle=settle.as_record())
         self._lane("wedge", arb.WEDGED_MESSAGE)
+        if self.on_wedge is not None:            # no GPU host starts again (the pool)
+            try:
+                self.on_wedge(record.kind)
+            except Exception:  # noqa: BLE001
+                log.exception("The wedge hook failed (%s).", record.kind)
         for x in (*self.open, rec):
             self._step(x, "wedged", {**dict(detail), "record": rec.id})
         self._end_open(WEDGED)
         self._finalise(rec, WEDGED)
         self.canary_owed = True
+        if self.wedged_at is not None:          # the next start comes back paused (§10.9.6)
+            try:
+                self.wedged_at.set(ev.instant(rec.detected_at))
+            except Exception:  # noqa: BLE001 - the wedge stands; the next start may not know
+                log.exception("%s couldn't be stored.", WEDGED_AT_SETTING)
         apps = self._read(self._wsl_apps, ())
         self._notify("gpu_wedged", "error", wedged_text(list(apps or ())))
+        return rec
 
     # -- steps 7-8 ----------------------------------------------------------------------------
 
@@ -1367,6 +1960,11 @@ class IncidentProcedure:
             self.paused = []
             self.canary_owed = False
             self.phase = PHASE_IDLE
+            if self.wedged_at is not None:      # the GPU is proven again (§10.9.6)
+                try:
+                    self.wedged_at.clear()
+                except Exception:  # noqa: BLE001
+                    log.exception("%s couldn't be cleared.", WEDGED_AT_SETTING)
             self._lane("end_recovery")
             return
         rec = self._open_record(Detected(
@@ -1401,6 +1999,84 @@ class IncidentProcedure:
         self._step(inc, "canary", check.as_record())
 
     # -- helpers ------------------------------------------------------------------------------
+
+    async def _stop_host(self, host: str, inc: Incident | None, what: str) -> HostReaped:
+        """Stop one host and reap it (step 3, or a planned teardown); a reap that raises is
+        treated as stuck, since the host isn't known to be gone."""
+        try:
+            sent = await self.hosts.send_stop(host)
+        except Exception:  # noqa: BLE001 - reap it anyway
+            log.exception("Stopping the %s host failed (%s).", host, what)
+            sent = False
+        if sent and inc is not None:
+            self._step(inc, "host_stop_sent", {"host": host})
+        try:
+            return await self.hosts.reap(host)
+        except Exception as exc:  # noqa: BLE001 - not known to be gone: treated as stuck
+            log.exception("Reaping the %s host failed (%s).", host, what)
+            return HostReaped(host, stuck=True, detail={"error": str(exc)})
+
+    def _unreaped(self) -> bool:
+        try:
+            return bool(list(self.hosts.gpu_hosts()))
+        except Exception:  # noqa: BLE001 - unknown: the safe side keeps the lease
+            log.exception("The GPU hosts couldn't be listed.")
+            return True
+
+    def _hosts_mb(self, hosts: Iterable[str]) -> int | None:
+        """The VRAM of ``hosts`` (§10.7.2) from ``host_vram``; None when none is known."""
+        if self._host_vram is None:
+            return None
+        total: int | None = None
+        for host in dict.fromkeys(hosts):
+            try:
+                mb = self._host_vram(host)
+            except Exception:  # noqa: BLE001 - unknown, as the provider's None
+                log.exception("The %s host's VRAM couldn't be read.", host)
+                continue
+            if isinstance(mb, (int, float)) and not isinstance(mb, bool) and mb >= 0:
+                total = (total or 0) + int(mb)
+        return total
+
+    def _adopt(self, row: Mapping[str, Any]) -> Incident | None:
+        """An incident the last run left open (§10.9.9), with its note when it still loads: it
+        ends with this run's canary."""
+        try:
+            detected = parse_iso(str(row["opened_at"])).timestamp()
+            kind = str(row["kind"])
+            work = json.loads(row.get("work_items_json") or "[]")
+            held = json.loads(row.get("quarantined_json") or "[]")
+            if (kind not in ev.INCIDENT_KINDS or not isinstance(work, list)
+                    or not isinstance(held, list)):
+                raise ValueError(kind)
+        except (KeyError, ValueError, TypeError):
+            log.warning("The open incident %s can't be read; it is left as it is.",
+                        row.get("id"))
+            return None
+        note = self._load_note(str(row["id"]))
+        flag = note.record.get("device_incident") if note is not None else None
+        device = flag if isinstance(flag, bool) else bool(ev.INCIDENT_KINDS.get(kind) is not False)
+        inc = Incident(id=str(row["id"]), kind=kind, device_incident=device,
+                       detected_at=detected, host=row.get("host_key"),
+                       model_key=row.get("model_key"), engine_key=row.get("engine_key"),
+                       work_items=tuple(str(w) for w in work if isinstance(w, str)), note=note,
+                       base_row=dict(row) if note is None else None)
+        inc.quarantined.extend(str(w) for w in held if isinstance(w, str))
+        self.records.append(inc)
+        self.open.append(inc)
+        log.warning("Incident %s was left open by the last run; the canary ends it.", inc.id)
+        return inc
+
+    def _load_note(self, incident_id: str) -> ev.IncidentNote | None:
+        path = self.notes.dir / incident_id
+        try:
+            record = json.loads((path / ev.INCIDENT_FILE).read_text(encoding="utf-8"))
+            detected = parse_iso(str(record["detected_at"])).timestamp()
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("The note of incident %s can't be read; its row still ends.",
+                        incident_id)
+            return None
+        return ev.IncidentNote(self.notes, path, record, detected)
 
     def _recovering(self) -> bool:
         return self._task is not None and not self._task.done()
@@ -1477,12 +2153,14 @@ class IncidentProcedure:
         self._save_row(inc)
 
     def _finalise(self, inc: Incident, outcome: str, *,
-                  canary_audio: bytes | None = None) -> None:
+                  canary_audio: bytes | None = None,
+                  host_stderr: str | Sequence[str] | None = None) -> None:
         inc.outcome = outcome
         inc.ended_at = self.clock.time()
         if inc.note is not None:
             try:
-                inc.note.finalise(outcome, ended_at=inc.ended_at, canary_audio=canary_audio)
+                inc.note.finalise(outcome, ended_at=inc.ended_at, canary_audio=canary_audio,
+                                  host_stderr=host_stderr)
             except Exception:  # noqa: BLE001
                 log.exception("The incident note %s couldn't be finalised.", inc.id)
         self._save_row(inc)
@@ -1538,3 +2216,328 @@ class IncidentProcedure:
         except Exception:  # noqa: BLE001 - the record goes on without it
             log.exception("An incident's context couldn't be read.")
             return default
+
+
+# ---------------------------------------------------------------------------
+# At engine start (§10.9.9)
+# ---------------------------------------------------------------------------
+
+# The lane's pause reasons at start, in the order the one shown is chosen (errata).
+WEDGED_PREVIOUS_RUN: Final = "wedged_previous_run"
+START_PAUSE_REASONS: Final = (WEDGED_PREVIOUS_RUN, "lease_problem", "versions_changed",
+                              "restart")
+# Why the first GPU work after resuming runs the canary.
+CANARY_WHY: Final = ("open_incident", "wedged", "versions_changed")
+
+
+@dataclass(frozen=True)
+class StartCheck:
+    """§10.9.9's decision. ``reasons``: every pause reason that applies, in
+    ``START_PAUSE_REASONS`` order; ``pause_reason``: the first, the one the lane shows (None:
+    the lane isn't paused). ``canary_why``: the reasons the canary is owed. ``open_incidents``:
+    the ids the last run left open. ``breaker_history``: the last hour's device incidents'
+    ``detected_at``, for the breakers and the back-off."""
+    pause_reason: str | None
+    reasons: tuple[str, ...]
+    canary_why: tuple[str, ...]
+    open_incidents: tuple[str, ...]
+    breaker_history: tuple[float, ...]
+    wedged_at: str | None = None
+
+    @property
+    def canary_owed(self) -> bool:
+        return bool(self.canary_why)
+
+
+def device_incident_of(row: Mapping[str, Any], notes_dir: str | Path | None = None) -> bool:
+    """Was an ``incidents`` row a device incident? The kind says so, except for ``host_died``,
+    whose note (``incident.json``'s ``device_incident``) says. An unreadable note counts as one,
+    the breakers' safe side."""
+    kind = row.get("kind")
+    if kind not in ev.INCIDENT_KINDS:
+        return False
+    fixed = ev.INCIDENT_KINDS[str(kind)]
+    if fixed is not None:
+        return fixed
+    if notes_dir is not None:
+        try:
+            note = json.loads((Path(notes_dir) / str(row.get("id")) / ev.INCIDENT_FILE)
+                              .read_text(encoding="utf-8"))
+            flag = note.get("device_incident")
+            if isinstance(flag, bool):
+                return flag
+        except (OSError, ValueError, AttributeError):
+            pass
+    return True
+
+
+def start_check(*, now: float, queued_work: bool = False, wedged_at: str | None = None,
+                versions_changed: bool = False, lease_problem: bool = False,
+                rows: Iterable[Mapping[str, Any]] = (), notes_dir: str | Path | None = None,
+                scale: float = 1.0) -> StartCheck:
+    """§10.9.9. The lane starts paused when work was queued (``restart``), the last run ended
+    wedged (``gpu.wedged_at``, ``wedged_previous_run``), the version record changed
+    (``versions_changed``) or the lease checks failed (``lease_problem``). The canary is owed
+    when the last run left an incident open, ended wedged, or the versions changed. ``rows``
+    are ``start_rows``'s."""
+    applies = {WEDGED_PREVIOUS_RUN: wedged_at is not None, "lease_problem": lease_problem,
+               "versions_changed": versions_changed, "restart": queued_work}
+    reasons = tuple(r for r in START_PAUSE_REASONS if applies[r])
+    open_ids: list[str] = []
+    history: list[float] = []
+    window = BACKOFF_WINDOW_S * scale
+    for row in rows:
+        if row.get("state") == OPEN and isinstance(row.get("id"), str):
+            open_ids.append(str(row["id"]))
+        if not device_incident_of(row, notes_dir):
+            continue
+        try:
+            t = parse_iso(str(row.get("opened_at"))).timestamp()
+        except ValueError:
+            continue
+        if 0.0 <= now - t <= window:
+            history.append(t)
+    why = tuple(w for w, applies_ in zip(CANARY_WHY, (bool(open_ids), wedged_at is not None,
+                                                      versions_changed)) if applies_)
+    return StartCheck(pause_reason=reasons[0] if reasons else None, reasons=reasons,
+                      canary_why=why, open_incidents=tuple(open_ids),
+                      breaker_history=tuple(sorted(history)), wedged_at=wedged_at)
+
+
+# ---------------------------------------------------------------------------
+# Sleep and resume (§10.9.8)
+# ---------------------------------------------------------------------------
+
+SLEEP_CHECK_S: Final = 5.0          # the backstop compares the clocks this often ...
+SLEEP_JUMP_S: Final = 30.0          # ... and a jump beyond this means the VM was suspended
+SLEEP_DUPLICATE_S: Final = 60.0     # a second resume this soon after one, while awake, is the same
+AWAKE: Final = "awake"
+SUSPENDED: Final = "suspended"
+RESUMING: Final = "resuming"
+SUSPEND_REASON: Final = "suspend"
+
+
+class SleepWatch:
+    """§10.9.8: Windows sleep and resume.
+
+    - ``suspend()``: the launcher's event (§6's ``admin/power``). The lane is paused
+      (``suspend``): nothing new is dispatched, and the command in flight runs on until Windows
+      freezes the VM.
+    - ``resume(source)``: the launcher's event, or the backstop (``check``, every 5 s, which
+      finds wall-clock time jumping more than 30 s past monotonic time). It starts the resume in
+      a task (``vp-sleep-resume``) and returns at once. The resume waits for the command in
+      flight, bounded by its timeout, then tears every GPU host down under the lease and settles
+      (``IncidentProcedure.tear_down_hosts``). Then the lane unpauses with the canary first
+      (``require_canary("Checking the GPU after sleep")``), in a host started after the resume.
+      An error from the command in flight goes to the incident procedure as usual: the arbiter's
+      hook.
+
+    A lane that was paused for another reason before the sleep stays paused for it, with the
+    canary owed for the owner's resume. A command still running at its timeout (hung, §10.4.2)
+    is left to the hang procedure, and the lane stays paused (``suspend``) with the canary owed.
+    ``in_flight`` returns the arbiter's ``InFlight`` (``timeout_s``, ``started`` monotonic), or
+    None."""
+
+    def __init__(self, *, lane: LanePort, procedure: IncidentProcedure,
+                 in_flight: Callable[[], Any] | None = None, clock: Clock | None = None,
+                 sleep: Callable[[float], Awaitable[None]] | None = None, scale: float = 1.0,
+                 poll_s: float = 0.1, check_s: float = SLEEP_CHECK_S,
+                 jump_s: float = SLEEP_JUMP_S) -> None:
+        if not scale > 0:
+            raise ValueError(f"scale must be above 0, got {scale!r}.")
+        self.lane = lane
+        self.proc = procedure
+        self.clock: Clock = clock or procedure.clock
+        self.scale = scale
+        self.poll_s = poll_s
+        self.check_s = check_s
+        self.jump_s = jump_s
+        self._in_flight = in_flight
+        self._sleep = sleep or asyncio.sleep
+        self.state = AWAKE
+        self.resumes: list[dict[str, Any]] = []      # each resume: source, at, outcome
+        self._offset = self._clock_offset()
+        self._paused_before: str | None = None       # the lane's pause reason before the sleep
+        self._resumed_at: float | None = None        # monotonic: the last resume started
+        self._task: asyncio.Task[None] | None = None
+        self._backstop: asyncio.Task[None] | None = None
+
+    # -- events ---------------------------------------------------------------------------------
+
+    def suspend(self) -> None:
+        """Pause the lane for the sleep. A resume still running (asleep again before it ended)
+        finishes its teardown and leaves the lane paused; the next resume checks again."""
+        if self.state == SUSPENDED:
+            return
+        if self.state == AWAKE:
+            prior = getattr(self.lane, "paused", None)
+            self._paused_before = prior if prior != SUSPEND_REASON else None
+        self.state = SUSPENDED
+        log.info("Windows is suspending: GPU work is paused.")
+        if self.proc.phase != PHASE_WEDGED:
+            self._lane("pause", SUSPEND_REASON)
+
+    def resume(self, source: str = "launcher") -> bool:
+        """Start the resume; False when one is running or one just ran (a duplicate)."""
+        if self.state == RESUMING:
+            return False
+        if self._task is not None and not self._task.done():
+            self.state = RESUMING                    # the running resume carries on for this one
+            self._offset = self._clock_offset()
+            return True
+        now = self.clock.monotonic()
+        if (self.state == AWAKE and self._resumed_at is not None
+                and now - self._resumed_at < SLEEP_DUPLICATE_S * self.scale):
+            log.info("A second resume (%s) right after one is ignored.", source)
+            self._offset = self._clock_offset()
+            return False
+        if self.state == AWAKE:                      # the suspend event was lost
+            prior = getattr(self.lane, "paused", None)
+            self._paused_before = prior if prior != SUSPEND_REASON else None
+        self.state = RESUMING
+        self._resumed_at = now
+        self._offset = self._clock_offset()          # the backstop doesn't see this jump again
+        self.resumes.append({"source": source, "at": self.clock.time(), "outcome": None})
+        log.warning("Resumed from sleep (%s): the GPU is checked before work continues.", source)
+        self._task = asyncio.get_running_loop().create_task(self._resume_flow(),
+                                                            name="vp-sleep-resume")
+        return True
+
+    def check(self) -> bool:
+        """The backstop (§10.9.8): True when wall-clock time jumped more than 30 s past
+        monotonic time since the last check, and a resume started."""
+        offset = self._clock_offset()
+        jump, self._offset = offset - self._offset, offset
+        if jump <= self.jump_s:
+            return False
+        log.warning("The wall clock jumped %.0f s past the monotonic clock: the VM was "
+                    "suspended.", jump)
+        return self.resume("backstop")
+
+    # -- the backstop task ----------------------------------------------------------------------
+
+    def start(self) -> None:
+        """Start the backstop (task ``vp-sleep-watch``) on the running event loop."""
+        if self._backstop is not None and not self._backstop.done():
+            return
+        self._offset = self._clock_offset()
+        self._backstop = asyncio.get_running_loop().create_task(self._watch(),
+                                                                name="vp-sleep-watch")
+
+    async def close(self) -> None:
+        for task in (self._backstop, self._task):
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+        self._backstop = self._task = None
+
+    async def wait(self) -> None:
+        """Wait for the resume in progress, if any (tests)."""
+        task = self._task
+        if task is not None:
+            await asyncio.shield(task)
+
+    async def _watch(self) -> None:
+        while True:
+            await self._sleep(self.check_s * self.scale)
+            try:
+                self.check()
+            except Exception:  # noqa: BLE001 - the backstop keeps watching
+                log.exception("The sleep backstop's check failed.")
+
+    # -- the resume -----------------------------------------------------------------------------
+
+    async def _resume_flow(self) -> None:
+        outcome = "failed"
+        try:
+            if self.proc.phase == PHASE_WEDGED:
+                outcome = "wedged"
+                return
+            self._keep_other_pause()                 # e.g. a breaker tripped during the sleep
+            self._lane("pause", SUSPEND_REASON)      # also when the suspend event was lost
+            if not await self._wait_in_flight():
+                self.proc.owe_canary()
+                self._keep_other_pause()
+                if self._paused_before is not None:   # its own reason, not the sleep's
+                    self._lane("pause", self._paused_before)
+                outcome = "hung"
+                log.warning("A GPU command was still running at its timeout after the resume; "
+                            "GPU work stays paused until the owner resumes it.")
+                return
+            if not await self.proc.tear_down_hosts("sleep"):
+                outcome = "wedged"
+                return
+            if self.state != RESUMING:               # asleep again: the next resume goes on
+                self.proc.owe_canary()
+                outcome = "suspended"
+                return
+            self._keep_other_pause()                 # paused meanwhile (an incident's breaker)
+            prior, self._paused_before = self._paused_before, None
+            if prior is not None or self.proc.phase == PHASE_PAUSED:
+                self.proc.owe_canary()               # the owner's resume runs it first
+                if prior is not None:
+                    self._lane("pause", prior)
+                outcome = "paused"
+            else:
+                self.proc.require_canary(SLEEP_CANARY_MESSAGE)
+                self._lane("resume")
+                outcome = "canary_pending"
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
+        except Exception:  # noqa: BLE001 - the lane stays paused: nothing runs unchecked
+            log.exception("The resume from sleep failed; GPU work stays paused.")
+            self.proc.owe_canary()
+        finally:
+            if self.resumes:
+                self.resumes[-1]["outcome"] = outcome
+            if self.state == RESUMING:
+                self.state = AWAKE
+
+    async def _wait_in_flight(self) -> bool:
+        """Wait for the command in flight, bounded by its timeout (from its start, monotonic):
+        True once none is in flight."""
+        flight = self._flight()
+        if flight is None:
+            return True
+        timeout = getattr(flight, "timeout_s", None)
+        started = getattr(flight, "started", None)
+        now = self.clock.monotonic()
+        if not isinstance(timeout, (int, float)) or timeout <= 0:
+            bound = None
+        elif isinstance(started, (int, float)):
+            bound = started + timeout
+        else:
+            bound = now + timeout
+        while self._flight() is not None:
+            if bound is not None and self.clock.monotonic() >= bound:
+                return False
+            await asyncio.sleep(self.poll_s)
+        return True
+
+    def _keep_other_pause(self) -> None:
+        """A pause reason other than the sleep's (set before it, or meanwhile) outlasts it."""
+        current = getattr(self.lane, "paused", None)
+        if self._paused_before is None and current not in (None, SUSPEND_REASON):
+            self._paused_before = current
+
+    def _flight(self) -> Any:
+        if self._in_flight is None:
+            return None
+        try:
+            return self._in_flight()
+        except Exception:  # noqa: BLE001 - unknown: treated as none in flight
+            log.exception("The command in flight couldn't be read.")
+            return None
+
+    def _clock_offset(self) -> float:
+        return self.clock.time() - self.clock.monotonic()
+
+    def _lane(self, action: str, *args: Any) -> None:
+        try:
+            getattr(self.lane, action)(*args)
+        except Exception:  # noqa: BLE001
+            log.exception("The GPU lane's %s failed.", action)

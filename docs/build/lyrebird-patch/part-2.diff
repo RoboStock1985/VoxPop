@@ -1,0 +1,2017 @@
+diff --git a/engine/lyrebird_engine/gpu_lease.py b/engine/lyrebird_engine/gpu_lease.py
+index 1681a95..465617d 100644
+--- a/engine/lyrebird_engine/gpu_lease.py
++++ b/engine/lyrebird_engine/gpu_lease.py
+@@ -273,6 +273,17 @@ def _unlink(path: Path) -> None:
+         pass
+ 
+ 
++def write_holder_note(directory: str | Path, note: Note) -> None:
++    """Write the holder note atomically. Only the lease's holder may: the engine's client does it
++    itself; a draining worker whose engine is gone does it with this (VoxPop SPEC §10.4.6)."""
++    _write_atomic(Path(directory) / HOLDER_NAME, note.to_bytes())
++
++
++def delete_holder_note(directory: str | Path) -> None:
++    """Delete the holder note (a draining worker's, just before it exits)."""
++    _unlink(Path(directory) / HOLDER_NAME)
++
++
+ def app_name(app: str) -> str:
+     return _APP_NAMES.get(app, app)
+ 
+@@ -500,12 +511,14 @@ class GpuLease:
+ 
+     def acquire(self, fd: int, *, host: str, purpose: str,
+                 cancel: threading.Event | None = None,
+-                on_wait: Callable[[Note | None], None] | None = None) -> bool:
++                on_wait: Callable[[Note | None], None] | None = None,
++                yield_turn: bool = True) -> bool:
+         """Take the lease through ``fd`` (VoxPop SPEC §10.3.4, §10.3.7). Blocking: never on the
+         event loop.
+ 
+         Within 2.0 s of this client's last release it first yields while another app has a live
+-        waiter note, unless the holder note names that app, checking every 0.1 s. Then it tries
++        waiter note, unless the holder note names that app, checking every 0.1 s (not with
++        ``yield_turn=False``: the lease taken at once after a worker's unexpected exit). Then it tries
+         ``LOCK_EX | LOCK_NB``, sleeping 0.1 s after the first failure, x1.5 after each further
+         one, at most 1.0 s. The first failure writes this app's waiter note and calls
+         ``on_wait`` with the live holder note (None when there is none); the holder is re-read
+@@ -529,7 +542,7 @@ class GpuLease:
+                         "%s (%s); waiting for it", host, purpose, held.host, held.purpose)
+         cancel = cancel or threading.Event()
+         start = time.monotonic()
+-        if not self._take_turn(cancel):
++        if yield_turn and not self._take_turn(cancel):
+             log.info("Stopped waiting for the GPU lease for %s (%s) while yielding", host, purpose)
+             return False
+         delay, waiting, holder, recheck_at = POLL_START_S, False, None, math.inf
+diff --git a/engine/lyrebird_engine/gpu_worker.py b/engine/lyrebird_engine/gpu_worker.py
+index 34481e9..7556c52 100644
+--- a/engine/lyrebird_engine/gpu_worker.py
++++ b/engine/lyrebird_engine/gpu_worker.py
+@@ -25,10 +25,18 @@ Modes:
+ 
+ Lifetime: the worker arms ``PR_SET_PDEATHSIG(SIGKILL)`` so the kernel kills it when
+ the engine dies, exits at once if its parent is already gone, and exits on stdin EOF.
++
++The GPU lease (shared with VoxPop; VoxPop SPEC §10.3, §11.1 item 4): the engine passes its
++open file description on the lease file (``LB_LEASE_FD``, ``LeaseFd``) and takes the lease
++around every ``load``, ``generate`` and ``unload``. The worker checks the fd at start-up and
++keeps it from every child; it synchronises the GPU before each answer of those commands, so
++the GPU has finished when the engine releases the lease; and it takes ``LOCK_EX`` (never
++``LOCK_UN``) before tearing its CUDA context down on ``shutdown`` or stdin EOF.
+ """
+ from __future__ import annotations
+ 
+ import ctypes
++import fcntl
+ import gc
+ import hashlib
+ import json
+@@ -37,6 +45,7 @@ import os
+ import queue
+ import re
+ import signal
++import stat
+ import sys
+ import threading
+ import time
+@@ -51,6 +60,7 @@ import numpy as np
+ import soundfile as sf
+ from numpy.typing import NDArray
+ 
++from . import gpu_lease
+ from .config import MODELS, ModelSpec
+ 
+ # ---------------------------------------------------------------------------
+@@ -95,6 +105,10 @@ MAX_COMMAND_BYTES: Final = 1 << 20     # a command is a few hundred bytes; anyth
+ # The engine puts its own pid here so a worker whose parent died between fork and prctl()
+ # notices even when it was reparented to a subreaper instead of pid 1 (see _parent_is_gone).
+ PARENT_PID_ENV: Final = "LB_PARENT_PID"
++# The engine's open file description on the GPU lease file (VoxPop SPEC §10.3.2), passed with
++# pass_fds; the engine takes and releases the lease through it.
++LEASE_FD_ENV: Final = "LB_LEASE_FD"
++TEARDOWN_PURPOSE: Final = "teardown"   # a draining worker's holder note when its engine is gone
+ 
+ _PR_SET_PDEATHSIG: Final = 1           # <linux/prctl.h>
+ _MIB: Final = 1 << 20
+@@ -696,6 +710,8 @@ class Backend(Protocol):
+     def unload(self, keys: Sequence[str]) -> None: ...
+     def generate(self, req: GenerateRequest, tracker: ProgressTracker) -> GenerationOutput: ...
+     def classify(self, exc: Exception, context: str) -> WorkerFailure: ...
++    def synchronize(self) -> None: ...
++    def has_context(self) -> bool: ...
+ 
+ 
+ class FakeBackend:
+@@ -704,10 +720,17 @@ class FakeBackend:
+     def __init__(self, sec_per_audio_sec: float) -> None:
+         self._sec_per_audio_sec = sec_per_audio_sec
+         self._loaded: dict[str, ModelSpec] = {}
++        self._context = False   # a simulated CUDA context, from the first load on
+ 
+     def ready_info(self) -> dict[str, Any]:
+         return {"fake": True, "torch": None, "cuda": False}
+ 
++    def synchronize(self) -> None:
++        pass  # no GPU: nothing is ever in flight
++
++    def has_context(self) -> bool:
++        return self._context
++
+     def loaded_keys(self) -> list[str]:
+         return sorted(self._loaded)
+ 
+@@ -716,6 +739,7 @@ class FakeBackend:
+         return sum(spec.vram_budget_mb for spec in self._loaded.values())
+ 
+     def load(self, spec: ModelSpec) -> None:
++        self._context = True
+         time.sleep(FAKE_LOAD_S)
+         self._loaded[spec.key] = spec
+ 
+@@ -805,6 +829,16 @@ class RealBackend:
+         return {"fake": False, "torch": str(self._torch.__version__),
+                 "cuda": bool(self._torch.cuda.is_available()), "backend": self.name}
+ 
++    def synchronize(self) -> None:
++        """Wait until the GPU has finished all queued work (VoxPop SPEC §10.3.5). Before CUDA is
++        initialised there is none, and this never initialises it."""
++        cuda = self._torch.cuda
++        if cuda.is_initialized():
++            cuda.synchronize()
++
++    def has_context(self) -> bool:
++        return bool(self._torch.cuda.is_initialized())
++
+     def _check_backend(self, spec: ModelSpec) -> None:
+         if spec.backend != self.name:
+             raise _bad(f"{spec.label} runs on the {spec.backend} backend, but this worker runs "
+@@ -1158,9 +1192,11 @@ class ProtocolWriter:
+ class Worker:
+     """The command loop: a stdin reader thread feeding a one-at-a-time main thread."""
+ 
+-    def __init__(self, backend: Backend, writer: ProtocolWriter) -> None:
++    def __init__(self, backend: Backend, writer: ProtocolWriter,
++                 lease: LeaseFd | None = None) -> None:
+         self._backend = backend
+         self._writer = writer
++        self._lease = lease
+         self._commands: queue.Queue[dict[str, Any] | None] = queue.Queue()
+         self._lock = threading.Lock()
+         self._live: set[str] = set()       # req_ids of generate commands queued or running
+@@ -1177,17 +1213,59 @@ class Worker:
+             cmd = self._commands.get()
+             if cmd is None:
+                 log_line("stdin closed: shutting down")
++                engine_gone = True           # stdin closed without 'shutdown'
+                 break
+             if cmd["cmd"] == "shutdown":
+                 log_line("shutdown requested")
++                engine_gone = _parent_is_gone()
+                 break
+             if self._dispatch(cmd):
+                 return EXIT_FATAL_CUDA
++        self._drain(engine_gone=engine_gone)
++        return EXIT_OK
++
++    def _drain(self, *, engine_gone: bool) -> None:
++        """Tear down after ``shutdown`` or stdin EOF, the running command having stopped
++        (VoxPop SPEC §10.4.6). With a CUDA context: the GPU finishes its work, ``LOCK_EX`` on the
++        lease (a no-op under the engine's teardown hold, which ``shutdown`` comes with), every
++        model unloaded, the GPU finishes again. Never ``LOCK_UN``: the exit ends the reference."""
++        try:
++            context = bool(self._backend.has_context())
++        except Exception:
++            context = True
++        lease = self._lease if context else None
++        if lease is not None:
++            self._synchronize_quietly()
++            lease.hold_for_teardown(engine_gone=engine_gone)
+         try:
+             self._backend.unload(self._backend.loaded_keys())
+         except Exception as exc:  # exiting anyway; the process exit frees the rest
+             log_line(f"unloading at shutdown failed: {type(exc).__name__}: {exc}")
+-        return EXIT_OK
++        self._synchronize_quietly()
++        if lease is not None:
++            lease.finish()
++
++    # -- the GPU has finished before an answer (VoxPop SPEC §10.3.5) ------------------
++
++    def _sync_failure(self, before: str) -> WorkerFailure | None:
++        """Synchronise the GPU before the answer ``before``: the engine releases the lease when
++        it arrives. A failure means a broken context: the fatal error to report instead."""
++        try:
++            self._backend.synchronize()
++        except Exception as exc:
++            return WorkerFailure("cuda", f"synchronising the GPU before '{before}' failed: "
++                                         f"{type(exc).__name__}: {_first_line(exc)}", fatal=True)
++        return None
++
++    def _sync(self, before: str) -> None:
++        failure = self._sync_failure(before)
++        if failure is not None:
++            raise failure
++
++    def _synchronize_quietly(self) -> None:
++        failure = self._sync_failure("exit")
++        if failure is not None:
++            log_line(failure.message)
+ 
+     # -- stdin reader thread -------------------------------------------------
+ 
+@@ -1283,9 +1361,14 @@ class Worker:
+         return False
+ 
+     def _error(self, req_id: str | None, failure: WorkerFailure) -> bool:
+-        """Report a failure; returns whether it is fatal."""
++        """Report a failure; returns whether it is fatal. A non-fatal one is reported once the
++        GPU has finished (if it can't, the failure becomes fatal); a fatal one is not waited
++        for, the context being broken."""
++        if not failure.fatal:
++            failure = self._sync_failure("error") or failure
+         if failure.unloaded:
+-            self._emit_unloaded(list(failure.unloaded))
++            self._writer.emit({"ev": "unloaded", "model_keys": list(failure.unloaded),
++                               "vram_reserved_mb": self._backend.reserved_mb()})
+         log_line(f"error ({failure.code}{', fatal' if failure.fatal else ''})"
+                  f"{f' for {req_id}' if req_id else ''}: {failure.message}")
+         self._writer.emit({"ev": "error", "req_id": req_id, "code": failure.code,
+@@ -1293,6 +1376,7 @@ class Worker:
+         return failure.fatal
+ 
+     def _emit_unloaded(self, keys: list[str]) -> None:
++        self._sync("unloaded")
+         self._writer.emit({"ev": "unloaded", "model_keys": keys,
+                            "vram_reserved_mb": self._backend.reserved_mb()})
+ 
+@@ -1314,6 +1398,7 @@ class Worker:
+             self._backend.load(spec)
+             load_s = time.monotonic() - started
+             log_line(f"loaded {spec.key} in {load_s:.1f} s")
++        self._sync("loaded")
+         self._writer.emit({"ev": "loaded", "model_key": spec.key, "load_s": round(load_s, 3),
+                            "vram_reserved_mb": self._backend.reserved_mb()})
+ 
+@@ -1335,9 +1420,11 @@ class Worker:
+                 tracker.finish()
+             except GenerationAborted:
+                 log_line(f"generation {req.req_id} cancelled")
++                self._sync("cancelled")
+                 self._writer.emit({"ev": "cancelled", "req_id": req.req_id})
+                 return
+             samples, channels = output.audio.shape
++            self._sync("result")
+             self._writer.emit({
+                 "ev": "result", "req_id": req.req_id, "out_wav": str(req.out_wav),
+                 "out_codes": None if codes_path is None else str(codes_path),
+@@ -1352,6 +1439,132 @@ class Worker:
+                     self._cancelled.discard(raw_id)
+ 
+ 
++# ---------------------------------------------------------------------------
++# The GPU lease (shared with VoxPop; VoxPop SPEC §10.3.2, §10.3.3, §10.4.6)
++# ---------------------------------------------------------------------------
++
++def lease_host(backend: str) -> str:
++    """The ``host`` the lease's holder note names for a worker of ``backend``."""
++    return f"gpu-worker-{backend}"
++
++
++class LeaseFd:
++    """The worker's end of the GPU lease: the engine's open file description (OFD) on
++    ``nvidia0.lock``, inherited through ``pass_fds`` and named by ``LB_LEASE_FD``.
++
++    While the engine lives, only the engine calls ``flock`` on it: it takes the lease before each
++    ``load``, ``generate`` or ``unload`` and releases it after the answer. The worker takes
++    ``LOCK_EX`` only when it drains with a CUDA context, and never ``LOCK_UN``: its exit just ends
++    its reference, so a lock the engine holds through the same OFD stays held.
++    """
++
++    def __init__(self, fd: int, directory: str, host: str) -> None:
++        self.fd = fd
++        self.directory = directory
++        self.host = host
++        self.note_written = False
++
++    @classmethod
++    def from_env(cls, *, fake: bool, host: str) -> LeaseFd | None:
++        """VoxPop SPEC §10.3.3 step 1: ``LB_LEASE_FD`` must be open on a regular file named
++        ``nvidia0.lock``, the real lease file for a real worker and any other for a fake one. A
++        real worker refuses to start without it; a fake one started by hand runs without it
++        (None). Only ``/proc/self/fd`` and ``fstat`` are read. Raises ``StartupError``."""
++        raw = os.environ.get(LEASE_FD_ENV, "").strip()
++        if not raw:
++            if fake:
++                return None
++            raise StartupError(f"{LEASE_FD_ENV} is not set: a real GPU worker runs only under the "
++                               "engine, which passes it the GPU lease shared with VoxPop")
++        if not raw.isdigit():
++            raise StartupError(f"{LEASE_FD_ENV}={raw!r} is not a file descriptor")
++        fd = int(raw)
++        try:
++            target = os.readlink(f"/proc/self/fd/{fd}")
++            st = os.fstat(fd)
++        except OSError:
++            raise StartupError(f"{LEASE_FD_ENV}={fd} is not an open file descriptor") from None
++        if not stat.S_ISREG(st.st_mode) or os.path.basename(target) != gpu_lease.LOCK_NAME:
++            raise StartupError(f"{LEASE_FD_ENV}={fd} is not the GPU lease file ({target})")
++        directory = os.path.dirname(target)
++        real = gpu_lease.is_real_dir(directory)
++        if fake and real:
++            raise StartupError(f"a fake GPU worker must not use the real GPU lease file {target}")
++        if not fake and not real:
++            raise StartupError(f"a real GPU worker uses the GPU lease shared with VoxPop "
++                               f"({gpu_lease.real_dir()}), not {target}")
++        return cls(fd, directory, host)
++
++    def protect(self) -> None:
++        """VoxPop SPEC §10.3.3 steps 2-4, before anything that may fork: no exec'd child gets the
++        fd (non-inheritable), a forked child closes it, and ``multiprocessing`` starts fresh
++        ``spawn`` processes, so no child of the worker ever holds a reference to the lease."""
++        os.set_inheritable(self.fd, False)
++        os.register_at_fork(after_in_child=self._close_in_child)
++        import multiprocessing
++        multiprocessing.set_start_method("spawn", force=True)
++
++    def _close_in_child(self) -> None:
++        try:
++            os.close(self.fd)
++        except OSError:
++            pass
++
++    def _try_lock(self) -> bool:
++        try:
++            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            return False
++        return True
++
++    def hold_for_teardown(self, *, engine_gone: bool) -> None:
++        """VoxPop SPEC §10.4.6 step 3, before the context is torn down: ``LOCK_EX``, one try and
++        then §10.3.4's polling with no time limit, so it never happens during another app's
++        section. A no-op when the engine holds the lease through this OFD, as it does for
++        ``shutdown``. When the engine is gone, the holder note names this process (purpose
++        ``teardown``). Never ``LOCK_UN``."""
++        started = time.monotonic()
++        try:
++            if not self._try_lock():
++                log_line("drain: waiting for the GPU lease before tearing down")
++                delay = gpu_lease.POLL_START_S
++                while True:
++                    time.sleep(delay)
++                    if self._try_lock():
++                        break
++                    delay = min(delay * gpu_lease.POLL_GROWTH, gpu_lease.POLL_MAX_S)
++                log_line(f"drain: took the GPU lease after {time.monotonic() - started:.1f} s")
++        except OSError as exc:
++            log_line(f"drain: LOCK_EX on the GPU lease failed ({exc}); tearing down without it")
++            return
++        if engine_gone:
++            self._write_note()
++
++    def _write_note(self) -> None:
++        pid = os.getpid()
++        ticks = gpu_lease.start_ticks(pid)
++        try:
++            if ticks is None:
++                raise OSError(f"cannot read the start time of process {pid}")
++            gpu_lease.write_holder_note(self.directory, gpu_lease.Note(
++                gpu_lease.APP, pid, ticks, TEARDOWN_PURPOSE, gpu_lease.instant(), self.host))
++        except OSError as exc:  # notes are advisory; the lock is the truth
++            log_line(f"drain: could not write the GPU lease holder note ({exc})")
++            return
++        self.note_written = True
++        log_line("drain: the engine is gone; the GPU lease's holder note names this worker")
++
++    def finish(self) -> None:
++        """VoxPop SPEC §10.4.6 step 5, just before the exit: delete the holder note it wrote."""
++        if not self.note_written:
++            return
++        try:
++            gpu_lease.delete_holder_note(self.directory)
++        except OSError as exc:
++            log_line(f"drain: could not delete the GPU lease holder note ({exc})")
++        self.note_written = False
++
++
+ # ---------------------------------------------------------------------------
+ # Start-up
+ # ---------------------------------------------------------------------------
+@@ -1449,6 +1662,10 @@ def main(argv: Sequence[str] | None = None) -> NoReturn:
+             raise StartupError(f"unknown arguments {rest or [backend_name]} (usage: python -m "
+                                "lyrebird_engine.gpu_worker [--fake] [--backend "
+                                f"{'|'.join(REAL_BACKENDS)}])")
++        # The lease fd is checked and kept from children before the backend (torch) loads.
++        lease = LeaseFd.from_env(fake=fake, host=lease_host(backend_name))
++        if lease is not None:
++            lease.protect()
+         backend: Backend = FakeBackend(_fake_speed()) if fake else REAL_BACKENDS[backend_name]()
+     except StartupError as exc:
+         log_line(f"cannot start: {exc}")
+@@ -1456,8 +1673,8 @@ def main(argv: Sequence[str] | None = None) -> NoReturn:
+                      "message": f"GPU worker cannot start: {exc}", "fatal": True})
+         sys.exit(EXIT_STARTUP_FAILED)
+     log_line(f"GPU worker {os.getpid()} ready ({'fake' if fake else 'real'} mode, "
+-             f"backend {backend_name})")
+-    _exit_now(Worker(backend, writer).run(sys.stdin.fileno()))
++             f"backend {backend_name}{'' if lease else ', without the GPU lease'})")
++    _exit_now(Worker(backend, writer, lease).run(sys.stdin.fileno()))
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/engine/lyrebird_engine/scheduler.py b/engine/lyrebird_engine/scheduler.py
+index 38a4c47..77d5a4f 100644
+--- a/engine/lyrebird_engine/scheduler.py
++++ b/engine/lyrebird_engine/scheduler.py
+@@ -50,7 +50,8 @@ from .db import (
+ )
+ from .events import EventBus
+ from .library import Library
+-from .worker_client import GenerationCancelled, WorkerClient, WorkerError, WorkerPool
++from .worker_client import (GenerationCancelled, LeaseWaitCancelled, WorkerClient, WorkerError,
++                            WorkerPool)
+ 
+ log = logging.getLogger(__name__)
+ 
+@@ -164,6 +165,8 @@ class _Run:
+     req_id: str | None = None  # the generation in flight
+     cancel: bool = False
+     last_db_write: float = 0.0
++    lease_wait: str | None = None         # waiting for the GPU lease: the phase shown meanwhile
++    phase_before_wait: str | None = None  # ... and the one shown again once it is taken
+ 
+     @property
+     def progress(self) -> float:
+@@ -190,6 +193,7 @@ class Scheduler:
+         self.db = db
+         self.library = library
+         self.worker = worker
++        worker.set_lease_listener(self._on_lease_wait)
+         self.events = events
+         self.paths = paths
+         if gpu_query is None:
+@@ -266,6 +270,7 @@ class Scheduler:
+         self._stopping = True
+         self._paused, self._paused_reason = True, SHUTDOWN_REASON
+         self._release_waiting()
++        self.worker.cancel_lease_waits()   # a wait for the GPU lease ends now
+         run = self._active
+         if run is not None and run.req_id is not None:
+             await self.worker.cancel(run.req_id)
+@@ -345,6 +350,7 @@ class Scheduler:
+                 if run.req_id is not None:
+                     await self.worker.cancel(run.req_id)
+                     self._arm_watchdog(run.req_id)
++                self.worker.cancel_lease_waits()   # e.g. a load waiting for the GPU lease
+             await self._settle(job_id, CANCEL_SETTLE_S)
+             return self.db.get_job(job_id) or job
+         if job["status"] in RUNNABLE_STATUSES:
+@@ -621,7 +627,7 @@ class Scheduler:
+         freed = self.worker.vram_reserved_mb
+         try:
+             await self.worker.unload_all()
+-        except WorkerError as exc:
++        except (WorkerError, LeaseWaitCancelled) as exc:
+             log.warning("Unloading the models failed (%s); stopping the GPU worker anyway", exc)
+         await self.worker.stop(timeout=WORKER_STOP_S)
+         self._announced_deadline = None
+@@ -691,7 +697,7 @@ class Scheduler:
+             self._check_interrupt(run)
+             if job["export"] is not None:
+                 await self._export_job(job, run)
+-        except _Interrupted:
++        except (_Interrupted, LeaseWaitCancelled):
+             self._end_interrupted(job_id)
+             return
+         except GenerationCancelled:
+@@ -789,6 +795,20 @@ class Scheduler:
+             run.last_db_write = now
+             self.db.update_job(run.job_id, phase=run.phase, progress=run.progress, eta_s=eta)
+ 
++    def _on_lease_wait(self, waiting: str | None) -> None:
++        """The worker waits for the GPU lease, shared with VoxPop (VoxPop SPEC §11.1 item 5):
++        the running job's phase reads "Waiting for the GPU: VoxPop is using it" until the lease
++        is taken (``waiting`` None), then what it read before."""
++        run = self._active
++        if run is None or waiting == run.lease_wait:
++            return
++        if run.lease_wait is None:
++            run.phase_before_wait = run.phase
++        run.lease_wait = waiting
++        run.phase = waiting if waiting is not None else run.phase_before_wait
++        job = self.db.update_job(run.job_id, phase=run.phase)
++        self._publish_job(job)
++
+     def _set_status(self, run: _Run, status: str, phase: str) -> None:
+         run.status, run.phase = status, phase
+         run.last_db_write = time.monotonic()
+@@ -929,8 +949,11 @@ class Scheduler:
+             else:
+                 self._finish(job_id, "failed",
+                              error=f"The GPU worker stopped unexpectedly again: {exc.message}")
+-        elif exc.code == "load":
+-            message = f"{spec.label} could not be loaded: {exc.message}. Queue paused."
++        elif exc.code in ("load", "lease"):
++            message = (f"{spec.label} could not be loaded: {exc.message}. Queue paused."
++                       if exc.code == "load" else
++                       f"The GPU lease shared with VoxPop can't be used: {exc.message} "
++                       "Queue paused.")
+             self._finish(job_id, "failed", error=message, notify=False)
+             self.pause(message)
+             self._notice("error", message, job_id=job_id, batch_id=batch_id)
+diff --git a/engine/lyrebird_engine/worker_client.py b/engine/lyrebird_engine/worker_client.py
+index b9ee8a4..63e568b 100644
+--- a/engine/lyrebird_engine/worker_client.py
++++ b/engine/lyrebird_engine/worker_client.py
+@@ -18,6 +18,22 @@ How it fits together (everything runs on the engine's event loop):
+   ``code="cuda", fatal=True`` for a crash), the client turns ``stopped``, and the next
+   command starts a fresh worker.
+ 
++The GPU lease, shared with VoxPop (``gpu_lease``; VoxPop SPEC §10.3, §11.1 items 2-6):
++
++* Each worker process gets its own open file description (OFD) on the lease file, passed with
++  ``pass_fds`` and ``LB_LEASE_FD``; while the engine lives only this client calls ``flock`` on it.
++* ``load``, ``generate`` and ``unload`` each run in a section: the lease is taken through the
++  worker's OFD (on an ``lb-lease`` thread: a wait blocks) before the command lock, so a wait
++  never holds up ``ping``, and released after the answer. A command's timeout starts when it is
++  sent, so after the lease was acquired. ``ping`` and ``cancel`` take no lease.
++* A wait ends at once on the generation's ``cancel``, on ``cancel_lease_waits`` (the job was
++  cancelled, Stop now, shutdown) and when the worker is stopped. ``lease_listener`` gets the
++  waiting text ("Waiting for the GPU: VoxPop is using it") for the job's phase.
++* ``stop`` takes the lease before ``shutdown`` (or keeps the running command's). After any exit
++  of a worker that used the GPU, the lease is kept, or taken at once, until the process has
++  been reaped and the card's memory has settled (``gpu_lease.settle``); then it is released and
++  the OFD closed. A fatal error never releases it.
++
+ The worker is spawned from the event-loop thread on purpose: it arms
+ ``PR_SET_PDEATHSIG``, which fires when the *thread* that forked it exits, and the loop
+ thread lives as long as the engine.
+@@ -26,19 +42,22 @@ from __future__ import annotations
+ 
+ import asyncio
+ import collections
++import functools
+ import json
+ import logging
+ import math
+ import os
+ import signal
+ import sys
+-from collections.abc import Callable
++import threading
++from collections.abc import Callable, Mapping
+ from dataclasses import dataclass, field
+-from typing import Any, Final, Literal
++from typing import Any, Final, Literal, TypeVar
+ 
++from . import gpu, gpu_lease
+ from .config import (BACKENDS, ENGINE_DIR, MODELS, WORKER_ENV, Paths, backend_env,
+                      backend_installed, backend_python)
+-from .gpu_worker import PARENT_PID_ENV
++from .gpu_worker import LEASE_FD_ENV, PARENT_PID_ENV, lease_host
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -53,10 +72,21 @@ EXIT_WAIT_S: Final = 10.0                # after SIGKILL or a fatal error, wait
+ STDERR_READ_GRACE_S: Final = 2.0         # let the stderr reader drain before reporting an exit
+ STDERR_TAIL_LINES: Final = 20            # kept per process to explain a crash
+ MAX_LINE_BYTES: Final = 1 << 20          # an event is a few hundred bytes
++# Settle after a worker's exit (gpu_lease.settle, VoxPop SPEC §10.9.5): a real engine uses the
++# SPEC's timings (gpu_lease's defaults); fake mode's card is simulated, and its timings are 10x
++# shorter.
++FAKE_SETTLE_TIMING: Final[Mapping[str, float]] = {"interval_s": 0.05, "min_s": 0.2,
++                                                   "deadline_s": 12.0}
++SETTLE_BEFORE_READINGS: Final = 3        # settle's before_mb: the highest of the last 3 readings
++FAKE_GPU_TOTAL_MB: Final = 32607         # fake mode's card, as the scheduler simulates it:
++FAKE_GPU_OTHERS_MB: Final = 1024         # other apps' share, plus what the live worker reserves
+ 
+ WorkerState = Literal["stopped", "starting", "idle", "loading", "busy"]
+ CommandKind = Literal["load", "generate", "unload", "ping"]
+ ProgressCallback = Callable[[dict[str, Any]], None]
++LeaseListener = Callable[[str | None], None]   # the waiting text, then None when the wait ends
++GpuQuery = Callable[[], Mapping[str, Any] | None]
++_T = TypeVar("_T")
+ 
+ 
+ class WorkerError(Exception):
+@@ -87,6 +117,11 @@ class GenerationCancelled(Exception):
+         self.req_id = req_id
+ 
+ 
++class LeaseWaitCancelled(Exception):
++    """``cancel_lease_waits`` ended a ``load`` or ``unload`` that was waiting for the GPU lease:
++    it was never sent."""
++
++
+ def generate_timeout_s(duration: float) -> float:
+     """How long to wait for a generation of ``duration`` seconds before declaring a hang."""
+     return GENERATE_BASE_TIMEOUT_S + GENERATE_TIMEOUT_PER_AUDIO_S * duration
+@@ -101,6 +136,13 @@ class _Command:
+     req_id: str | None = None
+     on_progress: ProgressCallback | None = None
+     cancel_requested: bool = False
++    # Its lease section (load, generate and unload only):
++    wait: threading.Event | None = None   # set to end its wait for the lease at once
++    wait_cancelled: bool = False          # cancel_lease_waits() ended that wait
++    epoch: int = 0                        # cancel_lease_waits() since it was made: no wait at all
++    in_section: bool = False              # it holds the client's section lock
++    holds_lease: bool = False             # its section holds the lease
++    release_when_answered: bool = False   # its caller gave up: the answer ends the section
+ 
+ 
+ @dataclass(eq=False)
+@@ -118,6 +160,14 @@ class _WorkerProcess:
+     doomed: bool = False          # it reported a fatal error and is exiting
+     returncode: int | None = None
+     tasks: list[asyncio.Task[None]] = field(default_factory=list)  # keeps the readers referenced
++    # The GPU lease through this worker's own OFD (the engine's end of it):
++    lease_fd: int | None = None
++    lease_lock: asyncio.Lock = field(default_factory=asyncio.Lock)  # one lease call at a time
++    waits: set[threading.Event] = field(default_factory=set)   # commands waiting for the lease
++    holding: bool = False         # the lease is held through lease_fd
++    used_gpu: bool = False        # a section ran: it may have a CUDA context to tear down
++    teardown: bool = False        # stop() or the exit hold owns the lease now, not a command
++    reserved_mb: int = 0          # its last reported VRAM
+ 
+     @property
+     def pid(self) -> int:
+@@ -142,7 +192,9 @@ class WorkerClient:
+     """Spawns, drives and restarts the GPU worker. See the module docstring."""
+ 
+     def __init__(self, paths: Paths, *, fake: bool, log: Callable[[str], None],
+-                 backend: str = "audiocraft") -> None:
++                 backend: str = "audiocraft", lease: gpu_lease.GpuLease | None = None,
++                 gpu_query: GpuQuery | None = None,
++                 settle_timing: Mapping[str, float] | None = None) -> None:
+         self.paths = paths
+         self.fake = fake
+         self.backend = backend   # which model backend (and Python environment) the worker runs
+@@ -150,11 +202,25 @@ class WorkerClient:
+         self.pid: int | None = None
+         self.vram_reserved_mb: int = 0
+         self.ready_info: dict[str, Any] | None = None   # the worker's 'ready' event
++        # The GPU lease shared with VoxPop: one client per lease directory and engine (the
++        # pool's clients share theirs). Fake mode uses its own directory, never the real one.
++        self.lease = lease if lease is not None else gpu_lease.GpuLease(paths.lease_dir, fake=fake)
++        self.lease_listener: LeaseListener | None = None
+         self._log_callback = log
+         self._worker: _WorkerProcess | None = None
+         self._command_lock = asyncio.Lock()
+         self._lifecycle_lock = asyncio.Lock()
++        self._section_lock = asyncio.Lock()   # one lease section (load, generate, unload) at a time
+         self._generations: dict[str, _Command] = {}  # req_id -> generate call in progress
++        self._waiting: set[_Command] = set()         # commands waiting for the lease
++        self._cancel_epoch = 0                       # bumped by cancel_lease_waits()
++        self._holds: set[asyncio.Task[None]] = set()  # exit holds: until reaped and settled
++        self._host = lease_host(backend)
++        # Settle reads the card: nvidia-smi in real mode, a simulated card in fake mode.
++        self._gpu_query: GpuQuery = gpu_query or (self._fake_gpu if fake else gpu.query_gpu)
++        self._settle_timing = dict(settle_timing if settle_timing is not None
++                                   else FAKE_SETTLE_TIMING if fake else {})
++        self._readings: collections.deque[int] = collections.deque(maxlen=SETTLE_BEFORE_READINGS)
+ 
+     # -- public state ------------------------------------------------------------
+ 
+@@ -197,10 +263,11 @@ class WorkerClient:
+         """
+         if model_key not in MODELS:
+             raise WorkerError("bad_request", f"unknown model_key {model_key!r}")
+-        async with self._command_lock:
+-            command = self._new_command("load", model_key=model_key)
+-            return await self._request(command, {"cmd": "load", "model_key": model_key,
+-                                                 "exclusive": bool(exclusive)}, LOAD_TIMEOUT_S)
++        command = self._new_command("load", model_key=model_key)
++        event = await self._leased(command, {"cmd": "load", "model_key": model_key,
++                                             "exclusive": bool(exclusive)}, LOAD_TIMEOUT_S)
++        assert event is not None   # _leased starts a worker for a load
++        return event
+ 
+     async def generate(self, req: dict[str, Any], on_progress: ProgressCallback) -> dict[str, Any]:
+         """Run one take; ``req`` is the SPEC §7 ``generate`` command without ``cmd``.
+@@ -221,9 +288,9 @@ class WorkerClient:
+         # Registered before waiting for the lock, so a cancel can reach it at any stage.
+         self._generations[req_id] = command
+         try:
+-            async with self._command_lock:
+-                event = await self._request(command, {**req, "cmd": "generate"},
+-                                            generate_timeout_s(float(duration)))
++            event = await self._leased(command, {**req, "cmd": "generate"},
++                                       generate_timeout_s(float(duration)))
++            assert event is not None   # _leased starts a worker for a generation
+         except asyncio.CancelledError:
+             # Our caller gave up (e.g. engine shutdown): stop the GPU work as well.
+             worker = self._worker
+@@ -241,7 +308,8 @@ class WorkerClient:
+         """Ask for generation ``req_id`` to stop; returns without waiting for it.
+ 
+         Its ``generate`` call then raises ``GenerationCancelled``: within one decoding
+-        step when it is running, before it is sent when it is still waiting its turn.
++        step when it is running, before it is sent when it is still waiting its turn or
++        for the GPU lease (the wait ends at once).
+         Cancelling a generation that is not in progress (e.g. it just finished) is a no-op.
+         """
+         command = self._generations.get(req_id)
+@@ -249,53 +317,81 @@ class WorkerClient:
+             logger.debug("cancel %s: not in progress; nothing to do", req_id)
+             return
+         command.cancel_requested = True
++        if command.wait is not None:
++            command.wait.set()
+         worker = self._worker
+         if worker is not None and command in worker.outstanding:
+             self._send(worker, self._encode({"cmd": "cancel", "req_id": req_id}))
+         # Otherwise it has not been sent yet, and _request will not send it.
+ 
++    def cancel_lease_waits(self) -> None:
++        """End every command's wait for the GPU lease now (the job was cancelled, Stop now, or
++        the engine is shutting down): a waiting ``load`` or ``unload`` raises
++        ``LeaseWaitCancelled``, a waiting ``generate`` ``GenerationCancelled``; so does one made
++        before this call that has not begun waiting yet. Commands that hold the lease go on."""
++        self._cancel_epoch += 1
++        for command in list(self._waiting):
++            command.wait_cancelled = True
++            if command.wait is not None:
++                command.wait.set()
++
++    def set_lease_listener(self, listener: LeaseListener | None) -> None:
++        """``listener(text)`` gets "Waiting for the GPU: VoxPop is using it" (the holder from its
++        note) when a wait for the lease starts or its holder changes, and None when it ends. It
++        runs on the event loop."""
++        self.lease_listener = listener
++
+     async def unload_all(self) -> None:
+         """Unload every model. The process (and its CUDA context) stays; ``stop`` ends it."""
+-        async with self._command_lock:
+-            worker = self._worker
+-            if worker is None or worker.retiring:
+-                return  # no worker (or a dying one): nothing is loaded
+-            await self._request(self._new_command("unload"), {"cmd": "unload"}, COMMAND_TIMEOUT_S)
++        # No worker (or a dying one): nothing is loaded, and none is started.
++        await self._leased(self._new_command("unload"), {"cmd": "unload"}, COMMAND_TIMEOUT_S,
++                           start=False)
+ 
+     async def ping(self) -> dict[str, Any] | None:
+         """The worker's ``pong`` (loaded models, reserved VRAM); None if it is not running.
+ 
+-        Never starts a worker: a status poll must not bring torch up.
++        Never starts a worker: a status poll must not bring torch up. Takes no lease.
+         """
+         async with self._command_lock:
+             worker = self._worker
+             if worker is None or worker.retiring:
+                 return None
+-            return await self._request(self._new_command("ping"), {"cmd": "ping"}, COMMAND_TIMEOUT_S)
++            command = self._new_command("ping")
++            line = self._encode_command(command, {"cmd": "ping"})
++            return await self._request(worker, command, line, COMMAND_TIMEOUT_S)
+ 
+     async def stop(self, timeout: float = 10.0) -> None:
+         """Graceful exit: ``shutdown`` (the worker cancels a running generation and unloads),
+-        then wait up to ``timeout`` seconds, then kill. A no-op when nothing runs."""
++        then wait up to ``timeout`` seconds, then kill. A no-op when nothing runs.
++
++        A worker that used the GPU is torn down under the lease (VoxPop SPEC §11.1 item 3): it
++        is taken before ``shutdown`` is sent (or the running command's section kept), and
++        ``timeout`` starts then. The lease is held until the worker has been reaped and the
++        card's memory has settled; this returns once that has happened.
++        """
+         async with self._lifecycle_lock:
+             worker = self._worker
+-            if worker is None:
+-                return
+-            worker.expected_exit = True
+-            self._send(worker, self._encode({"cmd": "shutdown"}))
+-            self._close_stdin(worker)  # EOF too: a second, independent reason to exit
+-            try:
+-                await asyncio.wait_for(worker.exited.wait(), timeout)
+-                return
+-            except TimeoutError:
+-                self._log(f"GPU worker {worker.pid} did not exit within {timeout:g} s of "
+-                          "'shutdown'; killing it")
+-            await self._kill_worker(worker)
++            if worker is not None:
++                worker.expected_exit = True   # no new section starts on it; waits end
++                if worker.used_gpu or worker.holding:
++                    await self._hold_for_teardown(worker)
++                self._send(worker, self._encode({"cmd": "shutdown"}))
++                self._close_stdin(worker)  # EOF too: a second, independent reason to exit
++                try:
++                    await asyncio.wait_for(worker.exited.wait(), timeout)
++                except TimeoutError:
++                    self._log(f"GPU worker {worker.pid} did not exit within {timeout:g} s of "
++                              "'shutdown'; killing it")
++                    await self._kill_worker(worker)
++        await self._await_holds()
+ 
+     async def kill(self) -> None:
+-        """SIGKILL the worker now, close its stdin and wait for it to be reaped."""
++        """SIGKILL the worker now, close its stdin and wait for it to be reaped (and, if it
++        used the GPU, for the card's memory to settle under the lease)."""
+         worker = self._worker
+         if worker is not None:
+             await self._kill_worker(worker)
++        await self._await_holds()
+ 
+     # -- process lifecycle -------------------------------------------------------------
+ 
+@@ -312,6 +408,9 @@ class WorkerClient:
+                     await self._kill_worker(worker)
+                 worker = self._worker
+             if worker is None:
++                # The last worker's lease is held until its memory has settled: start the next
++                # one after that, so the two never overlap on the card.
++                await self._await_holds()
+                 worker = await self._spawn()
+             return worker
+ 
+@@ -322,8 +421,6 @@ class WorkerClient:
+         except OSError as exc:
+             raise WorkerError("internal", f"cannot create the worker temp folder "
+                                           f"{self.paths.tmp_dir}: {exc}", fatal=True) from exc
+-        env = {**os.environ, **WORKER_ENV, PARENT_PID_ENV: str(os.getpid()),
+-               "TMPDIR": str(self.paths.tmp_dir), **backend_env(self.paths, self.backend)}
+         # audiocraft runs in the engine's own venv; the other backends each have their own
+         # environment (their torch/transformers pins conflict). Fake mode needs none of them.
+         python = sys.executable
+@@ -335,22 +432,39 @@ class WorkerClient:
+             python = str(backend_python(self.paths, self.backend))
+         args = [python, "-m", WORKER_MODULE, *(["--fake"] if self.fake else []),
+                 "--backend", self.backend]
++        # The worker's own OFD on the lease file (VoxPop SPEC §10.3.2), checked against the lease
++        # identity; the first one runs the lease directory's start-up checks. Until the worker
++        # exists it is closed here on any failure; from then on its exit closes it.
++        try:
++            lease_fd = self.lease.open()
++        except (gpu_lease.LeaseError, OSError) as exc:
++            raise WorkerError("lease", str(exc)) from exc
++        env = {**os.environ, **WORKER_ENV, PARENT_PID_ENV: str(os.getpid()),
++               "TMPDIR": str(self.paths.tmp_dir), **backend_env(self.paths, self.backend),
++               LEASE_FD_ENV: str(lease_fd)}
+         try:
+             # A new session keeps a terminal's Ctrl+C away from the worker: the engine
+             # stops it in order, and PDEATHSIG covers an engine that dies first.
+             proc = await asyncio.create_subprocess_exec(
+                 *args, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                 stderr=asyncio.subprocess.PIPE, cwd=ENGINE_DIR, env=env, limit=MAX_LINE_BYTES,
+-                start_new_session=True)
+-        except OSError as exc:
+-            raise WorkerError("internal", f"cannot start the GPU worker: {exc}", fatal=True) from exc
++                start_new_session=True, pass_fds=(lease_fd,))
++        except BaseException as exc:
++            self._close_lease_fd(lease_fd)
++            if isinstance(exc, OSError):
++                raise WorkerError("internal", f"cannot start the GPU worker: {exc}",
++                                  fatal=True) from exc
++            raise
+         if proc.stdin is None or proc.stdout is None or proc.stderr is None:  # PIPE guarantees them
+             proc.kill()
++            self._close_lease_fd(lease_fd)
+             raise WorkerError("internal", "the GPU worker was started without pipes", fatal=True)
+-        worker = _WorkerProcess(proc=proc, stdin=proc.stdin, ready=loop.create_future())
++        worker = _WorkerProcess(proc=proc, stdin=proc.stdin, ready=loop.create_future(),
++                                lease_fd=lease_fd)
+         self._worker = worker
+         self.pid = proc.pid
+         self.ready_info = None
++        self._readings.clear()   # settle's before_mb comes from this worker's own time
+         worker.tasks = [
+             asyncio.create_task(self._read_stderr(worker, proc.stderr), name=f"lb-worker-{proc.pid}-stderr"),
+             asyncio.create_task(self._read_stdout(worker, proc.stdout), name=f"lb-worker-{proc.pid}-stdout"),
+@@ -396,13 +510,15 @@ class WorkerClient:
+             worker.stdin.close()  # flushes anything buffered (e.g. 'shutdown'), then EOF
+ 
+     def _on_exit(self, worker: _WorkerProcess, returncode: int) -> None:
+-        """The process is gone: fail what it left unanswered and forget it."""
++        """The process is gone (reaped): fail what it left unanswered and forget it. If it used
++        the GPU, the lease is held, or taken at once, until the card's memory has settled."""
+         worker.returncode = returncode
+         self._close_stdin(worker)
+         detail = _describe_exit(returncode)
+         if not worker.expected_exit and not worker.doomed and worker.stderr_tail:
+             # A crash nobody explained (a reported fatal error already has its message).
+             detail += f"; last log line: {worker.stderr_tail[-1]}"
++        self._hold_after_exit(worker)   # before the sections below end: it owns their lease now
+         if not worker.ready.done():
+             worker.ready.set_exception(WorkerError(
+                 "internal", f"the GPU worker exited during start-up ({detail})", fatal=True))
+@@ -410,6 +526,8 @@ class WorkerClient:
+             command = worker.outstanding.popleft()
+             if not command.future.done():
+                 command.future.set_exception(self._exit_error(worker, command, detail))
++            if command.release_when_answered:
++                self._end_section(worker, command)   # no answer will come
+         if self._worker is worker:
+             self._worker = None
+             self.loaded.clear()
+@@ -424,6 +542,12 @@ class WorkerClient:
+         else:
+             self._log(f"GPU worker {worker.pid} exited unexpectedly ({detail})")
+ 
++    @staticmethod
++    def _exit_detail(worker: _WorkerProcess) -> str:
++        if worker.returncode is not None:
++            return _describe_exit(worker.returncode)
++        return "it reported a fatal error" if worker.doomed else "it is being stopped"
++
+     @staticmethod
+     def _exit_error(worker: _WorkerProcess, command: _Command, detail: str) -> Exception:
+         if command.kind == "generate" and command.req_id is not None \
+@@ -441,16 +565,23 @@ class WorkerClient:
+                      on_progress: ProgressCallback | None = None) -> _Command:
+         return _Command(kind=kind, future=asyncio.get_running_loop().create_future(),
+                         model_key=model_key if isinstance(model_key, str) else None,
+-                        req_id=req_id, on_progress=on_progress)
++                        req_id=req_id, on_progress=on_progress, epoch=self._cancel_epoch)
+ 
+-    async def _request(self, command: _Command, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+-        """Send ``payload`` and wait for its answer; the caller holds the command lock."""
++    def _encode_command(self, command: _Command, payload: dict[str, Any]) -> bytes:
++        """Before anything is started or queued: a bad payload changes nothing."""
+         try:
+-            line = self._encode(payload)  # before anything is queued: a bad payload changes nothing
++            return self._encode(payload)
+         except (TypeError, ValueError) as exc:
+             raise WorkerError("bad_request", f"cannot encode '{command.kind}' for the GPU worker: {exc}",
+                               req_id=command.req_id) from None
+-        worker = await self._ensure_started()
++
++    async def _request(self, worker: _WorkerProcess, command: _Command, line: bytes,
++                       timeout: float) -> dict[str, Any]:
++        """Send ``line`` to ``worker`` and wait for its answer; the caller holds the command lock
++        (and, for a GPU-heavy command, the lease through this worker's OFD). The timeout starts
++        here, when the command is sent."""
++        if worker.retiring or worker.exited.is_set():
++            raise self._exit_error(worker, command, self._exit_detail(worker))
+         if command.cancel_requested and command.req_id is not None:
+             raise GenerationCancelled(command.req_id)  # cancelled while waiting its turn
+         worker.outstanding.append(command)
+@@ -555,13 +686,13 @@ class WorkerClient:
+             key = event.get("model_key")
+             if isinstance(key, str):
+                 self.loaded.add(key)
+-            self._note_vram(event)
++            self._note_vram(worker, event)
+             self._complete(worker, event, lambda c: c.kind == "load" and c.model_key == key)
+         elif kind == "unloaded":
+             keys = event.get("model_keys")
+             if isinstance(keys, list):
+                 self.loaded.difference_update(k for k in keys if isinstance(k, str))
+-            self._note_vram(event)
++            self._note_vram(worker, event)
+             # Also a side effect of an exclusive load and of a failed load: only an
+             # 'unload' command at the head of the FIFO is completed by it.
+             head = worker.outstanding[0] if worker.outstanding else None
+@@ -571,10 +702,10 @@ class WorkerClient:
+             loaded = event.get("loaded")
+             if isinstance(loaded, list):
+                 self.loaded = {k for k in loaded if isinstance(k, str)}
+-            self._note_vram(event)
++            self._note_vram(worker, event)
+             self._complete(worker, event, lambda c: c.kind == "ping")
+         elif kind in ("result", "cancelled"):
+-            self._note_vram(event)
++            self._note_vram(worker, event)
+             req_id = event.get("req_id")
+             self._complete(worker, event, lambda c: c.kind == "generate" and c.req_id == req_id)
+         elif kind == "error":
+@@ -633,9 +764,11 @@ class WorkerClient:
+                       f"'{worker.outstanding[0].kind}')")
+         self._resolve(worker, command, event)
+ 
+-    @staticmethod
+-    def _resolve(worker: _WorkerProcess, command: _Command, outcome: dict[str, Any] | Exception) -> None:
++    def _resolve(self, worker: _WorkerProcess, command: _Command,
++                 outcome: dict[str, Any] | Exception) -> None:
+         worker.outstanding.remove(command)
++        if command.release_when_answered:
++            self._end_section(worker, command)   # its caller gave up: the answer ends the section
+         if command.future.done():
+             return  # its caller timed out or was cancelled; the answer only re-aligns the FIFO
+         if isinstance(outcome, Exception):
+@@ -643,10 +776,337 @@ class WorkerClient:
+         else:
+             command.future.set_result(outcome)
+ 
+-    def _note_vram(self, event: dict[str, Any]) -> None:
++    def _note_vram(self, worker: _WorkerProcess, event: dict[str, Any]) -> None:
+         value = event.get("vram_reserved_mb")
+         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+             self.vram_reserved_mb = value
++            worker.reserved_mb = value
++
++    # -- the GPU lease (VoxPop SPEC §10.3, §11.1 items 2-6) ----------------------------------------
++
++    async def _leased(self, command: _Command, payload: dict[str, Any], timeout: float, *,
++                      start: bool = True) -> dict[str, Any] | None:
++        """Run a GPU-heavy command (``load``, ``generate``, ``unload``) in a lease section
++        (VoxPop SPEC §10.3.5). ``start=False``: none is started for it (None when none runs).
++
++        The section lock keeps this client's sections apart. The lease is taken through the
++        worker's OFD before the command lock, so a wait never holds up ``ping``, and the
++        command's timeout starts when it is sent, after the lease was acquired (§11.1 item 6).
++        Its non-fatal answer ends the section and releases the lease (§10.3.6). A fatal error,
++        ``stop`` or the worker's exit keep the lease instead, until the worker has been reaped
++        and the card's memory has settled.
++        """
++        line = self._encode_command(command, payload)
++        await self._section_lock.acquire()
++        command.in_section = True
++        worker: _WorkerProcess | None = None
++        try:
++            if start:
++                worker = await self._ensure_started()
++            else:
++                worker = self._worker
++                if worker is None or worker.retiring:
++                    return None
++            if not await self._take_section(worker, command):
++                raise self._wait_ended(worker, command)
++            async with self._command_lock:
++                return await self._request(worker, command, line, timeout)
++        finally:
++            self._end_section(worker, command)
++
++    async def _take_section(self, worker: _WorkerProcess, command: _Command) -> bool:
++        """Take the lease through ``worker``'s OFD for ``command`` (the purpose is its name).
++        False when the wait ended without it: the generation's cancel, ``cancel_lease_waits``
++        (also one called before the wait began), or the worker going."""
++        async with worker.lease_lock:
++            if command.epoch != self._cancel_epoch:
++                command.wait_cancelled = True
++            if worker.retiring or worker.exited.is_set() or command.cancel_requested \
++                    or command.wait_cancelled:
++                return False
++            wait = command.wait = threading.Event()
++            worker.waits.add(wait)
++            self._waiting.add(command)
++            try:
++                got = await self._acquire(worker, command.kind, wait, report=True)
++            finally:
++                worker.waits.discard(wait)
++                self._waiting.discard(command)
++            if got:
++                command.holds_lease = worker.used_gpu = True
++            return got
++
++    def _wait_ended(self, worker: _WorkerProcess, command: _Command) -> Exception:
++        """What a command raises when its wait for the lease ended without the lease."""
++        if command.kind == "generate" and command.req_id is not None \
++                and (command.cancel_requested or command.wait_cancelled):
++            return GenerationCancelled(command.req_id)
++        if not command.wait_cancelled and (worker.retiring or worker.exited.is_set()):
++            return self._exit_error(worker, command, self._exit_detail(worker))
++        return LeaseWaitCancelled(f"'{command.kind}' was not sent: its wait for the GPU lease "
++                                  "was cancelled")
++
++    def _end_section(self, worker: _WorkerProcess | None, command: _Command) -> None:
++        """A leased command is over: release the lease (VoxPop SPEC §10.3.6), then the section
++        lock. If its answer is still due (the caller gave up), the answer ends the section. The
++        teardown, a fatal error or the worker's exit keep the lease: their hold releases it."""
++        if command.holds_lease and worker is not None:
++            keep = worker.teardown or worker.retiring or worker.exited.is_set()
++            if not keep and command in worker.outstanding:
++                command.release_when_answered = True
++                return
++            command.holds_lease = False
++            if not keep and worker.holding:
++                self._release(worker)
++        if command.in_section:
++            command.in_section = False
++            self._section_lock.release()
++
++    async def _acquire(self, worker: _WorkerProcess, purpose: str, cancel: threading.Event, *,
++                       report: bool, yield_turn: bool = True) -> bool:
++        """``GpuLease.acquire`` through ``worker``'s OFD on an ``lb-lease`` thread: a wait blocks,
++        so never on the event loop (VoxPop SPEC §10.3.4). With ``report``, the lease listener gets
++        the waiting text when a wait starts or its holder changes, and None when it ends. If the
++        caller is cancelled, the wait ends and a lease taken meanwhile is let go. Raises
++        ``WorkerError`` (``lease``) for a lease problem."""
++        loop = asyncio.get_running_loop()
++        fd = worker.lease_fd
++        if fd is None:
++            raise WorkerError("lease", f"GPU worker {worker.pid} has no descriptor on the lease")
++        reported = False
++
++        def show(text: str) -> None:                           # on the event loop
++            nonlocal reported
++            reported = True
++            self._tell_listener(text)
++
++        def on_wait(holder: gpu_lease.Note | None) -> None:    # on the lease thread
++            try:
++                loop.call_soon_threadsafe(show, gpu_lease.waiting_phase(holder))
++            except RuntimeError:
++                pass  # the event loop has closed
++
++        future = self._in_thread(f"lb-lease-{worker.pid}", functools.partial(
++            self.lease.acquire, fd, host=self._host, purpose=purpose, cancel=cancel,
++            on_wait=on_wait if report else None, yield_turn=yield_turn))
++        try:
++            got = await asyncio.shield(future)
++        except asyncio.CancelledError:
++            cancel.set()
++            future.add_done_callback(functools.partial(self._let_go, worker))
++            raise
++        except (gpu_lease.LeaseError, ValueError, OSError) as exc:
++            raise WorkerError("lease", str(exc)) from exc
++        finally:
++            if reported:
++                self._tell_listener(None)
++        if got:
++            worker.holding = True
++        return bool(got)
++
++    def _let_go(self, worker: _WorkerProcess, future: asyncio.Future[bool]) -> None:
++        """A cancelled caller's acquire that got the lease after all: release it."""
++        if future.cancelled() or future.exception() is not None or not future.result():
++            return
++        worker.holding = True
++        self._release(worker)
++
++    @staticmethod
++    def _in_thread(name: str, func: Callable[[], _T]) -> asyncio.Future[_T]:
++        """Run the blocking ``func`` on its own daemon thread ``name``; the returned future (of
++        the running loop) gets its outcome. Cancelling the future doesn't stop the thread."""
++        loop = asyncio.get_running_loop()
++        future: asyncio.Future[_T] = loop.create_future()
++
++        def deliver(outcome: Any, error: BaseException | None) -> None:
++            if future.done():
++                return
++            if error is not None:
++                future.set_exception(error)
++            else:
++                future.set_result(outcome)
++
++        def run() -> None:
++            outcome: Any = None
++            error: BaseException | None = None
++            try:
++                outcome = func()
++            except BaseException as exc:
++                error = exc
++            try:
++                loop.call_soon_threadsafe(deliver, outcome, error)
++            except RuntimeError:
++                pass  # the event loop has closed: nobody waits for it any more
++
++        threading.Thread(target=run, name=name, daemon=True).start()
++        return future
++
++    def _tell_listener(self, text: str | None) -> None:
++        listener = self.lease_listener
++        if listener is None:
++            return
++        try:
++            listener(text)
++        except Exception:  # a broken listener must not break the lease
++            logger.exception("the GPU lease listener failed")
++            self._log("the GPU lease listener failed (see the engine log)")
++
++    def _release(self, worker: _WorkerProcess) -> None:
++        """End the section held through ``worker``'s OFD (VoxPop SPEC §10.3.6), then read the
++        card for a later settle's ``before_mb``."""
++        if worker.lease_fd is not None:
++            try:
++                self.lease.release(worker.lease_fd)
++            except (gpu_lease.LeaseError, OSError) as exc:
++                self._log(f"could not release the GPU lease of GPU worker {worker.pid}: {exc}")
++        worker.holding = False
++        self._sample_gpu()
++
++    async def _hold_for_teardown(self, worker: _WorkerProcess) -> None:
++        """The lease for ``stop`` (purpose ``teardown``), taken before ``shutdown`` is sent; a
++        running command's section is kept instead, and its answer no longer releases it. A
++        command still waiting for the lease through this OFD gives up first. Then the card is
++        read: settle's ``before_mb``."""
++        for wait in list(worker.waits):
++            wait.set()
++        async with worker.lease_lock:
++            if worker.exited.is_set():
++                return                 # gone meanwhile: its exit hold has the lease
++            try:
++                if worker.holding:
++                    self.lease.set_purpose("teardown")
++                else:
++                    await self._acquire(worker, "teardown", threading.Event(), report=True)
++            except (gpu_lease.LeaseError, WorkerError, OSError) as exc:
++                self._log(f"GPU worker {worker.pid}: no GPU lease for its teardown ({exc}); "
++                          "stopping it anyway")
++                return
++            worker.teardown = True
++        await self._sample_gpu_now()
++
++    def _hold_after_exit(self, worker: _WorkerProcess) -> None:
++        """Crash and teardown cover (VoxPop SPEC §11.1 item 3): the worker is gone, its OFD is
++        closed by ``_settle_after_exit`` once any wait through it has ended. No section of a
++        command releases the lease any more."""
++        if worker.lease_fd is None:
++            return
++        worker.teardown = True
++        for wait in list(worker.waits):
++            wait.set()                 # a command waiting through this OFD gives up
++        before_mb = max(self._readings, default=None)
++        task = asyncio.get_running_loop().create_task(
++            self._settle_after_exit(worker, before_mb, worker.reserved_mb),
++            name=f"lb-lease-settle-{worker.pid}")
++        self._holds.add(task)
++        task.add_done_callback(self._holds.discard)
++
++    async def _settle_after_exit(self, worker: _WorkerProcess, before_mb: int | None,
++                                 worker_mb: int) -> None:
++        """A worker that used the GPU leaves a context that was torn down with the process: keep
++        the lease, or take it at once without yielding to the other app (VoxPop SPEC §10.3.5),
++        until the card's memory has settled (§10.9.5), then release it and close the OFD. A
++        worker that never had a section created no CUDA context: its OFD just closes."""
++        async with worker.lease_lock:   # after any wait through this OFD has ended
++            if not (worker.used_gpu or worker.holding):
++                self._close_worker_fd(worker)
++                return
++            try:
++                if worker.holding:
++                    self.lease.set_purpose("settle")
++                else:
++                    await self._acquire(worker, "settle", threading.Event(), report=False,
++                                        yield_turn=False)
++            except (gpu_lease.LeaseError, WorkerError, OSError) as exc:
++                self._log(f"GPU worker {worker.pid}: the GPU lease could not be held after its "
++                          f"exit ({exc})")
++                if not worker.holding:
++                    self._close_worker_fd(worker)
++                    return
++        # The rest runs on its own thread to the end, so a cancelled caller can't cut it short.
++        await asyncio.shield(self._in_thread(f"lb-lease-settle-{worker.pid}", functools.partial(
++            self._settle_and_release, worker, before_mb, worker_mb)))
++
++    def _settle_and_release(self, worker: _WorkerProcess, before_mb: int | None,
++                            worker_mb: int) -> None:
++        """On the settle thread: wait until the card's memory has settled (at the deadline,
++        ``gpu_lease.settle`` warns and gives up), release the lease, close the worker's OFD."""
++        try:
++            result = gpu_lease.settle(self._gpu_query, before_mb=before_mb, worker_mb=worker_mb,
++                                      **self._settle_timing)
++            verdict = "settled" if result.settled else f"did not settle ({result.outcome})"
++            self._log(f"GPU worker {worker.pid}: the card's memory {verdict} in "
++                      f"{result.duration_s:.1f} s (before {result.before_mb} MiB, after "
++                      f"{result.after_mb} MiB, released {result.released_mb} MiB); releasing "
++                      "the GPU lease")
++        except Exception as exc:
++            logger.exception("settling after GPU worker %s failed", worker.pid)
++            self._log(f"GPU worker {worker.pid}: settling failed ({type(exc).__name__}: {exc}); "
++                      "releasing the GPU lease")
++        finally:
++            if worker.holding and worker.lease_fd is not None:
++                try:
++                    self.lease.release(worker.lease_fd)
++                except (gpu_lease.LeaseError, OSError) as exc:
++                    self._log(f"could not release the GPU lease of GPU worker {worker.pid}: {exc}")
++            worker.holding = False
++            self._close_worker_fd(worker)
++
++    async def _await_holds(self) -> None:
++        """Until every exit hold of this client has ended (its lease released)."""
++        while self._holds:
++            await asyncio.wait(set(self._holds))
++
++    def _close_worker_fd(self, worker: _WorkerProcess) -> None:
++        fd, worker.lease_fd = worker.lease_fd, None
++        if fd is not None:
++            self._close_lease_fd(fd)
++
++    def _close_lease_fd(self, fd: int) -> None:
++        try:
++            self.lease.close(fd)
++        except (gpu_lease.LeaseError, OSError) as exc:
++            self._log(f"could not close a descriptor on the GPU lease file: {exc}")
++
++    # -- the card's memory, for settle ------------------------------------------------------------
++
++    def _fake_gpu(self) -> gpu.GpuMemory:
++        """Fake mode's card (never nvidia-smi): other apps' fixed share plus what the live worker
++        has reserved, which is gone once it has been reaped."""
++        worker = self._worker
++        reserved = worker.reserved_mb if worker is not None and worker.returncode is None else 0
++        used = FAKE_GPU_OTHERS_MB + reserved
++        return gpu.GpuMemory(total_mb=FAKE_GPU_TOTAL_MB, used_mb=used,
++                             free_mb=max(0, FAKE_GPU_TOTAL_MB - used))
++
++    def _read_gpu(self) -> int | None:
++        """The card's used memory now (MiB), or None; never raises."""
++        try:
++            reading = self._gpu_query()
++            used = reading.get("used_mb") if reading is not None else None
++        except Exception as exc:
++            logger.warning("Reading the GPU's memory failed: %s", exc)
++            return None
++        return used if isinstance(used, int) and not isinstance(used, bool) else None
++
++    def _keep_reading(self, used: int | None) -> None:
++        if used is not None:
++            self._readings.append(used)
++
++    def _sample_gpu(self) -> None:
++        """Keep a reading of the card after a section, for a later settle's ``before_mb`` (the
++        highest of the last three). Fake mode's simulated card is read at once; nvidia-smi
++        (up to 5 s) on a thread, so nothing waits for it."""
++        if self.fake:
++            self._keep_reading(self._read_gpu())
++        else:
++            threading.Thread(target=lambda: self._keep_reading(self._read_gpu()),
++                             name="lb-gpu-reading", daemon=True).start()
++
++    async def _sample_gpu_now(self) -> None:
++        if self.fake:
++            self._keep_reading(self._read_gpu())
++        else:
++            self._keep_reading(await self._in_thread("lb-gpu-reading", self._read_gpu))
+ 
+     def _log(self, message: str) -> None:
+         try:
+@@ -662,14 +1122,19 @@ class WorkerPool:
+     "CUDA error: unknown error" even with VRAM to spare, so switching to a model of another
+     backend first stops the current worker (its models are unloaded and its CUDA context
+     freed). The scheduler talks to the pool exactly as it would to a single client.
++
++    The clients share one GPU lease client (one per engine and lease directory), so the
++    engine's sections never overlap, and a switch's teardown settles before the next load.
+     """
+ 
+     def __init__(self, paths: Paths, *, fake: bool, log: Callable[[str], None]) -> None:
+         self.paths = paths
+         self.fake = fake
+         self._log = log
++        self.lease = gpu_lease.GpuLease(paths.lease_dir, fake=fake)
+         self.clients: dict[str, WorkerClient] = {
+-            name: WorkerClient(paths, fake=fake, log=log, backend=name) for name in BACKENDS}
++            name: WorkerClient(paths, fake=fake, log=log, backend=name, lease=self.lease)
++            for name in BACKENDS}
+         self._active = self.clients["audiocraft"]
+         self._switch_lock = asyncio.Lock()
+ 
+@@ -734,6 +1199,14 @@ class WorkerPool:
+         for client in self.clients.values():
+             await client.cancel(req_id)   # a no-op on clients that do not own req_id
+ 
++    def cancel_lease_waits(self) -> None:
++        for client in self.clients.values():
++            client.cancel_lease_waits()
++
++    def set_lease_listener(self, listener: LeaseListener | None) -> None:
++        for client in self.clients.values():
++            client.set_lease_listener(listener)
++
+     async def unload_all(self) -> None:
+         for client in self.clients.values():
+             await client.unload_all()
+diff --git a/engine/tests/test_scheduler.py b/engine/tests/test_scheduler.py
+index d8bdaba..9cda824 100644
+--- a/engine/tests/test_scheduler.py
++++ b/engine/tests/test_scheduler.py
+@@ -17,7 +17,7 @@ import numpy as np
+ import pytest
+ import soundfile as sf
+ 
+-from lyrebird_engine import config, gpu_worker
++from lyrebird_engine import config, gpu_lease, gpu_worker
+ from lyrebird_engine.db import Database
+ from lyrebird_engine.events import EventBus
+ from lyrebird_engine.gpu import GpuMemory
+@@ -557,10 +557,12 @@ def test_idle_unload_in_polite_mode_publishes_the_deadline_then_stops_the_worker
+         await h.until(lambda: any(g["idle_unload_at"] for g in h.events_of("gpu")),
+                       what="idle_unload_at published")
+         await h.until(lambda: h.worker.state == "stopped", timeout=10, what="idle unload")
+-        assert h.scheduler.gpu_status()["idle_unload_at"] is None
+         assert h.scheduler.gpu_status()["worker"]["loaded"] == []
+-        assert any(n["message"].startswith("Unloaded AudioGen Medium after being idle")
+-                   for n in h.events_of("notice"))
++        # The notice follows once the card's memory has settled under the GPU lease.
++        await h.until(lambda: any(n["message"].startswith("Unloaded AudioGen Medium after being "
++                                                          "idle") for n in h.events_of("notice")),
++                      timeout=10, what="the unload notice")
++        assert h.scheduler.gpu_status()["idle_unload_at"] is None
+     run_scenario(paths, scenario)
+ 
+ 
+@@ -720,3 +722,49 @@ def test_state_gpu_status_and_estimate(paths: config.Paths) -> None:
+         h.scheduler.resume()
+         assert h.scheduler.busy() is True
+     run_scenario(paths, scenario)
++
++
++# -- the GPU lease shared with VoxPop (VoxPop SPEC §11.1 item 5) -----------------------------------
++
++WAITING = "Waiting for the GPU: VoxPop is using it"
++
++
++def hold_as_voxpop(lease_dir: Path) -> tuple[gpu_lease.GpuLease, int]:
++    """Another app's section: VoxPop's client on its own OFD (off the event loop)."""
++    voxpop = gpu_lease.GpuLease(lease_dir, fake=True, app="voxpop")
++    fd = voxpop.open()
++    assert voxpop.acquire(fd, host="tts-chatterbox", purpose="tts.generate")
++    return voxpop, fd
++
++
++def test_the_job_phase_shows_a_wait_for_the_gpu_lease_and_a_cancel_ends_it(
++        paths: config.Paths) -> None:
++    async def scenario(h: Harness) -> None:
++        voxpop, fd = await asyncio.to_thread(hold_as_voxpop, paths.lease_dir)
++        try:
++            job = h.job()
++            await h.until(lambda: h.get(job["id"])["phase"] == WAITING, what="the waiting phase")
++            assert h.get(job["id"])["status"] == "loading"
++        finally:
++            voxpop.release(fd)
++        await h.wait_status(job["id"], "done")
++        phases = [d["job"]["phase"] for d in h.events_of("job") if d["job"]["id"] == job["id"]]
++        after = [p for p in phases[phases.index(WAITING):]
++                 if not str(p).startswith("Waiting for the GPU: ")]
++        assert after[0] == "Loading AudioGen Medium"   # shown again once the lease was taken
++        # Waiting again (the model is resident: its load is a no-op, but still a section);
++        # a cancel ends the wait at once and nothing is generated.
++        assert await asyncio.to_thread(voxpop.acquire, fd, host="tts-chatterbox",
++                                       purpose="tts.generate")
++        try:
++            second = h.job(prompt="a creaking gate")
++            await h.until(lambda: h.get(second["id"])["phase"] == WAITING, what="waiting again")
++            loop = asyncio.get_running_loop()
++            started = loop.time()
++            await h.scheduler.cancel_job(second["id"])
++            await h.wait_status(second["id"], "cancelled", timeout=5)
++            assert loop.time() - started < 2.0 and h.takes(second["id"]) == []
++        finally:
++            voxpop.release(fd)
++            voxpop.close(fd)
++    run_scenario(paths, scenario)
+diff --git a/engine/tests/test_worker_fake.py b/engine/tests/test_worker_fake.py
+index dbb3dca..a2855a9 100644
+--- a/engine/tests/test_worker_fake.py
++++ b/engine/tests/test_worker_fake.py
+@@ -7,6 +7,7 @@ test imports torch, loads a model or touches the GPU.
+ from __future__ import annotations
+ 
+ import asyncio
++import fcntl
+ import json
+ import math
+ import os
+@@ -21,15 +22,17 @@ import time
+ from collections.abc import Awaitable, Callable, Iterator
+ from pathlib import Path
+ from types import ModuleType, SimpleNamespace
+-from typing import Any, cast
++from typing import Any, NamedTuple, cast
+ 
+ import numpy as np
+ import pytest
+ import soundfile as sf
+ 
++from lyrebird_engine import gpu_lease, worker_client
+ from lyrebird_engine import gpu_worker as gw
+ from lyrebird_engine.config import ENGINE_DIR, MODELS, WORKER_ENV, Paths
+-from lyrebird_engine.worker_client import GenerationCancelled, WorkerClient, WorkerError
++from lyrebird_engine.worker_client import (GenerationCancelled, LeaseWaitCancelled, WorkerClient,
++                                           WorkerError)
+ 
+ 
+ FAKE_SPEED = "0.01"        # LB_FAKE_SEC_PER_SEC for these tests: 1 s of audio = 10 ms
+@@ -51,7 +54,9 @@ def scratch() -> Iterator[Path]:
+ 
+ @pytest.fixture
+ def paths(scratch: Path) -> Paths:
+-    result = Paths(app_home=scratch / "home", library_root=scratch / "library")
++    # A GPU lease directory of its own, as conftest's ``paths`` has (VoxPop SPEC §11.1 item 7).
++    result = Paths(app_home=scratch / "home", library_root=scratch / "library",
++                   gpu_lease_dir=scratch / "lease")
+     result.tmp_dir.mkdir(parents=True)
+     return result
+ 
+@@ -61,11 +66,12 @@ def fast_fake_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+     monkeypatch.setenv(gw.FAKE_SPEED_ENV, FAKE_SPEED)
+ 
+ 
+-def run_client[T](paths: Paths, scenario: Callable[[WorkerClient, list[str]], Awaitable[T]]) -> T:
++def run_client[T](paths: Paths, scenario: Callable[[WorkerClient, list[str]], Awaitable[T]],
++                  **options: Any) -> T:
+     """Run ``scenario`` against a fresh fake-mode client; the worker is killed afterwards."""
+     async def main() -> T:
+         logs: list[str] = []
+-        client = WorkerClient(paths, fake=True, log=logs.append)
++        client = WorkerClient(paths, fake=True, log=logs.append, **options)
+         try:
+             return await asyncio.wait_for(scenario(client, logs), SCENARIO_TIMEOUT_S)
+         finally:
+@@ -415,6 +421,14 @@ class StubCuda:
+     def empty_cache(self) -> None:
+         self.calls.append(("cuda.empty_cache",))
+ 
++    initialized = False
++
++    def is_initialized(self) -> bool:
++        return self.initialized
++
++    def synchronize(self) -> None:
++        self.calls.append(("cuda.synchronize",))
++
+ 
+ class StubTorch:
+     __version__ = "0.0-stub"
+@@ -998,10 +1012,10 @@ def test_progress_callback_errors_do_not_break_the_client(paths: Paths) -> None:
+ # Raw protocol and process lifetime
+ # ---------------------------------------------------------------------------
+ 
+-def _spawn_raw(env: dict[str, str]) -> subprocess.Popen[bytes]:
++def _spawn_raw(env: dict[str, str], pass_fds: tuple[int, ...] = ()) -> subprocess.Popen[bytes]:
+     return subprocess.Popen([sys.executable, "-m", "lyrebird_engine.gpu_worker", "--fake"],
+                             cwd=ENGINE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+-                            stderr=subprocess.PIPE)
++                            stderr=subprocess.PIPE, pass_fds=pass_fds)
+ 
+ 
+ def test_raw_protocol_rejects_garbage_and_stdout_is_pure_json(scratch: Path) -> None:
+@@ -1163,3 +1177,483 @@ def test_engine_killed_with_sigkill_takes_its_worker_along(scratch: Path) -> Non
+             engine.wait()
+         if worker_pid is not None and pid_alive(worker_pid):
+             os.kill(worker_pid, signal.SIGKILL)
++
++
++# ---------------------------------------------------------------------------
++# The GPU lease shared with VoxPop (VoxPop SPEC §11.1 items 2-4 and 6; §11.3 C7-C9)
++# ---------------------------------------------------------------------------
++
++WAITING = "Waiting for the GPU: VoxPop is using it"
++FAST_SETTLE = {"interval_s": 0.05, "min_s": 0.2, "deadline_s": 10.0}
++
++
++def lease_fds(pid: int | str, lock: Path) -> list[int]:
++    """The fds process ``pid`` has open on the lease file ``lock``."""
++    found = []
++    for name in os.listdir(f"/proc/{pid}/fd"):
++        try:
++            if os.readlink(f"/proc/{pid}/fd/{name}") == str(lock):
++                found.append(int(name))
++        except OSError:
++            continue
++    return sorted(found)
++
++
++class Reading(NamedTuple):
++    at: float
++    alive: bool           # the worker process still exists (not reaped)
++    held: bool            # this process holds the lease (/proc/locks)
++    purpose: str | None   # the holder note's purpose
++
++
++class Card:
++    """An injected GPU query for settle: 30000 MiB used while the worker exists; after its reap
++    three falling readings (settle must wait for flat), then 1024 MiB. Each reading also
++    records whether the lease was held at that moment."""
++
++    def __init__(self, lease_dir: Path) -> None:
++        self.lease_dir = lease_dir
++        self.pid: int | None = None
++        self.readings: list[Reading] = []
++        self._falling = iter([20000, 12000, 6000])
++
++    def held(self) -> bool:
++        try:
++            st = (self.lease_dir / gpu_lease.LOCK_NAME).stat()
++        except FileNotFoundError:
++            return False
++        return gpu_lease.lock_pid((st.st_dev, st.st_ino)) == os.getpid()
++
++    def purpose(self) -> str | None:
++        note = gpu_lease.read_note(self.lease_dir / gpu_lease.HOLDER_NAME, holder=True)
++        return None if note is None else note.purpose
++
++    def __call__(self) -> dict[str, int]:
++        # Until the test names the worker (after its first load), it is the live one.
++        alive = self.pid is None or Path(f"/proc/{self.pid}").exists()
++        purpose = self.purpose()
++        self.readings.append(Reading(time.monotonic(), alive, self.held(), purpose))
++        used = 30000 if alive else next(self._falling, 1024)
++        return {"total_mb": 32607, "used_mb": used, "free_mb": 32607 - used}
++
++    def after_reap(self) -> list[Reading]:
++        return [r for r in self.readings if not r.alive]
++
++
++class LeaseWatch:
++    """Samples, every 5 ms on a thread, whether this process holds the lease."""
++
++    def __init__(self, card: Card) -> None:
++        self.card = card
++        self.samples: list[tuple[float, bool, str | None]] = []
++        self._stop = threading.Event()
++        self._thread = threading.Thread(target=self._run, name="lb-test-lease-watch", daemon=True)
++
++    def _run(self) -> None:
++        while not self._stop.is_set():
++            purpose = self.card.purpose()   # read before the lock: notes go before LOCK_UN
++            self.samples.append((time.monotonic(), self.card.held(), purpose))
++            self._stop.wait(0.005)
++
++    def __enter__(self) -> LeaseWatch:
++        self._thread.start()
++        while not self.samples:            # the first sample is taken before the test goes on
++            time.sleep(0.001)
++        return self
++
++    def __exit__(self, *exc: object) -> None:
++        self._stop.set()
++        self._thread.join()
++        purpose = self.card.purpose()
++        self.samples.append((time.monotonic(), self.card.held(), purpose))   # the end state
++
++    def held_span(self, since: float) -> tuple[float, float, set[str]]:
++        """The first span held from ``since`` on: (first seen held, first seen free again, the
++        purposes seen meanwhile)."""
++        start = next(t for t, held, _ in self.samples if t >= since and held)
++        end = next(t for t, held, _ in self.samples if t > start and not held)
++        return start, end, {p for t, h, p in self.samples if start <= t < end and p is not None}
++
++
++def hold_as_voxpop(lease_dir: Path) -> tuple[gpu_lease.GpuLease, int]:
++    """Another app's section: VoxPop's client on its own OFD (off the event loop)."""
++    voxpop = gpu_lease.GpuLease(lease_dir, fake=True, app="voxpop")
++    fd = voxpop.open()
++    assert voxpop.acquire(fd, host="tts-chatterbox", purpose="tts.generate")
++    return voxpop, fd
++
++
++def test_each_worker_gets_its_own_lease_ofd_which_the_engine_locks(paths: Paths) -> None:
++    """§10.3.2-§10.3.3: the worker inherits one fd on the lease file (``LB_LEASE_FD``), made
++    non-inheritable; the engine locks that same OFD for a section (the lock shows in the
++    worker's fdinfo) and releases it after the answer, keeps its own copy while the worker
++    lives and closes it once the worker is gone."""
++    lock = paths.lease_dir / gpu_lease.LOCK_NAME
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.start()
++        pid = client.pid
++        assert pid is not None
++        environ = dict(item.split(b"=", 1) for item in
++                       Path(f"/proc/{pid}/environ").read_bytes().split(b"\0") if b"=" in item)
++        number = int(environ[gw.LEASE_FD_ENV.encode()])
++        assert lease_fds(pid, lock) == [number]
++        flags = next(line for line in Path(f"/proc/{pid}/fdinfo/{number}").read_text().splitlines()
++                     if line.startswith("flags:"))
++        assert int(flags.split()[1], 8) & os.O_CLOEXEC           # no exec'd child gets it
++        assert len(lease_fds("self", lock)) == 1                  # the engine's own reference
++        st = lock.stat()
++        identity = (st.st_dev, st.st_ino)
++        assert gpu_lease.lock_pid(identity) is None               # spawn -> ready takes no lease
++        await client.ensure_model(MUSIC, exclusive=True)
++        task = asyncio.create_task(client.generate(
++            make_req(paths, "j_ofd:0", prompt="#slow", duration=30.0), lambda e: None))
++        await wait_until(lambda: client.state == "busy")
++        assert gpu_lease.lock_pid(identity) == os.getpid()        # the engine took it ...
++        assert gpu_lease.holds(pid, identity)                     # ... through the worker's OFD
++        await client.cancel("j_ofd:0")
++        with pytest.raises(GenerationCancelled):
++            await task
++        assert gpu_lease.lock_pid(identity) is None               # released after 'cancelled'
++        await client.stop()
++        assert lease_fds("self", lock) == []                      # closed once it was gone
++    run_client(paths, scenario)
++
++
++def test_c7_stop_holds_the_lease_from_before_shutdown_until_reaped_and_settled(
++        paths: Paths) -> None:
++    """C7: ``stop`` takes the lease before ``shutdown`` is sent and holds it (``teardown``,
++    then ``settle``) until the worker has been reaped and the card's memory has settled; then
++    it releases it and closes the worker's OFD."""
++    card = Card(paths.lease_dir)
++    lock = paths.lease_dir / gpu_lease.LOCK_NAME
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.ensure_model(MUSIC, exclusive=True)
++        card.pid = pid = client.pid
++        assert pid is not None and not card.held()               # released after 'loaded'
++        at_shutdown: list[tuple[bool, str | None]] = []
++        send = client._send
++
++        def spy(worker: Any, line: bytes) -> None:
++            if json.loads(line)["cmd"] == "shutdown":
++                at_shutdown.append((card.held(), card.purpose()))
++            send(worker, line)
++
++        client._send = spy  # type: ignore[method-assign]
++        with LeaseWatch(card) as watch:
++            t0 = time.monotonic()
++            await client.stop()
++        assert at_shutdown == [(True, "teardown")]                # taken before 'shutdown'
++        assert not Path(f"/proc/{pid}").exists()                  # reaped
++        settle = card.after_reap()                                # settle read only after the reap
++        assert len(settle) >= 7 and all(r.held and r.purpose == "settle" for r in settle)
++        _, end, purposes = watch.held_span(t0)                    # held on to the settle's end
++        assert "settle" in purposes and purposes <= {"teardown", "settle"} and end > settle[-1].at
++        assert not card.held() and card.purpose() is None
++        assert lease_fds("self", lock) == []
++        assert any(f"GPU worker {pid}: the card's memory settled" in line for line in logs)
++    run_client(paths, scenario, gpu_query=card, settle_timing=FAST_SETTLE)
++
++
++@pytest.mark.parametrize("how", ["sigkill", "fatal_error"])
++def test_c8_a_worker_dying_in_a_section_keeps_the_lease_until_reaped_and_settled(
++        paths: Paths, how: str) -> None:
++    """C8: a worker that dies in a section (killed, or a fatal CUDA error) never releases the
++    lease: it stays held through the reap until settle has passed. (After the fatal error,
++    ``stop`` may meet the worker before it exits and keep the section as its teardown.)"""
++    card = Card(paths.lease_dir)
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.ensure_model(MUSIC, exclusive=True)
++        card.pid = pid = client.pid
++        assert pid is not None
++        prompt = "slow build #slow" if how == "sigkill" else "glitch #cuda #slow"
++        task = asyncio.create_task(client.generate(
++            make_req(paths, "j_c8:0", prompt=prompt, duration=30.0), lambda e: None))
++        await wait_until(lambda: client.state == "busy")
++        with LeaseWatch(card) as watch:
++            assert card.held() and card.purpose() == "generate"
++            if how == "sigkill":
++                os.kill(pid, signal.SIGKILL)
++            with pytest.raises(WorkerError) as info:
++                await task
++            assert info.value.fatal
++            await client.stop()                                   # waits for the hold
++        settle = card.after_reap()
++        assert len(settle) >= 7 and all(r.held and r.purpose == "settle" for r in settle)
++        first = watch.samples[0][0]
++        start, end, purposes = watch.held_span(first)
++        assert start == first and end > settle[-1].at             # held from the section on
++        assert "settle" in purposes and purposes <= {"generate", "teardown", "settle"}
++        assert not card.held()
++    run_client(paths, scenario, gpu_query=card, settle_timing=FAST_SETTLE)
++
++
++def test_c8_a_worker_dying_between_sections_gets_the_lease_at_once_until_settled(
++        paths: Paths) -> None:
++    """C8: a worker that used the GPU and dies outside a section: the lease is taken at once
++    (no turn-taking) and held until the reap and settle have passed."""
++    card = Card(paths.lease_dir)
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.ensure_model(MUSIC, exclusive=True)
++        card.pid = pid = client.pid
++        assert pid is not None and not card.held()
++        with LeaseWatch(card) as watch:
++            t0 = time.monotonic()
++            os.kill(pid, signal.SIGKILL)
++            await wait_until(lambda: client.state == "stopped")
++            await client.stop()                                   # none left: waits for the hold
++        settle = card.after_reap()
++        assert len(settle) >= 7 and all(r.held and r.purpose == "settle" for r in settle)
++        start, end, purposes = watch.held_span(t0)
++        assert start - t0 < 1.0 and purposes == {"settle"} and end > settle[-1].at
++        assert not card.held()
++    run_client(paths, scenario, gpu_query=card, settle_timing=FAST_SETTLE)
++
++
++def test_a_worker_that_never_used_the_gpu_stops_without_the_lease(paths: Paths) -> None:
++    """Spawn -> ready takes no lease (no CUDA context yet), so neither do its stop and exit."""
++    card = Card(paths.lease_dir)
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.start()
++        card.pid = client.pid
++        with LeaseWatch(card) as watch:
++            await client.stop()
++        assert not any(held for _, held, _ in watch.samples) and card.readings == []
++        assert lease_fds("self", paths.lease_dir / gpu_lease.LOCK_NAME) == []
++    run_client(paths, scenario, gpu_query=card, settle_timing=FAST_SETTLE)
++
++
++FORK_CHILD = r"""
++import json, multiprocessing, os, subprocess
++from lyrebird_engine import gpu_worker as gw
++
++def lease_fds():
++    found = []
++    for name in os.listdir("/proc/self/fd"):
++        try:
++            if os.path.basename(os.readlink(f"/proc/self/fd/{name}")) == "nvidia0.lock":
++                found.append(int(name))
++        except OSError:
++            pass
++    return found
++
++lease = gw.LeaseFd.from_env(fake=True, host="gpu-worker-test")
++lease.protect()                                    # what the worker's start-up does
++r, w = os.pipe()
++pid = os.fork()
++if pid == 0:
++    os.write(w, json.dumps(lease_fds()).encode())
++    os._exit(0)
++os.close(w)
++forked = json.loads(os.read(r, 4096))
++os.waitpid(pid, 0)
++listing = subprocess.run(["ls", "-l", "/proc/self/fd/"], capture_output=True, text=True,
++                         close_fds=False).stdout   # an exec'd child keeps every inheritable fd
++print(json.dumps({"fd": lease.fd, "parent": lease_fds(), "forked": forked,
++                  "exec": "nvidia0.lock" in listing,
++                  "start_method": multiprocessing.get_start_method()}))
++"""
++
++
++def test_c9_a_forked_or_exec_child_of_a_worker_has_no_lease_fd(scratch: Path) -> None:
++    """C9 (§10.3.3 steps 2-4): the worker's lease fd is non-inheritable, closed in a forked
++    child, and multiprocessing starts fresh ``spawn`` processes."""
++    lease = gpu_lease.GpuLease(scratch / "lease", fake=True)
++    fd = lease.open()
++    try:
++        proc = subprocess.run([sys.executable, "-c", FORK_CHILD], cwd=ENGINE_DIR,
++                              env=raw_worker_env(**{gw.LEASE_FD_ENV: str(fd)}), pass_fds=(fd,),
++                              capture_output=True, text=True, timeout=60)
++    finally:
++        lease.close(fd)
++    assert proc.returncode == 0, proc.stderr
++    report = json.loads(proc.stdout.splitlines()[-1])
++    assert report["parent"] == [report["fd"]] == [fd]
++    assert report["forked"] == [] and report["exec"] is False
++    assert report["start_method"] == "spawn"
++
++
++def test_the_worker_refuses_a_bad_lease_fd_and_a_real_one_needs_it(scratch: Path) -> None:
++    """§10.3.3 step 1: ``LB_LEASE_FD`` must be open on a ``nvidia0.lock`` file; a real worker
++    refuses to start without it, before it imports torch."""
++    other = scratch / "notes.txt"
++    other.write_text("not the lease")
++    fd = os.open(other, os.O_RDONLY | os.O_CLOEXEC)
++    cases: list[tuple[dict[str, str], tuple[int, ...], list[str], str]] = [
++        ({gw.LEASE_FD_ENV: "nope"}, (), ["--fake"], "is not a file descriptor"),
++        ({gw.LEASE_FD_ENV: "987"}, (), ["--fake"], "is not an open file descriptor"),
++        ({gw.LEASE_FD_ENV: str(fd)}, (fd,), ["--fake"], "is not the GPU lease file"),
++        ({}, (), [], f"{gw.LEASE_FD_ENV} is not set"),
++    ]
++    try:
++        for extra, fds, args, fragment in cases:
++            proc = subprocess.run([sys.executable, "-m", "lyrebird_engine.gpu_worker", *args],
++                                  cwd=ENGINE_DIR, env=raw_worker_env(**extra), pass_fds=fds,
++                                  input=b"", capture_output=True, timeout=60)
++            assert proc.returncode == gw.EXIT_STARTUP_FAILED, (extra, proc.stderr)
++            event = json.loads(proc.stdout.splitlines()[-1])
++            assert event["ev"] == "error" and event["fatal"] is True, event
++            assert fragment in event["message"], event
++    finally:
++        os.close(fd)
++
++
++def test_a_draining_worker_takes_lock_ex_waits_for_the_holder_and_never_unlocks(
++        scratch: Path) -> None:
++    """§10.4.6, §11.1 item 4: on stdin EOF without ``shutdown`` (its engine is gone) a worker
++    with a context takes ``LOCK_EX`` on its lease fd before tearing down, waiting while another
++    app holds the lease; it names itself in the holder note, deletes the note, and exits without
++    ``LOCK_UN``, so the OFD it shared still holds the lock."""
++    lease_dir = scratch / "lease"
++    engine = gpu_lease.GpuLease(lease_dir, fake=True)
++    fd = engine.open()                                    # what WorkerClient passes
++    voxpop = gpu_lease.GpuLease(lease_dir, fake=True, app="voxpop")
++    voxpop_fd = voxpop.open()
++    proc = _spawn_raw(raw_worker_env(**{gw.LEASE_FD_ENV: str(fd)}), pass_fds=(fd,))
++    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
++    try:
++        def send(cmd: dict[str, Any]) -> None:
++            assert proc.stdin is not None
++            proc.stdin.write((json.dumps(cmd) + "\n").encode())
++            proc.stdin.flush()
++
++        def next_event() -> dict[str, Any]:
++            assert proc.stdout is not None
++            event: dict[str, Any] = json.loads(proc.stdout.readline())
++            return event
++
++        assert next_event()["ev"] == "ready"
++        send({"cmd": "load", "model_key": MUSIC, "exclusive": True})
++        assert [next_event()["ev"], next_event()["ev"]] == ["loading", "loaded"]  # a context
++        assert voxpop.acquire(voxpop_fd, host="tts-chatterbox", purpose="tts.generate")
++        proc.stdin.close()                                # EOF without 'shutdown'
++        time.sleep(0.8)
++        assert proc.poll() is None                        # it waits for VoxPop's section
++        voxpop.release(voxpop_fd)
++        assert proc.wait(timeout=10) == 0
++        log = proc.stderr.read().decode()
++        assert "drain: waiting for the GPU lease" in log and "drain: took the GPU lease" in log
++        assert "holder note names this worker" in log
++        assert not (lease_dir / gpu_lease.HOLDER_NAME).exists()   # deleted before the exit
++        probe = os.open(lease_dir / gpu_lease.LOCK_NAME, os.O_RDWR | os.O_CLOEXEC)
++        try:
++            with pytest.raises(BlockingIOError):          # never LOCK_UN: our OFD still holds it
++                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        finally:
++            os.close(probe)
++    finally:
++        if proc.poll() is None:
++            proc.kill()
++            proc.wait()
++        proc.stdout.close()
++        proc.stderr.close()
++        os.close(fd)
++        os.close(voxpop_fd)
++
++
++def test_a_lease_wait_shows_the_holder_spares_ping_and_starts_the_timeout_later(
++        paths: Paths, monkeypatch: pytest.MonkeyPatch) -> None:
++    """§11.1 items 2, 5 and 6: a load waits while VoxPop holds the lease, with the waiting text
++    for the job's phase and a waiter note; ``ping`` is not held up (the wait comes before the
++    command lock); the load's timeout starts only once the lease is taken."""
++    monkeypatch.setattr(worker_client, "LOAD_TIMEOUT_S", 1.5)   # a fake load takes 0.5 s
++    waiter = paths.lease_dir / "nvidia0.wait.lyrebird.json"
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        shown: list[str | None] = []
++        client.set_lease_listener(shown.append)
++        await client.start()                                      # creates the lease directory
++        voxpop, fd = await asyncio.to_thread(hold_as_voxpop, paths.lease_dir)
++        try:
++            task = asyncio.create_task(client.ensure_model(MUSIC, exclusive=True))
++            await wait_until(lambda: shown == [WAITING] and waiter.exists())
++            pong = await asyncio.wait_for(client.ping(), 2.0)
++            assert pong is not None and pong["loaded"] == []
++            await asyncio.sleep(2.0)                              # longer than the load timeout
++            assert not task.done()
++        finally:
++            voxpop.release(fd)
++            voxpop.close(fd)
++        loaded = await task                                       # timed from the acquisition
++        assert loaded["model_key"] == MUSIC
++        # (Once VoxPop's note has gone, the holder may read as "another app" for a moment.)
++        assert shown[0] == WAITING and shown[-1] is None and not waiter.exists()
++        assert all(str(text).startswith("Waiting for the GPU: ") for text in shown[:-1])
++    run_client(paths, scenario)
++
++
++def test_cancels_end_a_lease_wait_at_once(paths: Paths) -> None:
++    """§11.1 item 5: a generation's cancel ends its wait for the lease at once, and
++    ``cancel_lease_waits`` (a job's cancel, Stop now, shutdown) ends a waiting load, also one
++    that had not begun waiting yet; nothing was sent, and the waiter note is gone."""
++    waiter = paths.lease_dir / "nvidia0.wait.lyrebird.json"
++
++    async def scenario(client: WorkerClient, logs: list[str]) -> None:
++        await client.ensure_model(MUSIC, exclusive=True)
++        voxpop, fd = await asyncio.to_thread(hold_as_voxpop, paths.lease_dir)
++        try:
++            gen = asyncio.create_task(client.generate(make_req(paths, "j_w:0"), lambda e: None))
++            await wait_until(waiter.exists)
++            t0 = time.monotonic()
++            await client.cancel("j_w:0")
++            with pytest.raises(GenerationCancelled):
++                await gen
++            assert time.monotonic() - t0 < 0.5 and not waiter.exists()
++            load = asyncio.create_task(client.ensure_model(SFX, exclusive=True))
++            await wait_until(waiter.exists)
++            queued = asyncio.create_task(client.ensure_model(SFX, exclusive=True))
++            await asyncio.sleep(0.05)                     # made; queued behind the waiting load
++            t0 = time.monotonic()
++            client.cancel_lease_waits()
++            for task in (load, queued):
++                with pytest.raises(LeaseWaitCancelled):
++                    await task
++            assert time.monotonic() - t0 < 0.5 and not waiter.exists()
++            assert client.loaded == {MUSIC}                       # nothing was sent
++            assert not any("j_w:0" in line for line in logs)
++        finally:
++            voxpop.release(fd)
++            voxpop.close(fd)
++    run_client(paths, scenario)
++
++
++def test_the_worker_synchronises_the_gpu_before_each_answer(scratch: Path) -> None:
++    """§10.3.5, §11.1 item 4: the GPU has finished before the answer to a leased command
++    (``loaded``, ``result``, ``unloaded``, a non-fatal ``error``), since the engine releases the
++    lease when it arrives; ``pong`` needs none."""
++    order: list[str] = []
++
++    class Recording(gw.FakeBackend):
++        def synchronize(self) -> None:
++            order.append("sync")
++
++    class Stream:
++        def write(self, text: str) -> None:
++            order.append(json.loads(text)["ev"])
++
++        def flush(self) -> None:
++            pass
++
++    worker = gw.Worker(Recording(0.0), gw.ProtocolWriter(cast(Any, Stream())))
++    assert not worker._dispatch({"cmd": "load", "model_key": MUSIC, "exclusive": True})
++    assert not worker._dispatch(_command(scratch, req_id="r:0"))
++    assert not worker._dispatch({"cmd": "ping"})
++    assert not worker._dispatch(_command(scratch, req_id="r:1", model_key=SFX))  # not loaded
++    assert not worker._dispatch({"cmd": "unload"})
++    answers = [i for i, ev in enumerate(order) if ev in ("loaded", "result", "error", "unloaded")]
++    assert [order[i] for i in answers] == ["loaded", "result", "error", "unloaded"]
++    assert all(order[i - 1] == "sync" for i in answers)
++    assert order[order.index("pong") - 1] != "sync"
++
++
++def test_real_backend_synchronises_only_an_initialised_cuda() -> None:
++    backend, torch = stub_real_backend({})
++    backend.synchronize()
++    assert torch.calls == [] and not backend.has_context()     # never initialises CUDA itself
++    torch.cuda.initialized = True
++    backend.synchronize()
++    assert torch.calls == [("cuda.synchronize",)] and backend.has_context()

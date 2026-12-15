@@ -1,0 +1,9 @@
+# Spec errata: dev-scripts
+
+1. **§9.7.2 summary line.** The spec names the per-check JSON line and "one summary line per environment" but not its shape. Decision: `selfcheck.sh` passes each worker's line through, then prints `{"schema": 1, "kind": "selfcheck_summary", "env", "steps": [{"name", "result"}], "result"}`. Step names: `fake`, `real`, `no_torch`.
+2. **§9.7.2 item 3 (`control`: `import torch` fails).** The `chatterbox` worker's fake report already has a `no_torch` check. `selfcheck.sh` also runs `python -c "import torch"` itself and prints its own `selfcheck` line (`torch_absent`).
+3. **Missing environment.** An environment with no interpreter reports a `fail` line (check `environment`) and a failing summary; it is not skipped. Today only `control` and `tools` exist in WSL, so `selfcheck.sh` with no arguments exits 1 until `chatterbox` and `nq` are built.
+4. **Exit codes.** 0 all pass, 1 any fail, 2 unknown environment name (spec: "non-zero").
+5. **§9.13 `dev-engine.sh`.** "prints the root" goes to stdout as `dev root: <path>`. The 24 h clean-up removes only `/tmp/vp-dev-<8 lowercase hex>` directories owned by the user. Extra arguments pass through to the engine. `HOME` is not changed, so `py.sh` finds the real `control` environment.
+6. **§9.8.3 `procs.py`.** Zombies are not counted as leftovers. A process of this test run (its own pid) is skipped. `assert_none_left` waits a 2 s grace for hosts that are still draining, then kills only `--fake` matches. This is the only thing it kills.
+7. **§9.11 `lease_holder`.** It polls `LOCK_EX|LOCK_NB` (50 ms) instead of a blocking flock, so SIGTERM works while it waits. It refuses the real lease directory (exit 1). It prints JSON event lines (`waiting`, `held`, `released`, `done`). Its holder note has `host` and `purpose` `otherapp work`. Its ledger lines use host `otherapp` and req ids `hold-<n>`.

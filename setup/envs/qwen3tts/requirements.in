@@ -1,0 +1,15 @@
+# Direct requirements of the `qwen3tts` environment (SPEC 14.1, 14.4).
+# qwen-tts 0.1.1 pins transformers 4.57.3 and accelerate 1.12.0 itself; they are repeated here so a
+# bump of any of them is a visible edit. torch and torchaudio are the cu130 build the parity
+# environment runs on this card (SPEC 14.1 rule 4); they come from the PyTorch cu130 index
+# (env.lock.json `indexes`, strategy unsafe-best-match so the `+cu130` local version is found).
+# torchaudio is parity's 2.11.0+cu130 (the cu130 index has no 2.12 build).
+# numpy and soundfile match `control` (SPEC 14.1 rule 3).
+# Lock: setup/setup-engine.sh qwen3tts lock
+qwen-tts==0.1.1
+transformers==4.57.3
+accelerate==1.12.0
+torch==2.12.1+cu130
+torchaudio==2.11.0+cu130
+numpy==2.4.6
+soundfile==0.14.0

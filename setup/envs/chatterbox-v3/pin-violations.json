@@ -1,0 +1,22 @@
+[
+  {
+    "dist": "chatterbox-tts",
+    "installed": null,
+    "requirement": "gradio==6.8.0"
+  },
+  {
+    "dist": "chatterbox-tts",
+    "installed": "2.4.4",
+    "requirement": "numpy<2.0.0,>=1.24.0"
+  },
+  {
+    "dist": "chatterbox-tts",
+    "installed": "2.12.1+cu130",
+    "requirement": "torch==2.6.0"
+  },
+  {
+    "dist": "chatterbox-tts",
+    "installed": "2.11.0+cu130",
+    "requirement": "torchaudio==2.6.0"
+  }
+]

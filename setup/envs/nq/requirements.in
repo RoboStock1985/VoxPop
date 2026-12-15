@@ -1,0 +1,11 @@
+# Direct requirements of the `nq` environment (SPEC 14.1). torch is forbidden here in M0.
+# faster-whisper and ctranslate2 are pinned by SPEC 14.1 / 16.2; numpy and soundfile match `control`.
+# The CUDA 12 wheels are loaded only in GPU mode (SPEC 16.4); CTranslate2 4.9.2 wants cuBLAS 12 and cuDNN 9.
+# Lock: setup/setup-engine.sh nq lock
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+numpy==2.4.6
+soundfile==0.14.0
+librosa
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

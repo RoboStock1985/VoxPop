@@ -991,9 +991,15 @@ def run_selfcheck(args: Args, *, log: Callable[[str], None] = P.log_line) -> dic
             add("backend", "fail", f"{type(exc).__name__}: {exc}")
         add("env_lock", *_env_lock_check(env))
     mapped = libcuda_mapped()
-    add("no_cuda_context", "not_measurable" if mapped is None else ("fail" if mapped else "pass"),
-        "cannot read /proc/self/maps" if mapped is None else
-        ("libcuda.so is mapped" if mapped else "libcuda.so is not mapped"))
+    torch_mod = sys.modules.get("torch")
+    if mapped and torch_mod is not None and not torch_mod.cuda.is_initialized():
+        # Decided in env-parity: `import torch` (cu13) maps libcuda.so, and transformers' flash-attention
+        # probe opens /dev/dxg, but torch.cuda.is_initialized() stays false and no VRAM is taken.
+        add("no_cuda_context", "pass", "libcuda.so is mapped by the torch import, but torch.cuda.is_initialized() is false")
+    else:
+        add("no_cuda_context", "not_measurable" if mapped is None else ("fail" if mapped else "pass"),
+            "cannot read /proc/self/maps" if mapped is None else
+            ("libcuda.so is mapped" if mapped else "libcuda.so is not mapped"))
     if env == FAKE_ENV:
         found = importlib.util.find_spec("torch") is not None
         add("no_torch", "fail" if found else "pass",

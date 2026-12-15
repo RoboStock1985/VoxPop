@@ -1,58 +1,124 @@
 /**
- * Screenshot driver for UI work: starts the mock engine (and a second one
- * with --auth for the session screens), launches the installed Chrome
- * headless with a throwaway profile, walks through every screen over the
- * DevTools protocol and saves PNGs. Needs `npm run build` first (the mock
- * serves ui/dist). Everything it starts is stopped again, even on failure.
+ * The shooter and the sign-off pack (SPEC 18.11.3). Starts the UI mock on 8696,
+ * drives the installed Chrome (headless, fresh profile) over the DevTools
+ * protocol, and writes the gallery, app and session shots, the icons, the
+ * splash and a manifest.json into one folder. Needs `npm run build` first.
+ * Everything it starts is stopped again, even on failure.
  *
- *   node mock/shoot.ts [--out DIR] [--sizes 1440x900,1280x800] [--chrome PATH]
+ *   node mock/shoot.ts [--out DIR] [--sizes 1440x900,1280x800] [--chrome PATH] [--only gallery,app,session]
+ *
+ * Exit 0 when nothing is missing, 1 when something is missing or a step
+ * failed (the pack is still written), 2 on a usage error.
  */
-import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const { values: opts } = parseArgs({
-  options: {
-    out: { type: 'string', default: join(tmpdir(), 'voxpop-shots') },
-    sizes: { type: 'string', default: '1440x900' },
-    chrome: { type: 'string', default: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' },
-    port: { type: 'string', default: '8696' },
-  },
-});
-
 const UI_DIR = fileURLToPath(new URL('..', import.meta.url));
-const MOCK_PORT = Number(opts.port);
-const AUTH_PORT = MOCK_PORT + 1;
-const children: ChildProcess[] = [];
+const REPO_DIR = join(UI_DIR, '..');
+const MOCK_PORT = 8696;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function startMock(port: number, extra: string[]): Promise<ChildProcess> {
+function usage(msg: string): never {
+  console.error(`${msg}\nUsage: node mock/shoot.ts [--out DIR] [--sizes 1440x900,1280x800] [--chrome PATH] [--only gallery,app,session]`);
+  process.exit(2);
+}
+
+let parsed;
+try {
+  parsed = parseArgs({
+    options: {
+      out: { type: 'string' },
+      sizes: { type: 'string', default: '1440x900,1280x800' },
+      chrome: { type: 'string' },
+      only: { type: 'string', default: 'gallery,app,session' },
+    },
+  });
+} catch (e) {
+  usage((e as Error).message);
+}
+const opts = parsed.values;
+const SIZES = (opts.sizes ?? '').split(',').map((s) => {
+  const m = /^(\d+)x(\d+)$/.exec(s.trim());
+  if (!m) usage(`Bad size "${s}".`);
+  return { w: Number(m[1]), h: Number(m[2]), tag: `${m[1]}x${m[2]}` };
+});
+const PARTS = new Set((opts.only ?? '').split(',').map((s) => s.trim()));
+for (const p of PARTS) if (!['gallery', 'app', 'session'].includes(p)) usage(`Bad --only part "${p}".`);
+
+function stamp(): string {
+  return new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z').replace('T', '-');
+}
+const LOCAL = process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData', 'Local');
+const OUT = opts.out ?? join(LOCAL, 'VoxPop', 'shots', stamp());
+
+function findChrome(): string {
+  if (opts.chrome) {
+    if (/msedge\.exe$/i.test(opts.chrome)) usage('msedge.exe is refused: VoxPop is shot in Chrome only.');
+    return opts.chrome;
+  }
+  for (const root of ['HKLM', 'HKCU']) {
+    try {
+      const out = execFileSync('reg', ['query', `${root}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe`, '/ve'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const m = /REG_SZ\s+(.+)\s*$/m.exec(out);
+      if (m?.[1] && existsSync(m[1].trim())) return m[1].trim();
+    } catch {
+      // Not registered under this root.
+    }
+  }
+  for (const base of [process.env['ProgramFiles'], process.env['ProgramFiles(x86)'], join(LOCAL, 'Google', 'Chrome')]) {
+    if (!base) continue;
+    const p = base.endsWith('Chrome') ? join(base, 'Application', 'chrome.exe') : join(base, 'Google', 'Chrome', 'Application', 'chrome.exe');
+    if (existsSync(p)) return p;
+  }
+  usage('Could not find the installed Chrome; pass --chrome PATH.');
+}
+
+if (!existsSync(join(UI_DIR, 'dist', 'index.html'))) {
+  console.error('Run npm run build first.');
+  process.exit(2);
+}
+const CHROME = findChrome();
+
+// ---- the mock ----------------------------------------------------------------
+
+let mock: ChildProcess | null = null;
+
+function startMock(extra: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['mock/server.ts', '--port', String(port), ...extra], { cwd: UI_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
-    children.push(child);
-    const timer = setTimeout(() => reject(new Error(`mock on ${port} did not start`)), 15_000);
+    const child = spawn(process.execPath, ['mock/server.ts', '--port', String(MOCK_PORT), ...extra], { cwd: UI_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
+    mock = child;
+    const timer = setTimeout(() => reject(new Error(`mock on ${MOCK_PORT} did not start`)), 15_000);
     child.stdout?.on('data', (d: Buffer) => {
       if (d.toString().includes('VP_MOCK_READY')) {
         clearTimeout(timer);
-        resolve(child);
+        resolve();
       }
     });
-    child.stderr?.on('data', (d: Buffer) => process.stderr.write(`[mock ${port}] ${d.toString()}`));
+    child.stderr?.on('data', (d: Buffer) => process.stderr.write(`[mock] ${d.toString()}`));
     child.on('exit', (code) => {
       clearTimeout(timer);
-      reject(new Error(`mock on ${port} exited with ${code}`));
+      reject(new Error(`mock on ${MOCK_PORT} exited with ${code}`));
     });
   });
 }
 
-/**
- * Chrome on Windows runs as a process tree that `ChildProcess.kill()` does not
- * end, so stop the tree, then sweep anything still using our temp profile
- * (only ever our own throwaway processes: the profile path is unique).
- */
+async function stopMock(): Promise<void> {
+  const m = mock;
+  mock = null;
+  if (!m || m.exitCode !== null) return;
+  m.removeAllListeners('exit');
+  m.kill();
+  for (let i = 0; i < 40 && m.exitCode === null; i++) await sleep(100);
+}
+
+// ---- Chrome ------------------------------------------------------------------
+
 function run(cmd: string, args: string[]): Promise<void> {
   return new Promise((resolve) => {
     const p = spawn(cmd, args, { stdio: 'ignore' });
@@ -61,6 +127,7 @@ function run(cmd: string, args: string[]): Promise<void> {
   });
 }
 
+/** End the tree by pid, then only Chrome processes whose command line holds this run's unique profile path. */
 async function stopChrome(chrome: ChildProcess | null, profile: string): Promise<void> {
   if (chrome?.pid !== undefined && chrome.exitCode === null) await run('taskkill', ['/PID', String(chrome.pid), '/T', '/F']);
   const filter = profile.replace(/'/g, "''");
@@ -73,9 +140,9 @@ async function stopChrome(chrome: ChildProcess | null, profile: string): Promise
 
 let chromeProcess: ChildProcess | null = null;
 
-async function startChrome(profile: string): Promise<{ wsUrl: string }> {
-  const chrome = spawn(
-    opts.chrome,
+async function startChrome(profile: string): Promise<{ wsUrl: string; version: string }> {
+  chromeProcess = spawn(
+    CHROME,
     [
       '--headless=new',
       '--remote-debugging-port=0',
@@ -83,20 +150,21 @@ async function startChrome(profile: string): Promise<{ wsUrl: string }> {
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-extensions',
-      // Scripted clicks are not user gestures; let the take player start anyway.
       '--autoplay-policy=no-user-gesture-required',
       '--window-size=1440,900',
       'about:blank',
     ],
     { stdio: 'ignore' },
   );
-  chromeProcess = chrome;
   for (let i = 0; i < 100; i++) {
     try {
       const [port] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n');
       const list = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
       const page = list.find((t) => t.type === 'page');
-      if (page) return { wsUrl: page.webSocketDebuggerUrl };
+      if (page) {
+        const v = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()) as { Browser?: string };
+        return { wsUrl: page.webSocketDebuggerUrl, version: v.Browser ?? 'unknown' };
+      }
     } catch {
       // Chrome is still starting.
     }
@@ -109,12 +177,16 @@ class Cdp {
   private ws: WebSocket;
   private seq = 0;
   private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  private listeners = new Map<string, ((params: Record<string, unknown>) => void)[]>();
 
   private constructor(ws: WebSocket) {
     this.ws = ws;
     ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(String(ev.data)) as { id?: number; result?: unknown; error?: { message: string } };
-      if (msg.id === undefined) return;
+      const msg = JSON.parse(String(ev.data)) as { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown; error?: { message: string } };
+      if (msg.id === undefined) {
+        if (msg.method) for (const l of this.listeners.get(msg.method) ?? []) l(msg.params ?? {});
+        return;
+      }
       const p = this.pending.get(msg.id);
       if (!p) return;
       this.pending.delete(msg.id);
@@ -129,6 +201,14 @@ class Cdp {
       ws.addEventListener('open', () => resolve(new Cdp(ws)));
       ws.addEventListener('error', () => reject(new Error('DevTools WebSocket failed')));
     });
+  }
+
+  on(method: string, fn: (params: Record<string, unknown>) => void): void {
+    this.listeners.set(method, [...(this.listeners.get(method) ?? []), fn]);
+  }
+
+  off(method: string): void {
+    this.listeners.delete(method);
   }
 
   send<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
@@ -161,18 +241,34 @@ class Cdp {
   }
 }
 
-/** In-page helpers: find a button by its visible text and click it. */
 const HELPERS = `
-  window.__btn = (text, root = document) => [...root.querySelectorAll('button, a.px-btn')].find(
+  window.__btn = (text, root = document) => [...root.querySelectorAll('button, a')].find(
     (b) => b.offsetParent !== null && b.textContent.trim().toLowerCase().startsWith(text.toLowerCase()));
   window.__click = (text, root) => { const b = window.__btn(text, root); if (!b) throw new Error('no button ' + text); b.click(); return true; };
 `;
 
-async function shot(cdp: Cdp, file: string): Promise<void> {
-  await sleep(350); // let canvases and fonts settle
-  const { data } = await cdp.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
-  await writeFile(file, Buffer.from(data, 'base64'));
-  console.log(`saved ${file}`);
+// ---- the pack ----------------------------------------------------------------
+
+const files: string[] = [];
+const missing: { item: string; reason: string }[] = [];
+/** Steps whose screen is not wired into the app yet: reported, but not a failure. */
+const pending: { item: string; reason: string }[] = [];
+
+function fail(item: string, err: unknown): void {
+  const reason = err instanceof Error ? err.message.split('\n')[0] ?? String(err) : String(err);
+  console.error(`MISSING ${item}: ${reason}`);
+  missing.push({ item, reason });
+}
+
+async function savePng(cdp: Cdp, name: string, clip?: { x: number; y: number; width: number; height: number }): Promise<void> {
+  await sleep(300);
+  const { data } = await cdp.send<{ data: string }>('Page.captureScreenshot', {
+    format: 'png',
+    ...(clip ? { clip: { ...clip, scale: 1 }, captureBeyondViewport: true } : {}),
+  });
+  await writeFile(join(OUT, name), Buffer.from(data, 'base64'));
+  files.push(name);
+  console.log(`saved ${name}`);
 }
 
 async function go(cdp: Cdp, url: string): Promise<void> {
@@ -181,139 +277,264 @@ async function go(cdp: Cdp, url: string): Promise<void> {
   await cdp.eval(HELPERS);
 }
 
-const KEY_CODES: Record<string, [code: string, vk: number]> = {
-  j: ['KeyJ', 74],
-  f: ['KeyF', 70],
-  '4': ['Digit4', 52],
-  '/': ['Slash', 191],
-};
-
-/** A real key press (keyDown with text + keyUp), as the user would type it. */
-async function press(cdp: Cdp, key: string): Promise<void> {
-  const [code, vk] = KEY_CODES[key] ?? ['', 0];
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key, windowsVirtualKeyCode: vk });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
+async function setSize(cdp: Cdp, w: number, h: number): Promise<void> {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 }
 
-async function typeInto(cdp: Cdp, selector: string, text: string): Promise<void> {
-  await cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.focus(); el.select?.(); return true; })()`);
-  await cdp.send('Input.insertText', { text });
+async function setMotion(cdp: Cdp, motion: 'full' | 'reduced'): Promise<void> {
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion === 'reduced' ? 'reduce' : 'no-preference' }] });
 }
 
-async function main(): Promise<void> {
-  await mkdir(opts.out, { recursive: true });
-  const profile = await mkdtemp(join(tmpdir(), 'lb-ui-shots-'));
-  let cdp: Cdp | null = null;
+const FORCED: Record<string, string[]> = { hover: ['hover'], focus: ['focus', 'focus-visible'], pressed: ['active'] };
+
+async function forceDemoStates(cdp: Cdp): Promise<void> {
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send<{ root: { nodeId: number } }>('DOM.getDocument', { depth: 0 });
+  const { nodeIds } = await cdp.send<{ nodeIds: number[] }>('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-demo-state]' });
+  for (const nodeId of nodeIds) {
+    const { attributes } = await cdp.send<{ attributes: string[] }>('DOM.getAttributes', { nodeId });
+    const i = attributes.indexOf('data-demo-state');
+    const classes = FORCED[attributes[i + 1] ?? ''];
+    if (classes) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: classes });
+  }
+}
+
+async function shootGallery(cdp: Cdp): Promise<void> {
+  for (const { w, h, tag } of SIZES) {
+    await setSize(cdp, w, h);
+    for (const motion of ['full', 'reduced'] as const) {
+      const item = `gallery ${tag} ${motion}`;
+      try {
+        await setMotion(cdp, motion);
+        await go(cdp, `http://127.0.0.1:${MOCK_PORT}/gallery.html?shoot=${tag}-${motion}`);
+        // The gallery marks itself with data-gallery-ready when it does; else its sections are the signal.
+        await cdp.waitFor(`document.querySelector('[data-gallery-ready]') || document.querySelectorAll('main section[id], section[id]').length >= 10`, 20_000);
+        await cdp.eval(`document.fonts.ready.then(() => true)`);
+        await forceDemoStates(cdp);
+        if (motion === 'full') {
+          await cdp.eval(`document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 400; }), true`);
+        }
+        const ids = await cdp.eval<string[]>(`[...document.querySelectorAll('section[id]')].map((s) => s.id)`);
+        for (const [i, id] of ids.entries()) {
+          const r = await cdp.eval<{ x: number; y: number; width: number; height: number }>(
+            `(() => { const r = document.getElementById(${JSON.stringify(id)}).getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: Math.ceil(r.width), height: Math.min(Math.ceil(r.height), 8000) }; })()`,
+          );
+          await savePng(cdp, `${tag}-${motion}-${String(i + 1).padStart(2, '0')}-${id}.png`, r);
+        }
+        if (ids.length === 0) throw new Error('no gallery sections found');
+      } catch (err) {
+        fail(item, err);
+      }
+    }
+  }
+  await setMotion(cdp, 'full');
+}
+
+/** Run an app step that needs a screen the shell may not have yet; a missing control is "pending". */
+async function appStep(cdp: Cdp, tag: string, n: string, name: string, act: string, ready: string, needs: string): Promise<boolean> {
+  const item = `app ${tag} ${name}`;
+  const present = await cdp.eval<boolean>(`Boolean(${needs})`).catch(() => false);
+  if (!present) {
+    const reason = `not wired into the app shell yet (no ${needs})`;
+    console.warn(`PENDING ${item}: ${reason}`);
+    pending.push({ item, reason });
+    return false;
+  }
   try {
-    await startMock(MOCK_PORT, ['--speed', '0.6']);
-    await startMock(AUTH_PORT, ['--auth']);
-    const { wsUrl } = await startChrome(profile);
-    cdp = await Cdp.open(wsUrl);
+    await cdp.eval(`${act}, true`);
+    await cdp.waitFor(ready, 8000);
+    await savePng(cdp, `${tag}-app-${n}-${name}.png`);
+    return true;
+  } catch (err) {
+    fail(item, err);
+    return false;
+  }
+}
+
+async function shootApp(cdp: Cdp): Promise<void> {
+  for (const { w, h, tag } of SIZES) {
+    await setSize(cdp, w, h);
+    const base = `http://127.0.0.1:${MOCK_PORT}/`;
+    try {
+      await go(cdp, `${base}?fresh=${tag}#/booth`);
+      await cdp.eval(`localStorage.clear(), true`);
+      await go(cdp, `${base}?fresh2=${tag}#/booth`);
+      await cdp.waitFor(`document.querySelector('[role=tablist]')`, 15_000);
+      await savePng(cdp, `${tag}-app-01-booth-empty.png`);
+    } catch (err) {
+      fail(`app ${tag} booth-empty`, err);
+      continue;
+    }
+    await appStep(cdp, tag, '02', 'line-performed', `__click('Perform')`, `document.querySelector('[data-take-card], [data-take-row]')`, `window.__btn('Perform')`);
+    await appStep(cdp, tag, '03', 'take-playing', `document.querySelector('button[aria-label^="Play"]').click()`, `document.querySelector('[aria-label^="Pause"], [data-playing]')`, `document.querySelector('button[aria-label^="Play"]')`);
+    if (await appStep(cdp, tag, '04', 'chip-popover', `document.querySelector('button[popovertarget]').click()`, `document.querySelector('.vp-popover:popover-open')`, `document.querySelector('button[popovertarget]')`)) {
+      await cdp.eval(`document.querySelector('.vp-popover:popover-open')?.hidePopover(), true`);
+    }
+    if (await appStep(cdp, tag, '05', 'settings-drawer', `document.querySelector('[aria-label^="Settings"]').click()`, `document.querySelector('aside[role=dialog]')`, `document.querySelector('[aria-label^="Settings"]')`)) {
+      await cdp.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true`);
+      await sleep(300);
+    }
+    await appStep(cdp, tag, '06', 'message-log', `document.querySelector('button[aria-label^="Messages"]').click()`, `document.querySelector('[aria-label="Message log"]')`, `document.querySelector('button[aria-label^="Messages"]')`);
+  }
+}
+
+async function shootSession(cdp: Cdp): Promise<void> {
+  const base = `http://127.0.0.1:${MOCK_PORT}/`;
+  const shown = (status: string) => `document.querySelector('[data-status="${status}"]')`;
+  for (const { w, h, tag } of SIZES) {
+    await setSize(cdp, w, h);
+    const name = (n: string) => `${tag}-session-${n}.png`;
+    try {
+      await stopMock();
+      await startMock(['--auth']);
+    } catch (err) {
+      fail(`session ${tag} mock`, err);
+      continue;
+    }
+    // no-session: no launcher nonce in the URL.
+    try {
+      await go(cdp, `${base}?s=${tag}-none`);
+      await cdp.waitFor(shown('no-session'));
+      await savePng(cdp, name('no-session'));
+    } catch (err) {
+      fail(`session ${tag} no-session`, err);
+    }
+    // booting: hold the sign-in request while the shot is taken.
+    try {
+      await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/v1/session*' }] });
+      let held: string | null = null;
+      cdp.on('Fetch.requestPaused', (p) => {
+        held = String(p['requestId']);
+      });
+      await cdp.send('Page.navigate', { url: `${base}?s=${tag}-boot#k=demo-nonce` });
+      await cdp.waitFor(shown('booting'));
+      await savePng(cdp, name('booting'));
+      if (held) await cdp.send('Fetch.continueRequest', { requestId: held }).catch(() => undefined);
+      cdp.off('Fetch.requestPaused');
+      await cdp.send('Fetch.disable');
+    } catch (err) {
+      await cdp.send('Fetch.disable').catch(() => undefined);
+      fail(`session ${tag} booting`, err);
+    }
+    // expired: signed in, then the mock's expiry route.
+    try {
+      await go(cdp, `${base}?s=${tag}-exp#k=demo-nonce`);
+      await cdp.waitFor(`document.querySelector('[role=tablist]')`, 15_000);
+      await cdp.eval(`fetch('/api/__mock/expire', { method: 'POST' }).then(() => true)`);
+      await cdp.waitFor(shown('expired'), 20_000);
+      await savePng(cdp, name('expired'));
+    } catch (err) {
+      fail(`session ${tag} expired`, err);
+    }
+    // unreachable: load the page, hold the sign-in, stop the mock, then let the request fail.
+    try {
+      await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/v1/*' }] });
+      const held: string[] = [];
+      cdp.on('Fetch.requestPaused', (p) => {
+        held.push(String(p['requestId']));
+      });
+      await cdp.send('Page.navigate', { url: `${base}?s=${tag}-down#k=demo-nonce` });
+      await cdp.waitFor(`document.readyState === 'complete'`);
+      for (let i = 0; i < 50 && held.length === 0; i++) await sleep(100);
+      await stopMock();
+      for (const requestId of held) await cdp.send('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' }).catch(() => undefined);
+      cdp.on('Fetch.requestPaused', (p) => {
+        void cdp.send('Fetch.failRequest', { requestId: String(p['requestId']), errorReason: 'ConnectionRefused' }).catch(() => undefined);
+      });
+      await cdp.waitFor(shown('unreachable'), 20_000);
+      await savePng(cdp, name('unreachable'));
+    } catch (err) {
+      fail(`session ${tag} unreachable`, err);
+    } finally {
+      cdp.off('Fetch.requestPaused');
+      await cdp.send('Fetch.disable').catch(() => undefined);
+    }
+  }
+}
+
+async function addIconsAndSplash(): Promise<void> {
+  const gen = join(REPO_DIR, 'assets', 'generated');
+  const icons = existsSync(gen) ? (await readdir(gen)).filter((f) => /^voxpop-\d+\.png$/.test(f)) : [];
+  if (icons.length === 0) missing.push({ item: 'icons', reason: `no voxpop-<size>.png in ${gen} (run setup/make_icon.py --frames)` });
+  for (const f of icons) {
+    const name = `icon-${f.slice('voxpop-'.length)}`;
+    await copyFile(join(gen, f), join(OUT, name));
+    files.push(name);
+  }
+  const exe = join(REPO_DIR, 'launcher', 'VoxPop.exe');
+  if (!existsSync(exe)) {
+    missing.push({ item: 'splash', reason: `${exe} is not built` });
+    return;
+  }
+  const dir = join(OUT, 'splash');
+  await mkdir(dir, { recursive: true });
+  await new Promise<void>((resolve) => {
+    const p = spawn(exe, ['--render-splash', dir], { stdio: 'ignore' });
+    const t = setTimeout(() => p.kill(), 60_000);
+    p.on('exit', (code) => {
+      clearTimeout(t);
+      if (code !== 0) missing.push({ item: 'splash', reason: `VoxPop.exe --render-splash exited with ${code}` });
+      resolve();
+    });
+    p.on('error', (e) => {
+      clearTimeout(t);
+      missing.push({ item: 'splash', reason: e.message });
+      resolve();
+    });
+  });
+  const made = (await readdir(dir)).filter((f) => f.toLowerCase().endsWith('.png'));
+  if (made.length === 0 && !missing.some((m) => m.item === 'splash')) missing.push({ item: 'splash', reason: 'render-splash wrote no PNGs' });
+  for (const f of made) files.push(`splash/${f}`);
+}
+
+function git(args: string[]): string {
+  try {
+    return execFileSync('git', args, { cwd: REPO_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+async function writeManifest(chromeVersion: string): Promise<void> {
+  const entries = [];
+  for (const f of files) {
+    const buf = await readFile(join(OUT, f));
+    entries.push({ file: f, bytes: (await stat(join(OUT, f))).size, sha256: createHash('sha256').update(buf).digest('hex') });
+  }
+  const manifest = {
+    schema: 1,
+    created_at: new Date().toISOString(),
+    git: { commit: git(['rev-parse', 'HEAD']) || null, dirty: git(['status', '--porcelain']) !== '' },
+    chrome: { path: CHROME, version: chromeVersion },
+    sizes: SIZES.map((s) => s.tag),
+    parts: [...PARTS],
+    files: entries,
+    missing,
+    pending,
+  };
+  await writeFile(join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`manifest: ${entries.length} files, ${missing.length} missing, ${pending.length} pending -> ${relative(process.cwd(), join(OUT, 'manifest.json'))}`);
+}
+
+async function main(): Promise<number> {
+  await mkdir(OUT, { recursive: true });
+  const profile = join(OUT, 'chrome-profile');
+  await mkdir(profile, { recursive: true });
+  let cdp: Cdp | null = null;
+  let version = 'unknown';
+  try {
+    await startMock([]);
+    const chrome = await startChrome(profile);
+    version = chrome.version;
+    cdp = await Cdp.open(chrome.wsUrl);
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
-    const base = `http://127.0.0.1:${MOCK_PORT}/`;
-    const ready = `document.querySelector('[role=tablist]')`;
-
-    for (const size of opts.sizes.split(',')) {
-      const [w, h] = size.split('x').map(Number);
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
-      const tag = `${w}x${h}`;
-
-      // Studio: compose from the style builder, then generate and catch it mid-run.
-      await go(cdp, `${base}#/studio`);
-      await cdp.waitFor(ready);
-      await cdp.eval(`localStorage.clear(), true`);
-      // A different query string forces a real load (same URL + hash would not reload).
-      await go(cdp, `${base}?fresh=${tag}#/studio`);
-      await cdp.waitFor(ready);
-      await shot(cdp, join(opts.out, `${tag}-01-studio-empty.png`));
-      await cdp.eval(`__click('SFX')`);
-      await cdp.waitFor(`__btn('Impacts')`);
-      await cdp.eval(`__click('Impacts')`);
-      await cdp.waitFor(`document.querySelector('#screen-studio button[title^="Use:"]')`);
-      await cdp.eval(`document.querySelector('#screen-studio button[title^="Use:"]').click(), true`);
-      await cdp.waitFor(`document.querySelector('#screen-studio textarea').value.length > 0`);
-      await cdp.eval(`__click('Generate')`);
-      await cdp.waitFor(`document.querySelectorAll('[data-take-card]').length >= 2`, 30_000);
-      await shot(cdp, join(opts.out, `${tag}-02-studio-running.png`));
-      await cdp.waitFor(`document.querySelectorAll('[data-take-card]').length >= 4`, 40_000);
-      await cdp.eval(`document.querySelector('[data-take-card] button[aria-label^="Play"]').click(), true`);
-      await sleep(900);
-      await shot(cdp, join(opts.out, `${tag}-03-studio-takes.png`));
-
-      // Queue: paste a list and preview it.
-      await go(cdp, `${base}#/queue`);
-      await cdp.waitFor(ready);
-      await typeInto(
-        cdp,
-        '#screen-queue textarea',
-        '@batch name="Episode 4 SFX" fmt=wav24\n@defaults kind=sfx duration=4s takes=3\nsfx: heavy oak door slam in a stone corridor | 3s | x4 | name=door01\nmusic: tense noir underscore, muted trumpet, upright bass | 30s | x2 | style=noir | mood=tension | fmt=ogg\nrain on a tin roof, steady looping texture | 20s\nmusic: no drums, just a quiet piano | 200s | foo=bar\n | 3s',
-      );
-      await cdp.eval(`__click('Preview')`);
-      await cdp.waitFor(`document.querySelector('#screen-queue table')`);
-      await shot(cdp, join(opts.out, `${tag}-04-queue.png`));
-
-      // Library, then the drawer, then the export dialog.
-      await go(cdp, `${base}#/library`);
-      await cdp.waitFor(`document.querySelectorAll('[data-take-row]').length > 3`);
-      await shot(cdp, join(opts.out, `${tag}-05-library.png`));
-
-      // Keyboard shortcuts, end to end: J selects, 4 rates, F favourites, / focuses search.
-      const current = `document.querySelector('[data-take-row][aria-current="true"]')`;
-      await cdp.eval(`document.activeElement?.blur(), true`);
-      await press(cdp, 'j');
-      await cdp.waitFor(current, 3000);
-      await press(cdp, '4');
-      await cdp.waitFor(`${current}.querySelectorAll('[aria-label="Rating"] button[aria-pressed="true"]').length === 4`, 3000);
-      await press(cdp, 'f');
-      await cdp.waitFor(`${current}.querySelector('button[aria-label="Remove from favourites"]')`, 3000);
-      await press(cdp, '/');
-      await cdp.waitFor(`document.activeElement?.id === 'library-search'`, 3000);
-      await cdp.eval(`document.activeElement?.blur(), true`);
-      console.log('keyboard shortcuts OK (J, 4, F, /)');
-      await cdp.eval(`document.querySelectorAll('[data-take-row]')[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true`);
-      await cdp.waitFor(`document.querySelector('aside[aria-label^="Details"]')`);
-      await shot(cdp, join(opts.out, `${tag}-06-library-drawer.png`));
-      await cdp.eval(`__click('Custom export', document.querySelector('aside[aria-label^="Details"]'))`);
-      await cdp.waitFor(`document.querySelector('dialog[open]')`);
-      await cdp.eval(`__click('Custom', document.querySelector('dialog[open]'))`);
-      await shot(cdp, join(opts.out, `${tag}-07-export-dialog.png`));
-      await cdp.eval(`__click('Cancel', document.querySelector('dialog[open]'))`);
-      await cdp.waitFor(`!document.querySelector('dialog[open]')`);
-
-      // Settings, then the message log over it.
-      await go(cdp, `${base}#/settings`);
-      await cdp.waitFor(ready);
-      await shot(cdp, join(opts.out, `${tag}-08-settings.png`));
-      await cdp.eval(`document.querySelector('footer button[aria-label^="Messages"]').click(), true`);
-      await cdp.waitFor(`document.querySelector('aside[aria-label="Message log"]')`);
-      await shot(cdp, join(opts.out, `${tag}-09-message-log.png`));
-      await cdp.eval(`document.querySelector('footer button[aria-label^="Messages"]').click(), true`);
-
-      // The optional CRT overlay (Settings › Look & sound), then back off.
-      const crtSwitch = `[...document.querySelectorAll('[role=switch]')].find((b) => b.textContent.includes('CRT'))`;
-      await cdp.eval(`${crtSwitch}.click(), true`);
-      await cdp.waitFor(`document.querySelector('.crt-overlay')`);
-      await go(cdp, `${base}#/library`);
-      await cdp.waitFor(`document.querySelectorAll('[data-take-row]').length > 3`);
-      await shot(cdp, join(opts.out, `${tag}-12-crt.png`));
-      await go(cdp, `${base}#/settings`);
-      await cdp.eval(`${crtSwitch}.click(), true`);
-      await cdp.waitFor(`!document.querySelector('.crt-overlay')`);
-
-      // Session screens (mock with --auth).
-      const authBase = `http://127.0.0.1:${AUTH_PORT}/`;
-      await go(cdp, authBase);
-      await cdp.waitFor(`document.body.innerText.includes('desktop icon')`);
-      await shot(cdp, join(opts.out, `${tag}-10-no-session.png`));
-      // As the launcher does: a fresh load of /#k=<nonce>.
-      await go(cdp, `${authBase}?signin=1#k=demo-nonce`);
-      await cdp.waitFor(ready);
-      await cdp.eval(`fetch('/api/__mock/expire', { method: 'POST' }).then(() => true)`);
-      // innerText applies text-transform, so compare case-insensitively.
-      await cdp.waitFor(`document.body.innerText.toLowerCase().includes('session ended')`, 20_000);
-      await shot(cdp, join(opts.out, `${tag}-11-session-ended.png`));
-    }
+    if (PARTS.has('gallery')) await shootGallery(cdp);
+    if (PARTS.has('app')) await shootApp(cdp);
+    if (PARTS.has('session')) await shootSession(cdp);
+  } catch (err) {
+    fail('shooter', err);
   } finally {
     if (cdp) {
       await Promise.race([cdp.send('Browser.close').catch(() => undefined), sleep(3000)]);
@@ -321,22 +542,29 @@ async function main(): Promise<void> {
     }
     await sleep(800);
     await stopChrome(chromeProcess, profile);
-    for (const c of children) if (c.exitCode === null) c.kill();
-    // Chrome releases its profile files a moment after exiting.
+    await stopMock();
     for (let i = 0; i < 10; i++) {
       try {
         await rm(profile, { recursive: true, force: true });
         break;
       } catch (err) {
-        if (i === 9) console.warn(`could not remove the temp profile ${profile}`, err);
+        if (i === 9) console.warn(`could not remove the profile ${profile}`, err);
         await sleep(500);
       }
     }
   }
+  try {
+    await addIconsAndSplash();
+  } catch (err) {
+    fail('icons/splash', err);
+  }
+  await writeManifest(version);
+  console.log(`pack: ${OUT}`);
+  return missing.length === 0 ? 0 : 1;
 }
 
 main().then(
-  () => process.exit(0),
+  (code) => process.exit(code),
   (err: unknown) => {
     console.error(err);
     process.exit(1);

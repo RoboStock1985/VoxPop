@@ -20,6 +20,7 @@ import base64
 import json
 import logging
 import re
+import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -416,6 +417,7 @@ class Engine:
     _shutdown_requested: asyncio.Event = field(default_factory=asyncio.Event)
     _loop: asyncio.AbstractEventLoop | None = None
     _stopping: bool = False
+    stdin_eof: threading.Event = field(default_factory=threading.Event)
 
     def part(self, name: str) -> Any:
         try:
@@ -434,6 +436,7 @@ class Engine:
     def request_shutdown(self, reason: str) -> None:
         """Begin a graceful shutdown; the first reason wins. Callable from any thread."""
         self._stopping = True
+        self.events.close()     # every stream gets `bye` and ends (§7.1)
         loop = self._loop
         try:
             running: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
@@ -448,6 +451,8 @@ class Engine:
         if self.exit_reason is None:
             self.exit_reason = reason
             log.info("Shutdown requested (%s)", reason)
+        else:
+            log.info("Shutdown already under way (%s); ignoring %s", self.exit_reason, reason)
         self._shutdown_requested.set()
 
     async def wait_for_shutdown(self) -> str:

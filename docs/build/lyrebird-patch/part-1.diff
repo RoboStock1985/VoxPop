@@ -1,0 +1,1886 @@
+diff --git a/engine/lyrebird_engine/__main__.py b/engine/lyrebird_engine/__main__.py
+index 4ffb057..6e8a6da 100644
+--- a/engine/lyrebird_engine/__main__.py
++++ b/engine/lyrebird_engine/__main__.py
+@@ -1,7 +1,8 @@
+ """``python -m lyrebird_engine``: the engine process (SPEC §3, §4).
+ 
+-Start-up order: parse args -> ensure dirs -> sweep stale processes of this app home -> write the
+-pidfile -> open the database (migrate, ``PRAGMA quick_check``) -> recover interrupted jobs ->
++Start-up order: parse args -> resolve paths (a real engine refuses ``LYREBIRD_GPU_LEASE_DIR``) ->
++ensure dirs -> sweep stale processes of this app home -> write the pidfile -> open the database
++(migrate, ``PRAGMA quick_check``) -> recover interrupted jobs ->
+ bind sockets -> start serving -> print ``LB_READY``. Shutdown (admin call, stdin EOF, SIGTERM or
+ SIGINT): pause the queue, cancel the running generation, stop the worker (graceful, then kill),
+ end the event streams, stop HTTP, checkpoint the database, remove the pidfile, print
+@@ -33,7 +34,7 @@ from typing import Any, Final, NoReturn
+ 
+ import uvicorn
+ 
+-from . import config, lifecycle
++from . import config, gpu_lease, lifecycle
+ from .app import Engine, build_engine, create_app
+ from .auth import AuthManager, check_launcher_secret
+ from .db import Database
+@@ -94,6 +95,20 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+     return args
+ 
+ 
++def resolve_paths(args: argparse.Namespace) -> config.Paths:
++    """The engine's paths. A real engine shares the GPU lease directory with VoxPop, so it
++    refuses LYREBIRD_GPU_LEASE_DIR, which only ``--fake`` and the tests may set; ``--fake``
++    uses it, or ``<app home>/tmp/fake-gpu-lease``, and never the real directory."""
++    if not args.fake and os.environ.get(config.GPU_LEASE_ENV):
++        raise StartupError("startup", f"{config.GPU_LEASE_ENV} is only for --fake and tests: a "
++                                      f"real engine uses the GPU lease directory "
++                                      f"{gpu_lease.real_dir()}, shared with VoxPop")
++    try:
++        return config.default_paths(args.library, args.home, fake=args.fake)
++    except ValueError as exc:
++        raise StartupError("startup", str(exc)) from exc
++
++
+ def configure_logging(log_dir: Path | None) -> None:
+     """stderr logging now; with ``log_dir`` also the rotating ``engine.log``."""
+     root = logging.getLogger()
+@@ -349,14 +364,15 @@ def main(argv: Sequence[str] | None = None) -> int:
+     paths: config.Paths | None = None
+     try:
+         args = parse_args(argv)
+-        paths = config.default_paths(args.library, args.home)
++        paths = resolve_paths(args)
+         try:
+             paths.ensure()
+         except OSError as exc:
+             raise StartupError("startup", f"cannot create the app folders: {exc}") from exc
+         configure_logging(paths.log_dir)
+-        log.info("Starting LyreBird engine %s (pid %d, home %s, library %s)",
+-                 config.VERSION, os.getpid(), paths.app_home, paths.library_root)
++        log.info("Starting LyreBird engine %s (pid %d, home %s, library %s, GPU lease %s)",
++                 config.VERSION, os.getpid(), paths.app_home, paths.library_root,
++                 paths.lease_dir)
+         secret = read_launcher_secret(sys.stdin.fileno()) if args.launcher_stdin else None
+         ports = candidate_ports(args.port)
+         try:
+diff --git a/engine/lyrebird_engine/config.py b/engine/lyrebird_engine/config.py
+index ce8b611..ed8c65d 100644
+--- a/engine/lyrebird_engine/config.py
++++ b/engine/lyrebird_engine/config.py
+@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Final
+ 
++from . import gpu_lease  # standard library only, like this module
++
+ APP_NAME = "LyreBird"
+ VERSION = "0.1.0"
+ 
+@@ -78,6 +80,8 @@ def _detect_windows_music_dir() -> Path | None:
+ # ---------------------------------------------------------------------------
+ 
+ DEFAULT_APP_HOME: Final = "~/.local/share/lyrebird"
++# The GPU lease directory for --fake and the tests; a real engine refuses it (__main__).
++GPU_LEASE_ENV: Final = "LYREBIRD_GPU_LEASE_DIR"
+ 
+ 
+ @dataclass(frozen=True)
+@@ -90,11 +94,19 @@ class Paths:
+     # run-engine.sh finds the venv the same way: LYREBIRD_HOME or the default, whatever
+     # --home says, so a throwaway --home still runs the installed models. None = app_home.
+     install_home: Path | None = None
++    # The GPU lease directory shared with VoxPop (gpu_lease.py). default_paths() sets it. None
++    # (a Paths built by hand, as the tests build them) means this app home's fake one, so only
++    # default_paths() for a real engine ever names the real one.
++    gpu_lease_dir: Path | None = None
+ 
+     @property
+     def installs(self) -> Path:
+         return self.install_home or self.app_home
+ 
++    @property
++    def lease_dir(self) -> Path:
++        return self.gpu_lease_dir or gpu_lease.fake_dir(self.app_home)
++
+     @property
+     def db_path(self) -> Path:
+         return self.app_home / "db" / "lyrebird.db"
+@@ -130,21 +142,35 @@ class Paths:
+ 
+ 
+ def default_paths(library_root: str | Path | None = None,
+-                  app_home: str | Path | None = None) -> Paths:
++                  app_home: str | Path | None = None, *, fake: bool = False) -> Paths:
+     """Resolve paths from explicit args, then env vars, then defaults.
+ 
+     library_root may be a Windows path ('C:/Users/me/Music/LyreBird').
+-    Env: LYREBIRD_HOME, LYREBIRD_LIBRARY.
++    Env: LYREBIRD_HOME, LYREBIRD_LIBRARY, LYREBIRD_GPU_LEASE_DIR.
++
++    The GPU lease directory is LYREBIRD_GPU_LEASE_DIR if set (fake mode and tests only: a real
++    engine refuses it), else ``<app home>/tmp/fake-gpu-lease`` when ``fake``, else the real one
++    shared with VoxPop (``gpu_lease.real_dir()``). Raises ValueError when LYREBIRD_GPU_LEASE_DIR
++    is relative or names the real directory, which fake mode and tests never use.
+     """
+     install_home = Path(os.environ.get("LYREBIRD_HOME") or DEFAULT_APP_HOME).expanduser()
+     home = Path(app_home).expanduser() if app_home else install_home
++    lease_env = os.environ.get(GPU_LEASE_ENV)
++    if lease_env:
++        lease_dir = Path(lease_env).expanduser()
++        if not lease_dir.is_absolute() or gpu_lease.is_real_dir(lease_dir):
++            raise ValueError(f"{GPU_LEASE_ENV} must be an absolute path other than the real GPU "
++                             f"lease directory {gpu_lease.real_dir()}, not {lease_env}")
++    else:
++        lease_dir = gpu_lease.fake_dir(home) if fake else gpu_lease.real_dir()
+     lib = library_root or os.environ.get("LYREBIRD_LIBRARY")
+     if lib:
+         lib_path = win_to_wsl(lib)
+     else:
+         music = _detect_windows_music_dir()
+         lib_path = (music / "LyreBird") if music else (home / "library")
+-    return Paths(app_home=home, library_root=lib_path, install_home=install_home)
++    return Paths(app_home=home, library_root=lib_path, install_home=install_home,
++                 gpu_lease_dir=lease_dir)
+ 
+ 
+ # ---------------------------------------------------------------------------
+diff --git a/engine/lyrebird_engine/gpu_lease.py b/engine/lyrebird_engine/gpu_lease.py
+new file mode 100644
+index 0000000..1681a95
+--- /dev/null
++++ b/engine/lyrebird_engine/gpu_lease.py
+@@ -0,0 +1,766 @@
++"""GPU lease v1: LyreBird's side of the GPU lease it shares with VoxPop.
++
++The contract both apps follow is VoxPop's SPEC §10.2-§10.3 (lease v1); its §11 lists what this
++module adds to LyreBird. Both apps run in the same WSL distro as the same Linux user and take
++turns on the one GPU:
++
++- The lease is an exclusive ``flock`` on ``<L>/nvidia0.lock``. In real mode ``<L>`` is
++  ``<home>/.local/state/gpu-lease`` with ``<home>`` from the password database, never ``$HOME``,
++  so both apps find the same directory whatever their environment (``real_dir``). Fake mode and
++  tests use a directory of their own and are refused the real one (``GpuLease``).
++- A lock belongs to an open file description (OFD), not to a process: two OFDs of the file
++  exclude each other even inside one process. The engine opens one per worker process
++  (``GpuLease.open``) and, while it lives, is the only one to ``flock`` it.
++- The lock is the truth; notes are advisory. The holder writes ``nvidia0.holder.json`` right after
++  acquiring and deletes it right before releasing, so a note never names the wrong holder. A
++  waiting app writes ``nvidia0.wait.<app>.json``. After releasing, an app yields for up to 2.0 s
++  to another app's live waiter note, so the two alternate while both have work.
++- After a worker process has gone, the lease is held until the card's memory has settled
++  (``settle``).
++
++Standard library only, and self-contained: nothing here imports VoxPop or calls into it.
++"""
++from __future__ import annotations
++
++import errno
++import fcntl
++import json
++import logging
++import math
++import os
++import pwd
++import re
++import secrets
++import stat
++import sys
++import threading
++import time
++from collections.abc import Callable, Mapping
++from dataclasses import dataclass, replace
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any, Final
++
++log = logging.getLogger(__name__)
++
++APP: Final = "lyrebird"                                    # this app's id in the notes
++LOCK_NAME: Final = "nvidia0.lock"                          # never deleted, renamed or written
++HOLDER_NAME: Final = "nvidia0.holder.json"
++REAL_DIR_PARTS: Final = (".local", "state", "gpu-lease")   # under the password-database home
++FAKE_DIR_PARTS: Final = ("tmp", "fake-gpu-lease")          # under the app home, for --fake
++FILESYSTEMS: Final = frozenset({"ext4", "xfs", "btrfs", "tmpfs"})  # where flock is reliable
++OPEN_FLAGS: Final = os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW       # never O_TRUNC or O_EXCL
++NOTE_VERSION: Final = 1
++NOTE_MAX_BYTES: Final = 4096
++TEXT_MAX: Final = 40                 # host and purpose
++PART_STALE_S: Final = 600.0          # a note's .part file older than this is stale
++POLL_START_S: Final = 0.1            # a wait sleeps 0.1 s after its first failed try,
++POLL_GROWTH: Final = 1.5             # x1.5 after each further one,
++POLL_MAX_S: Final = 1.0              # at most 1.0 s: half the turn-taking window
++HOLDER_RECHECK_S: Final = 1.0        # who holds the lease is re-read this often while waiting
++TURN_WINDOW_S: Final = 2.0           # after releasing, yield to another app's waiter this long,
++TURN_CHECK_S: Final = 0.1            # checking this often
++SETTLE_INTERVAL_S: Final = 0.5       # settle reads the card's used memory every 0.5 s;
++SETTLE_FLAT_READINGS: Final = 4      # flat: the last 4 readings
++SETTLE_FLAT_MB: Final = 16           # within 16 MiB of each other,
++SETTLE_MIN_S: Final = 2.0            # at least 2 s after the worker was reaped;
++SETTLE_RETURNED_SHARE: Final = 0.5   # settled once flat with half the worker's memory back
++SETTLE_SMALL_MB: Final = 256         # (or flat alone when the worker used less than this);
++SETTLE_DEADLINE_S: Final = 120.0     # LyreBird has no wedged state: warn and release after this
++
++APP_RE: Final = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
++_WAITER_RE: Final = re.compile(r"^nvidia0\.wait\.([a-z][a-z0-9-]{0,39})\.json$")
++_PART_RE: Final = re.compile(
++    r"^nvidia0\.(?:holder|wait\.[a-z][a-z0-9-]{0,39})\.json\.[0-9a-f]{8}\.part$")
++_APP_NAMES: Final = {"voxpop": "VoxPop", "lyrebird": "LyreBird"}
++REPLACED: Final = ("The GPU lease file was replaced while LyreBird was running, so LyreBird and "
++                   "VoxPop may no longer be sharing the GPU. Quit both apps, then start them "
++                   "again.")
++
++
++class LeaseError(Exception):
++    """The lease can't be used safely: a refused directory, a failed check or a replaced lock
++    file. The message says why, for the log and the job."""
++
++
++# ---------------------------------------------------------------------------
++# Directories
++# ---------------------------------------------------------------------------
++
++def real_dir() -> Path:
++    """The real lease directory, from the password database (not ``$HOME`` or
++    ``XDG_STATE_HOME``), so VoxPop and LyreBird always resolve the same one."""
++    return Path(pwd.getpwuid(os.getuid()).pw_dir, *REAL_DIR_PARTS)
++
++
++def fake_dir(app_home: str | Path) -> Path:
++    """The lease directory of a ``--fake`` engine with no override: its own, in its app home."""
++    return Path(app_home, *FAKE_DIR_PARTS)
++
++
++def _inside(path: str, root: str) -> bool:
++    return path == root or path.startswith(root.rstrip("/") + "/")
++
++
++def is_real_dir(path: str | Path) -> bool:
++    """Is ``path`` the real lease directory or inside it, by ``realpath`` (symlinks followed) or
++    by ``(st_dev, st_ino)`` (another name for it)? It is only ever looked up, never opened."""
++    real = real_dir()
++    if _inside(os.path.realpath(path), os.path.realpath(real)):
++        return True
++    try:
++        a, b = os.stat(path), os.stat(real)
++    except OSError:
++        return False
++    return (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
++
++
++def filesystem_type(path: str | Path, mountinfo: str = "/proc/self/mountinfo") -> str | None:
++    """The type of the filesystem holding ``path`` (which need not exist yet): the longest mount
++    point containing its ``realpath``, the last of stacked mounts winning."""
++    target = os.path.realpath(path)
++    best, best_len = None, -1
++    with open(mountinfo, encoding="utf-8", errors="replace") as f:
++        for line in f:
++            left, sep, right = line.partition(" - ")
++            fields, tail = left.split(), right.split()
++            if not sep or len(fields) < 5 or not tail:
++                continue
++            point = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[4])
++            if _inside(target, point) and len(point) >= best_len:
++                best, best_len = tail[0], len(point)
++    return best
++
++
++def _makedirs_private(path: Path) -> None:
++    """Create ``path`` and any missing parent with mode 0700 (the XDG base-directory rule)."""
++    missing = []
++    while not os.path.lexists(path) and path.parent != path:
++        missing.append(path)
++        path = path.parent
++    for directory in reversed(missing):
++        try:
++            os.mkdir(directory, 0o700)
++        except FileExistsError:
++            pass
++
++
++# ---------------------------------------------------------------------------
++# Processes, instants and notes
++# ---------------------------------------------------------------------------
++
++def _stat_fields(pid: int) -> list[str]:
++    """``/proc/<pid>/stat`` after the command name: index 0 is field 3 (state)."""
++    with open(f"/proc/{pid}/stat", "rb") as f:
++        raw = f.read().decode("ascii", "replace")
++    return raw[raw.rindex(")") + 2:].split()
++
++
++def start_ticks(pid: int) -> int | None:
++    """Field 22 (``starttime``) of ``/proc/<pid>/stat``, which guards against pid reuse."""
++    try:
++        return int(_stat_fields(pid)[19])
++    except (OSError, ValueError, IndexError):
++        return None
++
++
++def alive(pid: int, ticks: int) -> bool:
++    """Is ``pid`` running (not a zombie) and the same process (the same start ticks)?"""
++    try:
++        fields = _stat_fields(pid)
++        return fields[0] not in ("Z", "X") and int(fields[19]) == ticks
++    except (OSError, ValueError, IndexError):
++        return False
++
++
++def instant(ts: float | None = None) -> str:
++    """UTC with milliseconds and ``Z``, as the notes carry it: ``2026-12-08T18:15:00.000Z``."""
++    t = datetime.fromtimestamp(time.time() if ts is None else ts, tz=timezone.utc)
++    return t.strftime("%Y-%m-%dT%H:%M:%S.") + f"{t.microsecond // 1000:03d}Z"
++
++
++def _check_text(value: object, what: str) -> None:
++    if not isinstance(value, str) or not 1 <= len(value) <= TEXT_MAX:
++        raise ValueError(f"{what} must be 1-{TEXT_MAX} characters, got {value!r}")
++
++
++def _is_int(value: object) -> bool:
++    return isinstance(value, int) and not isinstance(value, bool)
++
++
++@dataclass(frozen=True)
++class Note:
++    """A holder note (``host`` set) or a waiter note (``host`` None)."""
++    app: str
++    pid: int
++    pid_start_ticks: int
++    purpose: str
++    since: str
++    host: str | None = None
++
++    def to_bytes(self) -> bytes:
++        """What a v1 writer writes: exactly these fields, in this order, as compact JSON."""
++        fields: dict[str, Any] = {"v": NOTE_VERSION, "app": self.app, "pid": self.pid,
++                                  "pid_start_ticks": self.pid_start_ticks}
++        if self.host is not None:
++            fields["host"] = self.host
++        fields["purpose"], fields["since"] = self.purpose, self.since
++        return json.dumps(fields, separators=(",", ":")).encode("utf-8")
++
++
++def parse_note(data: bytes, *, holder: bool) -> Note | None:
++    """A note from its bytes, or None when a reader must ignore it: over 4 KiB, not JSON, ``v``
++    other than 1, or a field missing or of the wrong type. Unknown fields are ignored."""
++    if len(data) > NOTE_MAX_BYTES:
++        return None
++    try:
++        obj = json.loads(data)
++    except (ValueError, RecursionError):
++        return None
++    if not isinstance(obj, dict) or not _is_int(obj.get("v")) or obj["v"] != NOTE_VERSION:
++        return None
++    app, pid, ticks = obj.get("app"), obj.get("pid"), obj.get("pid_start_ticks")
++    purpose, since, host = obj.get("purpose"), obj.get("since"), obj.get("host")
++    if not isinstance(app, str) or not APP_RE.match(app) or not _is_int(pid) or pid <= 0:
++        return None
++    if not _is_int(ticks) or ticks < 0 or not isinstance(purpose, str):
++        return None
++    if not isinstance(since, str) or (holder and not isinstance(host, str)):
++        return None
++    return Note(app, pid, ticks, purpose[:TEXT_MAX], since, host[:TEXT_MAX] if holder else None)
++
++
++def read_note(path: Path, *, holder: bool) -> Note | None:
++    """Read one note: None when it is missing, not a regular file (a symlink included) or
++    invalid."""
++    try:
++        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
++    except OSError:
++        return None
++    try:
++        if not stat.S_ISREG(os.fstat(fd).st_mode):
++            return None
++        data = os.read(fd, NOTE_MAX_BYTES + 1)
++    except OSError:
++        return None
++    finally:
++        os.close(fd)
++    return parse_note(data, holder=holder)
++
++
++def _write_atomic(path: Path, data: bytes) -> None:
++    """Write ``path`` through ``<name>.<8 hex>.part`` (0600, fsynced), then rename it into place."""
++    part = path.with_name(f"{path.name}.{secrets.token_hex(4)}.part")
++    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
++    try:
++        try:
++            view = memoryview(data)
++            while view:
++                view = view[os.write(fd, view):]
++            os.fsync(fd)
++        finally:
++            os.close(fd)
++        os.replace(part, path)
++    except BaseException:
++        _unlink(part)
++        raise
++
++
++def _unlink(path: Path) -> None:
++    try:
++        os.unlink(path)
++    except FileNotFoundError:
++        pass
++
++
++def app_name(app: str) -> str:
++    return _APP_NAMES.get(app, app)
++
++
++def waiting_phase(holder: Note | None) -> str:
++    """The job phase while a wait goes on: "Waiting for the GPU: VoxPop is using it"."""
++    who = f"{app_name(holder.app)} is" if holder is not None else "another app is"
++    return f"Waiting for the GPU: {who} using it"
++
++
++# ---------------------------------------------------------------------------
++# Who holds the lock (/proc/locks and fdinfo)
++# ---------------------------------------------------------------------------
++
++def _lease_lock_pid(line: str, identity: tuple[int, int]) -> int | None:
++    """The pid in a held ``FLOCK WRITE`` line on the lease identity, from ``/proc/locks`` or an
++    fdinfo ``lock:`` line (``1: FLOCK  ADVISORY  WRITE 4242 00:2a:1234 0 EOF``, major and minor
++    in hex); None for any other line, a blocked request (``->``) included."""
++    tokens = line.split()
++    if len(tokens) < 6 or tokens[1:4] != ["FLOCK", "ADVISORY", "WRITE"]:
++        return None
++    try:
++        major, minor, ino = tokens[5].split(":")
++        if (os.makedev(int(major, 16), int(minor, 16)), int(ino)) != identity:
++            return None
++        return int(tokens[4])
++    except ValueError:
++        return None
++
++
++def lock_pid(identity: tuple[int, int]) -> int | None:
++    """The pid ``/proc/locks`` names for the held lease. None when it shows no line: the lease is
++    free, or held through an OFD whose taker has died (the kernel then hides the line)."""
++    try:
++        with open("/proc/locks", encoding="ascii", errors="replace") as f:
++            for line in f:
++                pid = _lease_lock_pid(line, identity)
++                if pid is not None:
++                    return pid
++    except OSError:
++        pass
++    return None
++
++
++def holds(pid: int, identity: tuple[int, int]) -> bool:
++    """Does an fd of ``pid`` refer to the OFD holding the lease? (fdinfo lists the lock for every
++    fd of that OFD, in every process.)"""
++    proc = f"/proc/{pid}"
++    try:
++        fds = os.listdir(f"{proc}/fd")
++    except OSError:
++        return False
++    for fd in fds:
++        try:
++            if os.path.basename(os.readlink(f"{proc}/fd/{fd}")).split(" ")[0] != LOCK_NAME:
++                continue
++            with open(f"{proc}/fdinfo/{fd}", encoding="ascii", errors="replace") as f:
++                rows = f.read().splitlines()
++        except OSError:
++            continue
++        if any(r.startswith("lock:") and _lease_lock_pid(r[5:], identity) is not None
++               for r in rows):
++            return True
++    return False
++
++
++# ---------------------------------------------------------------------------
++# The client
++# ---------------------------------------------------------------------------
++
++@dataclass(frozen=True)
++class _Section:
++    fd: int
++    host: str
++    purpose: str
++    since: str
++    started: float
++
++
++class GpuLease:
++    """LyreBird's lease client over one lease directory (one per engine).
++
++    ``check()`` runs the start-up checks and fixes the lease identity. ``open()`` gives a new OFD
++    for one worker process. ``acquire()`` and ``release()`` bracket a section; ``set_purpose()``
++    renames a held one (teardown, then settle). Fake mode refuses the real directory; real mode
++    accepts only it.
++    """
++
++    def __init__(self, directory: str | Path, *, fake: bool, app: str = APP) -> None:
++        if not os.path.isabs(directory):
++            raise LeaseError(f"The GPU lease directory must be an absolute path, not {directory}.")
++        if not APP_RE.match(app):
++            raise ValueError(f"bad app id {app!r}")
++        if fake and is_real_dir(directory):
++            raise LeaseError(f"Fake mode and tests must not use the real GPU lease directory "
++                             f"{real_dir()}.")
++        if not fake and os.path.realpath(directory) != os.path.realpath(real_dir()):
++            raise LeaseError(f"A real engine uses the GPU lease directory {real_dir()} (from the "
++                             f"password database), not {directory}.")
++        self.directory = Path(os.path.normpath(directory))
++        self.fake, self.app, self.pid = fake, app, os.getpid()
++        ticks = start_ticks(self.pid)
++        if ticks is None:
++            raise LeaseError("Cannot read this process's start time from /proc.")
++        self.pid_start_ticks = ticks
++        self._identity: tuple[int, int] | None = None
++        self._lock = threading.Lock()
++        self._held: _Section | None = None
++        self._waits = 0                      # waits under way; they share one waiter note
++        self._wait_note: Note | None = None
++        self._released_at: float | None = None
++
++    @property
++    def lock_path(self) -> Path:
++        return self.directory / LOCK_NAME
++
++    @property
++    def identity(self) -> tuple[int, int]:
++        """``(st_dev, st_ino)`` of the lock file, fixed by the first ``check()``."""
++        if self._identity is None:
++            raise LeaseError("The GPU lease checks have not run.")
++        return self._identity
++
++    @property
++    def held_purpose(self) -> str | None:
++        held = self._held
++        return held.purpose if held is not None else None
++
++    def check(self) -> tuple[int, int]:
++        """The start-up checks (VoxPop SPEC §10.2.2; fake mode runs them on its own directory):
++        1. not under /mnt/, and on ext4, xfs, btrfs or tmpfs; 2. a directory of this user's, not
++        a symlink, mode 0700 (created so; looser bits are removed, and logged); 3. ``nvidia0.lock``
++        a regular file of this user's, not a symlink, whose ``(st_dev, st_ino)`` becomes the lease
++        identity. Also removes stale ``.part`` files and a stale waiter note of this app's.
++        Re-runnable: a lock file that isn't the one first checked was replaced. Raises
++        ``LeaseError``; returns the identity."""
++        d = self.directory
++        if _inside(str(d), "/mnt") or _inside(os.path.realpath(d), "/mnt"):
++            raise LeaseError(f"The GPU lease directory {d} is under /mnt/, where file locks "
++                             "aren't reliable.")
++        try:
++            fstype = filesystem_type(d)
++        except OSError:
++            fstype = None
++        if fstype not in FILESYSTEMS:
++            raise LeaseError(f"The GPU lease directory {d} is on a {fstype or 'unknown'} "
++                             "filesystem, where file locks aren't reliable (it must be on ext4, "
++                             "xfs, btrfs or tmpfs).")
++        try:
++            _makedirs_private(d)
++            st = os.lstat(d)
++        except OSError as exc:
++            raise LeaseError(f"Cannot create the GPU lease directory {d}: {exc.strerror}.") from exc
++        if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
++            raise LeaseError(f"The GPU lease directory {d} is not a directory of this user's "
++                             "(or is a symlink).")
++        mode = stat.S_IMODE(st.st_mode)
++        if mode & 0o077:
++            os.chmod(d, mode & 0o700)
++            log.warning("The GPU lease directory %s had mode %04o; removed group and other "
++                        "permissions", d, mode)
++        try:
++            fd = os.open(self.lock_path, OPEN_FLAGS | os.O_CREAT, 0o600)
++        except OSError as exc:
++            what = "is a symlink" if exc.errno == errno.ELOOP else f"can't be opened ({exc})"
++            raise LeaseError(f"The GPU lease file {self.lock_path} {what}.") from exc
++        try:
++            st = os.fstat(fd)
++        finally:
++            os.close(fd)
++        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():
++            raise LeaseError(f"The GPU lease file {self.lock_path} is not a regular file of this "
++                             "user's.")
++        identity = (st.st_dev, st.st_ino)
++        with self._lock:
++            if self._identity is None:
++                self._identity = identity
++            elif self._identity != identity:
++                raise LeaseError(REPLACED)
++        self._remove_stale()
++        return identity
++
++    def _remove_stale(self) -> None:
++        now = time.time()
++        with os.scandir(self.directory) as entries:
++            parts = [e for e in entries if _PART_RE.match(e.name)]
++        for entry in parts:
++            try:
++                st = entry.stat(follow_symlinks=False)
++                if stat.S_ISREG(st.st_mode) and now - st.st_mtime > PART_STALE_S:
++                    os.unlink(entry.path)
++                    log.info("Removed a stale GPU lease note part %s", entry.name)
++            except OSError:
++                continue
++        own = self.directory / f"nvidia0.wait.{self.app}.json"
++        with self._lock:
++            if self._waits:
++                return
++            note = read_note(own, holder=False) if os.path.lexists(own) else False
++            if note is None or (note and not alive(note.pid, note.pid_start_ticks)):
++                self._quietly("delete a stale waiter note", _unlink, own)
++
++    def open(self) -> int:
++        """A new OFD on the lock file for one worker process (``O_CLOEXEC``: pass it on with
++        ``pass_fds``), checked against the lease identity. Runs ``check()`` the first time."""
++        identity = self._identity or self.check()
++        try:
++            fd = os.open(self.lock_path, OPEN_FLAGS)
++        except OSError as exc:
++            raise LeaseError(f"Cannot open {self.lock_path} ({exc}). {REPLACED}") from exc
++        st = os.fstat(fd)
++        if (st.st_dev, st.st_ino) != identity:
++            os.close(fd)
++            raise LeaseError(REPLACED)
++        return fd
++
++    def close(self, fd: int) -> None:
++        """Close a worker's OFD once it no longer holds the lease."""
++        held = self._held
++        if held is not None and held.fd == fd:
++            raise LeaseError("Release the GPU lease before closing the descriptor that holds it.")
++        os.close(fd)
++
++    # -- sections ----------------------------------------------------------------------------
++
++    def acquire(self, fd: int, *, host: str, purpose: str,
++                cancel: threading.Event | None = None,
++                on_wait: Callable[[Note | None], None] | None = None) -> bool:
++        """Take the lease through ``fd`` (VoxPop SPEC §10.3.4, §10.3.7). Blocking: never on the
++        event loop.
++
++        Within 2.0 s of this client's last release it first yields while another app has a live
++        waiter note, unless the holder note names that app, checking every 0.1 s. Then it tries
++        ``LOCK_EX | LOCK_NB``, sleeping 0.1 s after the first failure, x1.5 after each further
++        one, at most 1.0 s. The first failure writes this app's waiter note and calls
++        ``on_wait`` with the live holder note (None when there is none); the holder is re-read
++        every 1.0 s and ``on_wait`` called again when it changed. On success the waiter note is
++        deleted, then the holder note written.
++
++        There is no timeout. Returns True with the lease, or False once ``cancel`` is set (the
++        wait wakes at once, well inside C6's 1.1 s, and deletes the waiter note). Waits are
++        logged. Raises ``LeaseError`` for a lease problem.
++        """
++        _check_text(host, "host")
++        _check_text(purpose, "purpose")
++        _refuse_event_loop()
++        if self._identity is None:
++            self.check()
++        held = self._held
++        if held is not None and held.fd == fd:
++            return True                      # LOCK_EX again through the holding OFD
++        if held is not None:                 # an internal error: it then waits like any wait
++            log.warning("The GPU lease for %s (%s) is held through this engine's descriptor for "
++                        "%s (%s); waiting for it", host, purpose, held.host, held.purpose)
++        cancel = cancel or threading.Event()
++        start = time.monotonic()
++        if not self._take_turn(cancel):
++            log.info("Stopped waiting for the GPU lease for %s (%s) while yielding", host, purpose)
++            return False
++        delay, waiting, holder, recheck_at = POLL_START_S, False, None, math.inf
++        try:
++            while not cancel.is_set():
++                try:
++                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                except BlockingIOError:
++                    pass
++                else:
++                    if waiting:
++                        waiting = False
++                        self._end_wait()
++                        log.info("Got the GPU lease for %s (%s) after %.1f s", host, purpose,
++                                 time.monotonic() - start)
++                    self._start_section(fd, host, purpose)
++                    return True
++                now = time.monotonic()
++                if not waiting:
++                    waiting = True
++                    self._begin_wait(purpose)
++                    holder, recheck_at = self.holder(), now + HOLDER_RECHECK_S
++                    log.info("Waiting for the GPU lease for %s (%s): %s", host, purpose,
++                             waiting_phase(holder))
++                    _call(on_wait, holder)
++                wake, delay = now + delay, min(delay * POLL_GROWTH, POLL_MAX_S)
++                while (now := time.monotonic()) < wake:
++                    if now >= recheck_at:
++                        recheck_at = now + HOLDER_RECHECK_S
++                        current = self.holder()
++                        if current != holder:
++                            holder = current
++                            _call(on_wait, holder)
++                        if current is None and lock_pid(self.identity) is None:
++                            break            # looks free: try at once
++                        continue
++                    if cancel.wait(min(wake, recheck_at) - now):
++                        break
++            log.info("Stopped waiting for the GPU lease for %s (%s) after %.1f s", host, purpose,
++                     time.monotonic() - start)
++            return False
++        finally:
++            if waiting:
++                self._end_wait()
++
++    def _take_turn(self, cancel: threading.Event) -> bool:
++        """Turn-taking (VoxPop SPEC §10.3.7). False if cancelled while yielding."""
++        released = self._released_at
++        if released is None:
++            return True
++        until = released + TURN_WINDOW_S
++        while (now := time.monotonic()) < until and self.yield_to():
++            if cancel.wait(min(TURN_CHECK_S, until - now)):
++                return False
++        return True
++
++    def _start_section(self, fd: int, host: str, purpose: str) -> None:
++        section = _Section(fd, host, purpose, instant(), time.monotonic())
++        with self._lock:
++            self._held = section
++        self._write_holder(section)
++
++    def set_purpose(self, purpose: str) -> None:
++        """Rewrite the holder note's purpose, keeping ``since``: a holder keeping the lease across
++        steps (teardown, then settle)."""
++        _check_text(purpose, "purpose")
++        with self._lock:
++            if self._held is None:
++                raise LeaseError("The GPU lease is not held.")
++            self._held = section = replace(self._held, purpose=purpose)
++        self._write_holder(section)
++
++    def release(self, fd: int) -> float:
++        """End the section held through ``fd``: delete the holder note, then ``LOCK_UN``, so an
++        old holder never deletes a new holder's note (C4). Starts the turn-taking window.
++        Returns how long the lease was held, in seconds."""
++        held = self._held
++        if held is None or held.fd != fd:
++            raise LeaseError("This descriptor does not hold the GPU lease.")
++        self._quietly("delete the holder note", _unlink, self.directory / HOLDER_NAME)
++        fcntl.flock(fd, fcntl.LOCK_UN)
++        now = time.monotonic()
++        with self._lock:
++            self._held, self._released_at = None, now
++        return now - held.started
++
++    def _write_holder(self, section: _Section) -> None:
++        note = Note(self.app, self.pid, self.pid_start_ticks, section.purpose, section.since,
++                    section.host)
++        self._quietly("write the holder note", _write_atomic, self.directory / HOLDER_NAME,
++                      note.to_bytes())
++
++    def _begin_wait(self, purpose: str) -> None:
++        with self._lock:
++            self._waits += 1
++            if self._wait_note is not None:
++                return
++            self._wait_note = note = Note(self.app, self.pid, self.pid_start_ticks, purpose,
++                                          instant())
++        self._quietly("write the waiter note", _write_atomic,
++                      self.directory / f"nvidia0.wait.{self.app}.json", note.to_bytes())
++
++    def _end_wait(self) -> None:
++        with self._lock:
++            self._waits -= 1
++            if self._waits or self._wait_note is None:
++                return
++            self._wait_note = None
++        self._quietly("delete the waiter note", _unlink,
++                      self.directory / f"nvidia0.wait.{self.app}.json")
++
++    @staticmethod
++    def _quietly(what: str, func: Callable[..., Any], *args: Any) -> None:
++        """Notes are advisory (the lock is the truth): a failed write or delete is logged."""
++        try:
++            func(*args)
++        except OSError as exc:
++            log.warning("Could not %s in the GPU lease directory: %s", what, exc)
++
++    # -- reading the notes -------------------------------------------------------------------
++
++    def holder(self) -> Note | None:
++        """The live holder note: valid, its process running with the same start ticks, and
++        holding the lease (``/proc/locks`` names it, or its fdinfo lists the lock). Else None."""
++        note = read_note(self.directory / HOLDER_NAME, holder=True)
++        if note is None or not alive(note.pid, note.pid_start_ticks):
++            return None
++        identity = self.identity
++        return note if lock_pid(identity) == note.pid or holds(note.pid, identity) else None
++
++    def waiters(self) -> list[Note]:
++        """Every app's live waiter note (its process running with the same start ticks)."""
++        try:
++            names = sorted(os.listdir(self.directory))
++        except OSError:
++            return []
++        notes = []
++        for name in names:
++            m = _WAITER_RE.match(name)
++            note = read_note(self.directory / name, holder=False) if m else None
++            if note is not None and note.app == m.group(1) and alive(note.pid,
++                                                                     note.pid_start_ticks):
++                notes.append(note)
++        return notes
++
++    def yield_to(self) -> list[Note]:
++        """The other apps' live waiter notes this app yields to after releasing. An app the
++        live holder note names is no longer yielded to, and an app never yields to itself."""
++        waiters = [n for n in self.waiters() if n.app != self.app]
++        if waiters:
++            holder = self.holder()
++            if holder is not None:
++                waiters = [n for n in waiters if n.app != holder.app]
++        return waiters
++
++
++def _call(callback: Callable[[Note | None], None] | None, holder: Note | None) -> None:
++    if callback is None:
++        return
++    try:
++        callback(holder)
++    except Exception:  # a listener's failure must not leave the lease or a note behind
++        log.exception("A GPU lease wait listener failed")
++
++
++def _refuse_event_loop() -> None:
++    """A wait blocks, so it never runs on the event loop (VoxPop SPEC §10.3.4)."""
++    aio = sys.modules.get("asyncio")
++    if aio is None:
++        return
++    try:
++        aio.get_running_loop()
++    except RuntimeError:
++        return
++    raise LeaseError("A GPU lease wait must not run on the event loop.")
++
++
++# ---------------------------------------------------------------------------
++# Settle (VoxPop SPEC §10.9.5)
++# ---------------------------------------------------------------------------
++
++@dataclass(frozen=True)
++class Settle:
++    """How a settle ended. ``outcome``: ``settled``, or at the deadline ``not_flat``,
++    ``not_released`` or ``not_measurable`` (the last three readings failed)."""
++    outcome: str
++    before_mb: int | None
++    after_mb: int | None
++    released_mb: int | None
++    duration_s: float
++
++    @property
++    def settled(self) -> bool:
++        return self.outcome == "settled"
++
++
++def settle(query: Callable[[], Mapping[str, Any] | None], *, before_mb: int | None,
++           worker_mb: int, deadline_s: float = SETTLE_DEADLINE_S,
++           interval_s: float = SETTLE_INTERVAL_S, min_s: float = SETTLE_MIN_S,
++           clock: Callable[[], float] = time.monotonic,
++           sleep: Callable[[float], Any] = time.sleep) -> Settle:
++    """Wait, holding the lease, until the card's memory has settled after a worker process was
++    reaped (the flat and released rules of VoxPop SPEC §10.9.5).
++
++    ``query`` is ``gpu.query_gpu``: a mapping with ``used_mb``, or None when there is no reading.
++    ``before_mb`` is the highest reading of the last few before the stop or the failure (None:
++    unknown, and then flat alone settles); ``worker_mb`` the worker's memory. Reads every 0.5 s.
++    Flat: the last 4 readings within 16 MiB of each other, at least 2 s after the reap. Settled:
++    flat, and ``before_mb - used_mb`` at least half of ``worker_mb`` (or ``worker_mb`` under
++    256 MiB). LyreBird has no wedged state, so at the deadline it logs a warning and returns;
++    the caller then releases, and VoxPop's guard judges what is left on the card.
++    """
++    start = clock()
++    readings: list[int | None] = []
++    while True:
++        reading = query()
++        used = None if reading is None else int(reading["used_mb"])
++        readings.append(used)
++        now = clock() - start
++        last = readings[-SETTLE_FLAT_READINGS:]
++        flat = (now >= min_s and len(last) == SETTLE_FLAT_READINGS and None not in last
++                and max(last) - min(last) <= SETTLE_FLAT_MB)  # type: ignore[type-var]
++        released = None if before_mb is None or used is None else before_mb - used
++        if flat and (released is None or worker_mb < SETTLE_SMALL_MB
++                     or released >= SETTLE_RETURNED_SHARE * worker_mb):
++            return Settle("settled", before_mb, used, released, now)
++        if now >= deadline_s:
++            outcome = ("not_measurable" if all(r is None for r in readings[-3:])
++                       else "not_released" if flat else "not_flat")
++            log.warning("GPU memory did not settle within %.0f s after the worker stopped (%s: "
++                        "before %s MiB, now %s MiB, released %s MiB); releasing the GPU lease "
++                        "anyway", deadline_s, outcome, before_mb, used, released)
++            return Settle(outcome, before_mb, used, released, now)
++        sleep(max(0.0, start + len(readings) * interval_s - clock()))
+diff --git a/engine/tests/conftest.py b/engine/tests/conftest.py
+index 7d78dcb..da8b60e 100644
+--- a/engine/tests/conftest.py
++++ b/engine/tests/conftest.py
+@@ -1,13 +1,20 @@
+ """Shared pytest fixtures for the engine test-suite.
+ 
+ Every fixture is built on pytest's ``tmp_path``, so no test ever touches the real app home
+-(``~/.local/share/lyrebird``) or the user's Music library.
++(``~/.local/share/lyrebird``), the user's Music library or the real GPU lease directory
++(``~/.local/state/gpu-lease``, shared with VoxPop).
+ 
+ Fixtures (all function-scoped: each test gets fresh, isolated state)
+ --------------------------------------------------------------------
+-``paths``    ``config.Paths`` with ``app_home=<tmp>/home`` and ``library_root=<tmp>/library``;
+-             every directory ``Paths.ensure()`` knows about already exists. ``ui_dist`` and
++``paths``    ``config.Paths`` with ``app_home=<tmp>/home``, ``library_root=<tmp>/library`` and
++             ``gpu_lease_dir=<tmp>/lease``; every directory ``Paths.ensure()`` knows about
++             already exists (the lease directory is left to ``gpu_lease``). ``ui_dist`` and
+              ``presets_dir`` keep their repo defaults (both are only ever read).
++``real_gpu_lease_guard``
++             autouse: an audit hook refuses any open or change under the real GPU lease
++             directory (VoxPop SPEC §11.3 C10), and the test fails even if it swallowed the
++             refusal. It yields the refused operations; a test that makes one on purpose clears
++             them.
+ ``db``       a migrated ``Database`` on ``paths.db_path``; closed after the test.
+ ``library``  ``Library(paths)`` with its directories created.
+ ``presets``  the validated built-in presets from ``engine/presets`` (``load_presets``), loaded
+@@ -22,8 +29,10 @@ instead of breaking collection of the whole suite.
+ """
+ from __future__ import annotations
+ 
++import os
+ import shutil
+ import subprocess
++import sys
+ import uuid
+ from collections.abc import Iterator
+ from pathlib import Path
+@@ -31,17 +40,59 @@ from typing import TYPE_CHECKING, Any
+ 
+ import pytest
+ 
+-from lyrebird_engine import config
++from lyrebird_engine import config, gpu_lease
+ 
+ if TYPE_CHECKING:
+     from lyrebird_engine.db import Database
+     from lyrebird_engine.library import Library
+ 
++_REAL_LEASE = gpu_lease.real_dir()
++_LEASE_ROOTS = (os.path.normpath(_REAL_LEASE), os.path.realpath(_REAL_LEASE))
++_PATH_EVENTS = {"open": (0,), "os.listdir": (0,), "os.scandir": (0,), "os.mkdir": (0,),
++                "os.chmod": (0,), "os.chown": (0,), "os.remove": (0,), "os.rmdir": (0,),
++                "os.rename": (0, 1), "os.link": (0, 1), "os.symlink": (1,),
++                "os.truncate": (0,), "os.utime": (0,), "shutil.rmtree": (0,)}
++_NO_FOLLOW = frozenset({"os.remove", "os.rmdir", "os.rename", "os.link", "os.symlink",
++                        "shutil.rmtree"})   # these act on a final symlink itself
++_lease_touches: list[str] = []
++
++
++def _audit_real_lease(event: str, args: tuple[Any, ...]) -> None:
++    """Refuses, before it happens, an audited open or change under the real lease directory."""
++    for index in _PATH_EVENTS.get(event, ()):
++        value = args[index] if index < len(args) else None
++        if not isinstance(value, (str, bytes, os.PathLike)):
++            continue  # a file descriptor
++        path = os.path.abspath(os.fsdecode(value))
++        parent, name = os.path.split(path)
++        forms = [path, os.path.join(os.path.realpath(parent), name)]
++        if event not in _NO_FOLLOW:
++            forms.append(os.path.realpath(path))
++        if any(p == root or p.startswith(root + "/") for p in forms for root in _LEASE_ROOTS):
++            _lease_touches.append(f"{event} {path}")
++            raise PermissionError(f"no test may touch the real GPU lease directory: {event} "
++                                  f"{path} (VoxPop SPEC §11.3 C10)")
++
++
++sys.addaudithook(_audit_real_lease)
++
++
++@pytest.fixture(autouse=True)
++def real_gpu_lease_guard() -> Iterator[list[str]]:
++    """C10: fails a test that touched the real GPU lease directory (see the module doc)."""
++    _lease_touches.clear()
++    yield _lease_touches
++    touched = list(_lease_touches)
++    _lease_touches.clear()
++    assert not touched, f"a test touched the real GPU lease directory: {touched}"
++
+ 
+ @pytest.fixture
+ def paths(tmp_path: Path) -> config.Paths:
+-    """Temporary app home + library root, with all standard directories created."""
+-    p = config.Paths(app_home=tmp_path / "home", library_root=tmp_path / "library")
++    """Temporary app home, library root and GPU lease directory, with all standard directories
++    created."""
++    p = config.Paths(app_home=tmp_path / "home", library_root=tmp_path / "library",
++                     gpu_lease_dir=tmp_path / "lease")
+     p.ensure()
+     return p
+ 
+diff --git a/engine/tests/test_gpu_lease.py b/engine/tests/test_gpu_lease.py
+new file mode 100644
+index 0000000..a4c4eb7
+--- /dev/null
++++ b/engine/tests/test_gpu_lease.py
+@@ -0,0 +1,861 @@
++"""GPU lease v1 (``gpu_lease.py``): the conformance tests VoxPop's SPEC §11.3 names, C1-C6 and C10.
++
++The lease is shared with VoxPop; its SPEC §10.2-§10.3 is the contract both apps follow, and
++§11.3 lists the tests both implementations pass. Here:
++
++- C1: the real directory comes from the password database; fake mode and tests refuse it; a real
++  engine refuses ``LYREBIRD_GPU_LEASE_DIR``.
++- C2: VoxPop's holder and waiter notes are read (byte fixtures of what VoxPop writes), this app
++  writes exactly the bytes VoxPop's tests carry for it, and notes that aren't live are ignored.
++- C3: two OFDs of the lock file exclude each other, also inside one process.
++- C4: the holder note is written after acquiring and deleted before releasing, and never names a
++  process that doesn't hold the lease.
++- C5: with both apps asking, sections alternate, every handover inside the 2.0 s window.
++- C6: a cancelled wait ends within 1.1 s and deletes its waiter note.
++- C10: no test opens the real lease directory (``conftest.real_gpu_lease_guard`` is armed for
++  every test of the suite; one test here proves it refuses).
++
++Also: the start-up checks, the poll gaps, the holder reports and logs of a wait, turn-taking
++and settle. Every lease directory is a temporary one. VoxPop is played by child processes these
++tests start, or by this module's own client with ``app="voxpop"``; only those children are ever
++signalled (by closing their stdin).
++"""
++from __future__ import annotations
++
++import asyncio
++import contextlib
++import fcntl
++import json
++import logging
++import os
++import re
++import stat
++import subprocess
++import sys
++import threading
++import time
++import types
++from collections.abc import Callable, Iterator
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++from lyrebird_engine import __main__ as cli
++from lyrebird_engine import config, gpu_lease
++from lyrebird_engine.gpu_lease import HOLDER_NAME, LOCK_NAME, GpuLease, LeaseError, Note
++
++ENGINE_DIR = Path(__file__).resolve().parents[1]
++NB = fcntl.LOCK_EX | fcntl.LOCK_NB
++SLACK_S = 0.3        # scheduling slack for timing checks on a busy machine
++VOXPOP_WAIT = "nvidia0.wait.voxpop.json"
++OUR_WAIT = "nvidia0.wait.lyrebird.json"
++
++# What VoxPop writes (its own byte fixtures, copied byte for byte).
++VOXPOP_HOLDER = (b'{"v": 1, "app": "voxpop", "pid": 4242, "pid_start_ticks": 1234567, '
++                 b'"host": "chatterbox", "purpose": "tts.generate", '
++                 b'"since": "2026-12-08T18:15:00.000Z"}')
++VOXPOP_WAITER = (b'{"v": 1, "app": "voxpop", "pid": 4242, "pid_start_ticks": 1234567, '
++                 b'"purpose": "tts.generate", "since": "2026-12-08T18:15:02.250Z"}')
++# What VoxPop's tests carry as this app's notes: what we write must stay exactly these bytes.
++OUR_HOLDER = (b'{"v":1,"app":"lyrebird","pid":5123,"pid_start_ticks":7654321,'
++              b'"host":"audiocraft","purpose":"generate","since":"2026-12-08T18:15:00.000Z"}')
++OUR_WAITER = (b'{"v":1,"app":"lyrebird","pid":5123,"pid_start_ticks":7654321,'
++              b'"purpose":"generate","since":"2026-12-08T18:14:58.100Z"}')
++
++
++@pytest.fixture
++def lease_dir(paths: config.Paths) -> Path:
++    return paths.lease_dir
++
++
++# ---------------------------------------------------------------------------
++# Child processes and helpers
++# ---------------------------------------------------------------------------
++
++CHILD = r'''
++import fcntl, os, sys
++if sys.argv[1] == "lock":                   # hold the lease through an OFD of its own
++    fd = os.open(sys.argv[2], os.O_RDWR | os.O_CLOEXEC)
++    fcntl.flock(fd, fcntl.LOCK_EX)
++print("ready", flush=True)
++sys.stdin.read()                            # until the test closes stdin
++'''
++
++TRY = r'''
++import fcntl, os, sys
++fd = int(sys.argv[1]) if sys.argv[1].isdigit() else os.open(sys.argv[1], os.O_RDWR | os.O_CLOEXEC)
++try:
++    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++except BlockingIOError:
++    print("busy")
++else:
++    print("got")
++'''
++
++TAKER = r'''
++import json, sys, time
++from lyrebird_engine import gpu_lease
++directory, app, sections, hold = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4])
++client = gpu_lease.GpuLease(directory, fake=True, app=app)
++fd = client.open()
++print("ready", flush=True)
++sys.stdin.readline()                        # "go"
++for _ in range(sections):
++    assert client.acquire(fd, host="c5-" + app, purpose="generate")
++    start = time.monotonic()
++    time.sleep(hold)
++    end = time.monotonic()
++    client.release(fd)
++    print(json.dumps({"app": app, "start": start, "end": end}), flush=True)
++'''
++
++
++@contextlib.contextmanager
++def child(*args: str) -> Iterator[subprocess.Popen[str]]:
++    """A child process (``CHILD``) that is ready, and stops when the block ends."""
++    proc = subprocess.Popen([sys.executable, "-c", CHILD, *args], stdin=subprocess.PIPE,
++                            stdout=subprocess.PIPE, text=True, cwd=ENGINE_DIR)
++    try:
++        assert proc.stdout is not None and proc.stdout.readline().strip() == "ready"
++        yield proc
++    finally:
++        assert proc.stdin is not None
++        proc.stdin.close()
++        proc.wait(timeout=10)
++        if proc.stdout is not None:
++            proc.stdout.close()
++
++
++def try_lock(target: Path | int) -> str:
++    """"got" or "busy": a child's ``LOCK_EX | LOCK_NB`` on its own OFD, or on ``target`` passed
++    with ``pass_fds``."""
++    fds = (target,) if isinstance(target, int) else ()
++    return subprocess.run([sys.executable, "-c", TRY, str(target)], capture_output=True,
++                          text=True, timeout=30, pass_fds=fds, check=True).stdout.strip()
++
++
++def ticks(pid: int) -> int:
++    value = gpu_lease.start_ticks(pid)
++    assert value is not None
++    return value
++
++
++def live_voxpop_note(template: bytes, pid: int) -> bytes:
++    """A VoxPop byte fixture naming ``pid`` (a process of this test's), so that it can be live."""
++    return (template.replace(b'"pid": 4242', f'"pid": {pid}'.encode())
++            .replace(b'"pid_start_ticks": 1234567', f'"pid_start_ticks": {ticks(pid)}'.encode()))
++
++
++def write_waiter(lease_dir: Path, app: str, pid: int, start_ticks: int | None = None) -> Path:
++    path = lease_dir / f"nvidia0.wait.{app}.json"
++    note = Note(app, pid, ticks(pid) if start_ticks is None else start_ticks, "generate",
++                gpu_lease.instant())
++    path.write_bytes(note.to_bytes())
++    return path
++
++
++def wait_until(check: Callable[[], Any], timeout: float = 5.0) -> Any:
++    deadline = time.monotonic() + timeout
++    while not (value := check()):
++        assert time.monotonic() < deadline, "timed out"
++        time.sleep(0.01)
++    return value
++
++
++class Acquiring:
++    """``client.acquire(fd, ...)`` on a thread of its own, as the engine runs a wait."""
++
++    def __init__(self, client: GpuLease, fd: int, **kwargs: Any) -> None:
++        self.cancel = threading.Event()
++        self.result: bool | None = None
++        self.ended: float | None = None
++        kwargs.setdefault("host", "audiocraft")
++        kwargs.setdefault("purpose", "generate")
++
++        def run() -> None:
++            self.result = client.acquire(fd, cancel=self.cancel, **kwargs)
++            self.ended = time.monotonic()
++
++        self.thread = threading.Thread(target=run, name="lb-lease-test", daemon=True)
++        self.thread.start()
++
++    def join(self, timeout: float = 10.0) -> bool | None:
++        self.thread.join(timeout)
++        assert not self.thread.is_alive(), "the wait did not end"
++        return self.result
++
++
++# ---------------------------------------------------------------------------
++# C1 and C10: which directory
++# ---------------------------------------------------------------------------
++
++def test_c1_the_real_directory_comes_from_the_password_database(
++        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
++    import pwd
++
++    monkeypatch.setenv("HOME", str(tmp_path / "elsewhere"))
++    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
++    expected = Path(pwd.getpwuid(os.getuid()).pw_dir, ".local", "state", "gpu-lease")
++    assert gpu_lease.real_dir() == expected
++    monkeypatch.delenv(config.GPU_LEASE_ENV, raising=False)
++    real = config.default_paths(tmp_path / "lib", tmp_path / "home")   # resolved, never opened
++    assert real.gpu_lease_dir == real.lease_dir == expected
++    assert GpuLease(expected, fake=False).directory == expected        # real mode accepts it
++
++
++def test_c1_fake_mode_and_tests_refuse_the_real_directory(
++        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
++    real = gpu_lease.real_dir()
++    link = tmp_path / "link-to-real"
++    link.symlink_to(real, target_is_directory=True)
++    for refused in (real, real / "sub", link):
++        assert gpu_lease.is_real_dir(refused)
++        with pytest.raises(LeaseError, match="must not use the real GPU lease directory"):
++            GpuLease(refused, fake=True)
++        monkeypatch.setenv(config.GPU_LEASE_ENV, str(refused))
++        with pytest.raises(ValueError, match=config.GPU_LEASE_ENV):
++            config.default_paths(tmp_path / "lib", tmp_path / "home", fake=True)
++        args = cli.parse_args(["--fake", "--home", str(tmp_path / "home"),
++                               "--library", str(tmp_path / "lib")])
++        with pytest.raises(cli.StartupError) as error:
++            cli.resolve_paths(args)
++        assert error.value.code == "startup"
++    assert not gpu_lease.is_real_dir(tmp_path)
++    monkeypatch.setenv(config.GPU_LEASE_ENV, "relative/lease")
++    with pytest.raises(ValueError, match="absolute"):
++        config.default_paths(tmp_path / "lib", tmp_path / "home", fake=True)
++
++
++def test_c1_real_mode_refuses_any_other_directory(tmp_path: Path) -> None:
++    with pytest.raises(LeaseError, match="real engine uses the GPU lease directory"):
++        GpuLease(tmp_path / "lease", fake=False)
++    with pytest.raises(LeaseError, match="absolute"):
++        GpuLease("lease", fake=True)
++    assert not (tmp_path / "lease").exists()
++
++
++def test_c1_a_real_engine_refuses_the_override(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
++                                               capsys: pytest.CaptureFixture[str]) -> None:
++    monkeypatch.setenv(config.GPU_LEASE_ENV, str(tmp_path / "lease"))
++    home = tmp_path / "home"
++    argv = ["--home", str(home), "--library", str(tmp_path / "lib"), "--port", "8661"]
++    with pytest.raises(cli.StartupError) as error:
++        cli.resolve_paths(cli.parse_args(argv))
++    assert error.value.code == "startup" and config.GPU_LEASE_ENV in error.value.message
++
++    def started(*_: Any, **__: Any) -> None:
++        raise AssertionError("a real engine got past the lease directory check")
++
++    # End to end, in-process; were the check missing, these would stop the engine.
++    monkeypatch.setattr(cli, "configure_logging", lambda log_dir: None)
++    monkeypatch.setattr(cli.lifecycle, "sweep_stale_processes", started)
++    monkeypatch.setattr(cli, "_run", started)
++    assert cli.main(argv) == 1
++    tag, _, payload = capsys.readouterr().out.strip().partition(" ")
++    assert tag == "LB_ERROR"
++    assert json.loads(payload)["code"] == "startup"
++    assert config.GPU_LEASE_ENV in json.loads(payload)["message"]
++    assert not home.exists()         # refused before any folder, sweep or pidfile
++
++
++def test_c1_fake_mode_uses_the_override_or_its_own_directory(
++        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
++    argv = ["--fake", "--home", str(tmp_path / "home"), "--library", str(tmp_path / "lib")]
++    monkeypatch.delenv(config.GPU_LEASE_ENV, raising=False)
++    own = cli.resolve_paths(cli.parse_args(argv))
++    assert own.lease_dir == tmp_path / "home" / "tmp" / "fake-gpu-lease"
++    monkeypatch.setenv(config.GPU_LEASE_ENV, str(tmp_path / "override"))
++    assert cli.resolve_paths(cli.parse_args(argv)).lease_dir == tmp_path / "override"
++    # Accepted in tests too, whatever the mode: a real engine refuses it in __main__.
++    assert config.default_paths(tmp_path / "lib").lease_dir == tmp_path / "override"
++
++
++def test_paths_built_by_hand_never_name_the_real_directory(paths: config.Paths,
++                                                           tmp_path: Path) -> None:
++    assert paths.lease_dir == paths.gpu_lease_dir == tmp_path / "lease"
++    bare = config.Paths(app_home=tmp_path / "h", library_root=tmp_path / "l")
++    assert bare.gpu_lease_dir is None
++    assert bare.lease_dir == tmp_path / "h" / "tmp" / "fake-gpu-lease"
++
++
++def test_c10_the_guard_refuses_the_real_directory(real_gpu_lease_guard: list[str],
++                                                  tmp_path: Path) -> None:
++    real = gpu_lease.real_dir()
++    link = tmp_path / "link"
++    link.symlink_to(real, target_is_directory=True)
++    touches: list[Callable[[], Any]] = [
++        lambda: os.listdir(real), lambda: os.scandir(real), lambda: open(real / LOCK_NAME, "rb"),
++        lambda: os.open(real / HOLDER_NAME, os.O_RDONLY), lambda: os.listdir(link)]
++    for touch in touches:            # all read-only, so harmless even if the guard failed
++        before = len(real_gpu_lease_guard)
++        with pytest.raises(PermissionError, match="C10"):
++            touch()
++        assert len(real_gpu_lease_guard) > before
++    real_gpu_lease_guard.clear()     # refused on purpose
++    os.unlink(link)                  # a link's own removal doesn't touch its target
++
++
++# ---------------------------------------------------------------------------
++# Start-up checks (VoxPop SPEC §10.2.1-§10.2.2)
++# ---------------------------------------------------------------------------
++
++def test_check_creates_a_private_directory_and_lock_file(tmp_path: Path) -> None:
++    directory = tmp_path / "a" / "b" / "lease"
++    client = GpuLease(directory, fake=True)
++    identity = client.check()
++    for made in (tmp_path / "a", tmp_path / "a" / "b", directory):
++        assert stat.S_IMODE(made.stat().st_mode) == 0o700
++    lock = directory / LOCK_NAME
++    st = lock.stat()
++    assert stat.S_ISREG(st.st_mode) and stat.S_IMODE(st.st_mode) == 0o600 and st.st_size == 0
++    assert identity == (st.st_dev, st.st_ino) == client.identity
++    assert client.check() == identity                 # re-runnable
++    assert GpuLease(directory, fake=True).check() == identity
++    assert lock.stat().st_ino == st.st_ino and lock.stat().st_size == 0
++
++
++def test_check_removes_group_and_other_permissions(tmp_path: Path,
++                                                   caplog: pytest.LogCaptureFixture) -> None:
++    directory = tmp_path / "lease"
++    directory.mkdir()
++    directory.chmod(0o755)
++    with caplog.at_level(logging.WARNING, logger="lyrebird_engine.gpu_lease"):
++        GpuLease(directory, fake=True).check()
++    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
++    assert "had mode 0755" in caplog.text
++
++
++def test_check_refuses_symlinks_and_odd_files(tmp_path: Path) -> None:
++    target = tmp_path / "target"
++    target.mkdir(mode=0o700)
++    (tmp_path / "linked").symlink_to(target, target_is_directory=True)
++    with pytest.raises(LeaseError, match="not a directory of this user's"):
++        GpuLease(tmp_path / "linked", fake=True).check()
++    (target / LOCK_NAME).symlink_to(tmp_path / "elsewhere.lock")
++    with pytest.raises(LeaseError, match="is a symlink"):
++        GpuLease(target, fake=True).check()
++    assert not (tmp_path / "elsewhere.lock").exists()
++    odd = tmp_path / "odd"
++    (odd / LOCK_NAME).mkdir(parents=True)
++    odd.chmod(0o700)
++    with pytest.raises(LeaseError):
++        GpuLease(odd, fake=True).check()
++
++
++def test_check_refuses_mnt_and_unreliable_filesystems(monkeypatch: pytest.MonkeyPatch,
++                                                      tmp_path: Path) -> None:
++    with pytest.raises(LeaseError, match="under /mnt/"):
++        GpuLease("/mnt/c/lb-test-no-such-lease-dir", fake=True).check()
++    monkeypatch.setattr(gpu_lease, "filesystem_type", lambda path: "9p")
++    with pytest.raises(LeaseError, match="on a 9p filesystem"):
++        GpuLease(tmp_path / "lease", fake=True).check()
++    assert not (tmp_path / "lease").exists()
++
++
++def test_filesystem_type_reads_mountinfo(tmp_path: Path) -> None:
++    mountinfo = tmp_path / "mountinfo"
++    mountinfo.write_text(
++        "82 67 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard\n"
++        "131 82 0:69 / /mnt/c rw,noatime - 9p C:\\134 rw,aname=drvfs\n"
++        "137 82 0:73 / /tmp rw,nosuid,nodev - tmpfs tmpfs rw\n"
++        "141 82 0:81 / /srv/my\\040disk rw,relatime shared:5 master:2 - xfs /dev/sde rw\n"
++        "142 82 0:82 / /srv/stack rw,relatime - btrfs /dev/sdf rw\n"
++        "143 142 0:83 / /srv/stack rw,relatime - nfs4 server:/export rw\n")
++    cases = {"/home/u/.local/state/gpu-lease": "ext4", "/mnt/c/x": "9p", "/tmp/x/y": "tmpfs",
++             "/srv/my disk/lease": "xfs", "/srv/stack/lease": "nfs4", "/srv/stackx": "ext4"}
++    for path, fstype in cases.items():
++        assert gpu_lease.filesystem_type(path, str(mountinfo)) == fstype, path
++
++
++def test_a_replaced_lock_file_is_refused(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    client.check()
++    os.close(client.open())
++    os.rename(lease_dir / LOCK_NAME, lease_dir / "old.lock")   # what no app may ever do
++    (lease_dir / LOCK_NAME).touch(mode=0o600)
++    with pytest.raises(LeaseError, match="was replaced while LyreBird was running"):
++        client.open()
++    with pytest.raises(LeaseError, match="was replaced"):
++        client.check()
++
++
++def test_check_removes_stale_parts_and_its_own_stale_waiter_note(lease_dir: Path) -> None:
++    lease_dir.mkdir(mode=0o700)
++    old_part = lease_dir / f"{HOLDER_NAME}.0123abcd.part"
++    new_part = lease_dir / f"{VOXPOP_WAIT}.89abcdef.part"
++    other = lease_dir / "unrelated.part"
++    for path in (old_part, new_part, other):
++        path.write_bytes(b"{")
++    stale = time.time() - 601
++    os.utime(old_part, (stale, stale))
++    os.utime(other, (stale, stale))
++    ours = write_waiter(lease_dir, "lyrebird", os.getpid(), ticks(os.getpid()) + 1)  # a dead one
++    theirs = write_waiter(lease_dir, "voxpop", os.getpid(), ticks(os.getpid()) + 1)
++    GpuLease(lease_dir, fake=True).check()
++    assert not old_part.exists() and not ours.exists()
++    assert new_part.exists() and other.exists() and theirs.exists()   # not ours to delete
++
++
++# ---------------------------------------------------------------------------
++# C2 and C4: notes
++# ---------------------------------------------------------------------------
++
++def test_c2_our_notes_are_the_bytes_voxpop_expects() -> None:
++    holder = Note("lyrebird", 5123, 7654321, "generate", "2026-12-08T18:15:00.000Z", "audiocraft")
++    waiter = Note("lyrebird", 5123, 7654321, "generate", "2026-12-08T18:14:58.100Z")
++    assert holder.to_bytes() == OUR_HOLDER and waiter.to_bytes() == OUR_WAITER
++    assert gpu_lease.parse_note(OUR_HOLDER, holder=True) == holder
++    assert gpu_lease.parse_note(OUR_WAITER, holder=False) == waiter
++
++
++def test_c2_voxpop_notes_are_read() -> None:
++    assert gpu_lease.parse_note(VOXPOP_HOLDER, holder=True) == Note(
++        "voxpop", 4242, 1234567, "tts.generate", "2026-12-08T18:15:00.000Z", "chatterbox")
++    assert gpu_lease.parse_note(VOXPOP_WAITER, holder=False) == Note(
++        "voxpop", 4242, 1234567, "tts.generate", "2026-12-08T18:15:02.250Z")
++    extra = VOXPOP_HOLDER[:-1] + b', "draining": true}'               # unknown fields: ignored
++    assert gpu_lease.parse_note(extra, holder=True) == gpu_lease.parse_note(VOXPOP_HOLDER,
++                                                                            holder=True)
++
++
++def test_c2_a_live_voxpop_holder_and_waiter_are_seen(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    client.check()
++    with child("lock", str(lease_dir / LOCK_NAME)) as voxpop, child("idle") as other:
++        (lease_dir / HOLDER_NAME).write_bytes(live_voxpop_note(VOXPOP_HOLDER, voxpop.pid))
++        holder = client.holder()
++        assert holder is not None and (holder.app, holder.pid) == ("voxpop", voxpop.pid)
++        assert (holder.host, holder.purpose) == ("chatterbox", "tts.generate")
++        assert gpu_lease.waiting_phase(holder) == "Waiting for the GPU: VoxPop is using it"
++        (lease_dir / VOXPOP_WAIT).write_bytes(live_voxpop_note(VOXPOP_WAITER, other.pid))
++        assert [(n.app, n.pid) for n in client.waiters()] == [("voxpop", other.pid)]
++        assert client.yield_to() == []          # the live holder note names VoxPop
++        # A live note naming a process that doesn't hold the lease is not the holder's.
++        (lease_dir / HOLDER_NAME).write_bytes(live_voxpop_note(VOXPOP_HOLDER, other.pid))
++        assert client.holder() is None
++        assert client.yield_to() == client.waiters()                 # so VoxPop is yielded to
++    assert client.holder() is None and client.waiters() == []            # both exited
++    assert gpu_lease.waiting_phase(None) == "Waiting for the GPU: another app is using it"
++
++
++@pytest.mark.parametrize("data", [
++    b"{not json", b"[1, 2]", b"\xff\xfe\x00", b"",
++    VOXPOP_HOLDER.replace(b'"v": 1', b'"v": 2'), VOXPOP_HOLDER.replace(b'"v": 1', b'"v": true'),
++    VOXPOP_HOLDER.replace(b'"v": 1', b'"v": "1"'),
++    VOXPOP_HOLDER.replace(b'"app": "voxpop"', b'"app": "VoxPop"'),
++    VOXPOP_HOLDER.replace(b'"pid": 4242', b'"pid": -1'),
++    VOXPOP_HOLDER.replace(b'"pid": 4242', b'"pid": "4242"'),
++    VOXPOP_HOLDER.replace(b'"pid_start_ticks": 1234567, ', b''),
++    VOXPOP_HOLDER.replace(b'"since": "2026-12-08T18:15:00.000Z"', b'"since": 0'),
++    VOXPOP_WAITER,                                                    # a holder needs its host
++    VOXPOP_HOLDER[:-1] + b', "pad": "' + b"x" * 4096 + b'"}',         # over 4 KiB
++])
++def test_c2_invalid_notes_are_ignored(data: bytes) -> None:
++    assert gpu_lease.parse_note(data, holder=True) is None
++
++
++def test_c2_notes_that_are_not_live_are_ignored(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    pid = os.getpid()
++    holder = lease_dir / HOLDER_NAME
++    holder.write_bytes(live_voxpop_note(VOXPOP_HOLDER, pid))
++    assert client.holder() is None                                    # the lease is free
++    fcntl.flock(fd, NB)
++    assert client.holder() is not None                                # now held by this pid
++    holder.write_bytes(live_voxpop_note(VOXPOP_HOLDER, pid).replace(
++        f'"pid_start_ticks": {ticks(pid)}'.encode(), f'"pid_start_ticks": {ticks(pid) + 1}'
++        .encode()))
++    assert client.holder() is None                                    # a reused pid
++    holder.unlink()
++    holder.symlink_to(lease_dir / "elsewhere.json")
++    (lease_dir / "elsewhere.json").write_bytes(live_voxpop_note(VOXPOP_HOLDER, pid))
++    assert client.holder() is None                                    # never followed
++    fcntl.flock(fd, fcntl.LOCK_UN)
++    dead = write_waiter(lease_dir, "voxpop", pid, ticks(pid) + 1)
++    misnamed = lease_dir / "nvidia0.wait.other.json"
++    misnamed.write_bytes(live_voxpop_note(VOXPOP_WAITER, pid))       # says "voxpop"
++    fifo = lease_dir / "nvidia0.wait.fifo.json"
++    os.mkfifo(fifo, 0o600)
++    assert client.waiters() == [] and client.yield_to() == []
++    assert dead.exists() and misnamed.exists()                        # only ever read
++    client.close(fd)
++
++
++def test_c4_the_note_is_written_after_acquiring_and_deleted_before_releasing(
++        lease_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd, probe = client.open(), client.open()
++
++    def lease_held() -> bool:
++        try:
++            fcntl.flock(probe, NB)
++        except BlockingIOError:
++            return True
++        fcntl.flock(probe, fcntl.LOCK_UN)
++        return False
++
++    seen: list[tuple[Any, ...]] = []
++    write, unlink = gpu_lease._write_atomic, gpu_lease._unlink
++
++    def recording_write(path: Path, data: bytes) -> None:
++        if path.name == HOLDER_NAME:
++            seen.append(("write", lease_held()))
++        write(path, data)
++
++    def recording_unlink(path: Path) -> None:
++        if path.name == HOLDER_NAME:
++            seen.append(("delete", lease_held(), path.exists()))
++        unlink(path)
++
++    monkeypatch.setattr(gpu_lease, "_write_atomic", recording_write)
++    monkeypatch.setattr(gpu_lease, "_unlink", recording_unlink)
++    assert client.acquire(fd, host="audiocraft", purpose="generate")
++    note = gpu_lease.read_note(lease_dir / HOLDER_NAME, holder=True)
++    assert note == Note("lyrebird", os.getpid(), ticks(os.getpid()), "generate", note.since,
++                        "audiocraft")
++    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", note.since)
++    assert client.holder() == note and client.held_purpose == "generate"
++    assert stat.S_IMODE((lease_dir / HOLDER_NAME).stat().st_mode) == 0o600
++    client.set_purpose("teardown")                                    # keeps host and since
++    assert gpu_lease.read_note(lease_dir / HOLDER_NAME, holder=True) == Note(
++        "lyrebird", os.getpid(), ticks(os.getpid()), "teardown", note.since, "audiocraft")
++    with pytest.raises(LeaseError):
++        client.close(fd)                                              # still holding
++    assert client.release(fd) >= 0.0
++    assert seen == [("write", True), ("write", True), ("delete", True, True)]
++    assert not (lease_dir / HOLDER_NAME).exists() and not lease_held()
++    assert not [p for p in os.listdir(lease_dir) if p.endswith(".part")]
++    with pytest.raises(LeaseError):
++        client.release(fd)                                            # not held any more
++    with pytest.raises(LeaseError):
++        client.set_purpose("settle")
++    client.close(fd)
++    client.close(probe)
++
++
++# ---------------------------------------------------------------------------
++# C3: OFDs
++# ---------------------------------------------------------------------------
++
++def test_c3_two_ofds_exclude_each_other_inside_one_process(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    a, b = client.open(), client.open()
++    assert client.acquire(a, host="audiocraft", purpose="generate")
++    with pytest.raises(BlockingIOError):
++        fcntl.flock(b, NB)
++    dup = os.dup(a)
++    fcntl.flock(dup, NB)                                              # the same OFD: a no-op
++    os.close(dup)                                                     # the lock stays with a
++    with pytest.raises(BlockingIOError):
++        fcntl.flock(b, NB)
++    assert client.acquire(a, host="audiocraft", purpose="generate")   # again: at once
++    voxpop = GpuLease(lease_dir, fake=True, app="voxpop")
++    other = Acquiring(voxpop, b)
++    time.sleep(0.3)
++    assert other.thread.is_alive()                                    # waits while a holds
++    client.release(a)
++    assert other.join() is True
++    with pytest.raises(BlockingIOError):
++        fcntl.flock(a, NB)
++    voxpop.release(b)
++    client.close(a)
++    client.close(b)
++
++
++def test_c3_across_processes_and_through_pass_fds(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    lock = lease_dir / LOCK_NAME
++    assert client.acquire(fd, host="audiocraft", purpose="generate")
++    assert try_lock(lock) == "busy"                                   # its own OFD
++    assert try_lock(fd) == "got"                                      # ours, passed: a no-op
++    assert try_lock(lock) == "busy"                                   # still held
++    client.release(fd)
++    assert try_lock(lock) == "got"
++    assert not os.get_inheritable(fd)                                 # O_CLOEXEC
++    client.close(fd)
++
++
++# ---------------------------------------------------------------------------
++# Waits (VoxPop SPEC §10.3.4) and C6
++# ---------------------------------------------------------------------------
++
++class _CountingEvent(threading.Event):
++    """A cancel event on a fake clock: a wait moves the clock on instead of sleeping."""
++
++    def __init__(self, clock: list[float]) -> None:
++        super().__init__()
++        self.clock = clock
++
++    def wait(self, timeout: float | None = None) -> bool:
++        if not self.is_set() and timeout is not None:
++            self.clock[0] += timeout
++        return self.is_set()
++
++
++def test_poll_gaps_grow_to_one_second_and_restart(lease_dir: Path,
++                                                  monkeypatch: pytest.MonkeyPatch) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd, holder = client.open(), client.open()
++    fcntl.flock(holder, NB)                                           # held, with no note
++    clock = [100.0]
++    tries: list[float] = []
++    cancel = _CountingEvent(clock)
++
++    def flock(fd_: int, op: int) -> None:
++        if op == NB:
++            tries.append(clock[0])
++            if len(tries) == 9:
++                cancel.set()
++        fcntl.flock(fd_, op)
++
++    monkeypatch.setattr(gpu_lease, "time", types.SimpleNamespace(
++        monotonic=lambda: clock[0], time=time.time))
++    monkeypatch.setattr(gpu_lease, "fcntl", types.SimpleNamespace(
++        flock=flock, LOCK_EX=fcntl.LOCK_EX, LOCK_NB=fcntl.LOCK_NB, LOCK_UN=fcntl.LOCK_UN))
++    assert client.acquire(fd, host="audiocraft", purpose="generate", cancel=cancel) is False
++    gaps = [round(b - a, 6) for a, b in zip(tries, tries[1:])]
++    assert gaps == [0.1, 0.15, 0.225, 0.3375, 0.50625, 0.759375, 1.0, 1.0]
++    tries.clear()
++    cancel = _CountingEvent(clock)
++
++    def stop_after_two(fd_: int, op: int) -> None:
++        if op == NB:
++            tries.append(clock[0])
++            if len(tries) == 2:
++                cancel.set()
++        fcntl.flock(fd_, op)
++
++    monkeypatch.setattr(gpu_lease.fcntl, "flock", stop_after_two)
++    assert client.acquire(fd, host="audiocraft", purpose="generate", cancel=cancel) is False
++    assert round(tries[1] - tries[0], 6) == 0.1                       # a new wait starts again
++    assert not (lease_dir / OUR_WAIT).exists()
++    os.close(holder)
++    client.close(fd)
++
++
++def test_a_wait_reports_the_holder_and_is_logged(lease_dir: Path,
++                                                 caplog: pytest.LogCaptureFixture) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    seen: list[Note | None] = []
++    caplog.set_level(logging.INFO, logger="lyrebird_engine.gpu_lease")
++    with child("lock", str(lease_dir / LOCK_NAME)) as voxpop:        # holds, no note yet
++        wait = Acquiring(client, fd, on_wait=seen.append)
++        wait_until(lambda: seen == [None])
++        note = gpu_lease.read_note(lease_dir / OUR_WAIT, holder=False)
++        assert note is not None and (note.app, note.pid, note.purpose) == (
++            "lyrebird", os.getpid(), "generate")
++        (lease_dir / HOLDER_NAME).write_bytes(live_voxpop_note(VOXPOP_HOLDER, voxpop.pid))
++        wait_until(lambda: len(seen) == 2, timeout=1.0 + 1.0 + SLACK_S)  # re-read every 1.0 s
++        assert seen[1] is not None and seen[1].app == "voxpop"
++        assert gpu_lease.waiting_phase(seen[1]) == "Waiting for the GPU: VoxPop is using it"
++        (lease_dir / HOLDER_NAME).unlink()                            # VoxPop releasing
++    assert wait.join() is True
++    assert not (lease_dir / OUR_WAIT).exists()
++    note = gpu_lease.read_note(lease_dir / HOLDER_NAME, holder=True)
++    assert note is not None and (note.app, note.host) == ("lyrebird", "audiocraft")
++    assert "Waiting for the GPU lease for audiocraft (generate)" in caplog.text
++    assert "Got the GPU lease for audiocraft (generate) after" in caplog.text
++    client.release(fd)
++    client.close(fd)
++
++
++@pytest.mark.parametrize("after_s", [0.0, 0.6, 2.6])
++def test_c6_a_cancelled_wait_ends_within_1_1_s_and_deletes_its_note(lease_dir: Path,
++                                                                    after_s: float) -> None:
++    voxpop, ours = GpuLease(lease_dir, fake=True, app="voxpop"), GpuLease(lease_dir, fake=True)
++    vfd, fd = voxpop.open(), ours.open()
++    assert voxpop.acquire(vfd, host="chatterbox", purpose="tts.generate")
++    wait = Acquiring(ours, fd)
++    time.sleep(after_s)
++    if after_s:
++        assert (lease_dir / OUR_WAIT).exists() and wait.thread.is_alive()
++    cancelled = time.monotonic()
++    wait.cancel.set()
++    assert wait.join() is False
++    assert wait.ended is not None and wait.ended - cancelled < 1.1
++    assert not (lease_dir / OUR_WAIT).exists()
++    with pytest.raises(BlockingIOError):
++        fcntl.flock(fd, NB)                                           # never taken
++    voxpop.release(vfd)
++
++
++def test_c6_a_wait_cancelled_before_trying_makes_no_try(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    cancel = threading.Event()
++    cancel.set()
++    assert client.acquire(fd, host="audiocraft", purpose="generate", cancel=cancel) is False
++    assert try_lock(lease_dir / LOCK_NAME) == "got"
++    assert not (lease_dir / HOLDER_NAME).exists() and not (lease_dir / OUR_WAIT).exists()
++
++
++def test_waits_refuse_the_event_loop_and_bad_text(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++
++    async def on_the_loop() -> bool:
++        return client.acquire(fd, host="audiocraft", purpose="generate")
++
++    with pytest.raises(LeaseError, match="event loop"):
++        asyncio.run(on_the_loop())
++    for host, purpose in (("", "generate"), ("x" * 41, "generate"), ("audiocraft", None)):
++        with pytest.raises(ValueError):
++            client.acquire(fd, host=host, purpose=purpose)            # type: ignore[arg-type]
++    assert try_lock(lease_dir / LOCK_NAME) == "got"
++
++
++# ---------------------------------------------------------------------------
++# Turn-taking (VoxPop SPEC §10.3.7), C6 while yielding, and C5
++# ---------------------------------------------------------------------------
++
++def _take_and_release(client: GpuLease, fd: int) -> None:
++    assert client.acquire(fd, host="audiocraft", purpose="generate")
++    client.release(fd)
++
++
++def test_turn_taking_yields_to_another_apps_live_waiter_for_at_most_2_s(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    with child("idle") as voxpop:                                     # waits, never takes it
++        _take_and_release(client, fd)
++        released = time.monotonic()
++        write_waiter(lease_dir, "voxpop", voxpop.pid)
++        assert client.acquire(fd, host="audiocraft", purpose="generate")
++        waited = time.monotonic() - released
++        assert 2.0 - 0.1 <= waited < 2.0 + SLACK_S
++        client.release(fd)
++
++
++def test_turn_taking_never_yields_to_its_own_app_or_a_dead_note(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    _take_and_release(client, fd)
++    write_waiter(lease_dir, "lyrebird", os.getpid())                  # its own app
++    write_waiter(lease_dir, "voxpop", os.getpid(), ticks(os.getpid()) + 1)  # not live
++    start = time.monotonic()
++    _take_and_release(client, fd)
++    assert time.monotonic() - start < 1.0                             # not the 2.0 s window
++
++
++def test_turn_taking_ends_once_the_holder_note_names_the_waiter(lease_dir: Path) -> None:
++    ours, voxpop = GpuLease(lease_dir, fake=True), GpuLease(lease_dir, fake=True, app="voxpop")
++    fd, vfd = ours.open(), voxpop.open()
++    assert ours.acquire(fd, host="audiocraft", purpose="generate")
++    theirs = Acquiring(voxpop, vfd, host="chatterbox", purpose="tts.generate")
++    wait_until(lambda: (lease_dir / VOXPOP_WAIT).exists())
++    ours.release(fd)
++    seen: list[Note | None] = []
++    again = Acquiring(ours, fd, on_wait=seen.append)                  # yields to VoxPop
++    assert theirs.join() is True
++    took = time.monotonic()
++    wait_until(lambda: seen, timeout=1.0)                             # then waits behind it
++    assert time.monotonic() - took < 1.0 and (lease_dir / OUR_WAIT).exists()  # not 2.0 s
++    assert seen[0] is not None and seen[0].app == "voxpop"
++    voxpop.release(vfd)
++    assert again.join() is True
++    ours.release(fd)
++
++
++def test_c6_a_wait_cancelled_while_yielding(lease_dir: Path) -> None:
++    client = GpuLease(lease_dir, fake=True)
++    fd = client.open()
++    with child("idle") as voxpop:
++        _take_and_release(client, fd)
++        write_waiter(lease_dir, "voxpop", voxpop.pid)
++        wait = Acquiring(client, fd)
++        time.sleep(0.5)
++        assert wait.thread.is_alive() and try_lock(lease_dir / LOCK_NAME) == "got"  # yielding
++        cancelled = time.monotonic()
++        wait.cancel.set()
++        assert wait.join() is False
++        assert wait.ended is not None and wait.ended - cancelled < 1.1
++    assert not (lease_dir / OUR_WAIT).exists() and not (lease_dir / HOLDER_NAME).exists()
++
++
++def test_c5_both_apps_asking_alternate_within_the_window(lease_dir: Path) -> None:
++    sections, hold = 4, 0.3
++    identity = GpuLease(lease_dir, fake=True).check()
++    procs = {app: subprocess.Popen(
++        [sys.executable, "-c", TAKER, str(lease_dir), app, str(sections), str(hold)],
++        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=ENGINE_DIR)
++        for app in ("lyrebird", "voxpop")}
++    apps = {proc.pid: app for app, proc in procs.items()}
++    wrong: list[str] = []
++    done = threading.Event()
++
++    def watch() -> None:                       # C4: a note never names a process not holding
++        while not done.is_set():
++            before = gpu_lease.lock_pid(identity)
++            note = gpu_lease.read_note(lease_dir / HOLDER_NAME, holder=True)
++            after = gpu_lease.lock_pid(identity)
++            if note is not None and before is not None and before == after and (
++                    note.pid != before or note.app != apps.get(before)):
++                wrong.append(f"{note} while {before} held")
++            time.sleep(0.002)
++
++    watcher = threading.Thread(target=watch, daemon=True)
++    try:
++        for proc in procs.values():
++            assert proc.stdout is not None and proc.stdout.readline().strip() == "ready"
++        watcher.start()
++        for proc in procs.values():
++            assert proc.stdin is not None
++            proc.stdin.write("go\n")
++            proc.stdin.flush()
++        records = []
++        for proc in procs.values():
++            out, _ = proc.communicate(timeout=60)
++            assert proc.returncode == 0
++            records += [json.loads(line) for line in out.splitlines()]
++    finally:
++        done.set()
++        for proc in procs.values():
++            if proc.poll() is None:
++                proc.kill()                    # only ever these tests' own children
++                proc.wait()
++    watcher.join(5)
++    records.sort(key=lambda r: r["start"])
++    assert len(records) == 2 * sections
++    assert all(a["app"] != b["app"] for a, b in zip(records, records[1:])), records
++    for a, b in zip(records, records[1:]):
++        assert a["end"] <= b["start"], "sections overlapped"
++        assert b["start"] - a["end"] < 2.0, f"a handover took {b['start'] - a['end']:.2f} s"
++    assert not wrong, wrong
++
++
++# ---------------------------------------------------------------------------
++# Settle (VoxPop SPEC §10.9.5, with LyreBird's warning at the deadline)
++# ---------------------------------------------------------------------------
++
++def run_settle(readings: list[int | None], **kwargs: Any) -> gpu_lease.Settle:
++    clock = [0.0]
++    values = iter(readings)
++
++    def query() -> dict[str, int] | None:
++        used = next(values, readings[-1])
++        return None if used is None else {"total_mb": 32607, "used_mb": used,
++                                          "free_mb": 32607 - used}
++
++    def sleep(seconds: float) -> None:
++        clock[0] += seconds
++
++    return gpu_lease.settle(query, clock=lambda: clock[0], sleep=sleep, **kwargs)
++
++
++def test_settle_waits_for_flat_memory_with_the_worker_s_share_back(
++        caplog: pytest.LogCaptureFixture) -> None:
++    done = run_settle([20000, 12000, 3000, 3000, 3000, 3000], before_mb=20000, worker_mb=16000)
++    assert done.settled and done.duration_s == 2.5 and done.released_mb == 17000
++    assert run_settle([3000], before_mb=20000, worker_mb=16000).duration_s == 2.0  # 2 s minimum
++    assert run_settle([3000, 3010, 3000, 3005], before_mb=None, worker_mb=16000).settled
++    assert run_settle([19900], before_mb=20000, worker_mb=200).settled            # small worker
++    with caplog.at_level(logging.WARNING, logger="lyrebird_engine.gpu_lease"):
++        kept = run_settle([19900], before_mb=20000, worker_mb=16000)
++    assert (kept.outcome, kept.duration_s) == ("not_released", 120.0)
++    assert "did not settle within 120 s" in caplog.text
++    assert run_settle([3000, 3100] * 400, before_mb=20000, worker_mb=16000).outcome == "not_flat"
++    assert run_settle([None], before_mb=20000, worker_mb=16000).outcome == "not_measurable"

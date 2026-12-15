@@ -1,0 +1,76 @@
+# backend-chatterbox: SPEC errata and decisions
+
+These were decided while the owner was away ("make sensible decisions without asking"). The owner should review them.
+
+- **§15.4 step 6 and §8.9.3: where the engine block goes.**
+  - §15.4 says the host reports §8's telemetry "plus this engine block". But §8.9.3's `done` has no field for it, and `TtsHost._generate` (`gpu_worker.py`, owned by `gpu-worker-host`) builds a fixed payload that ignores anything else an adapter returns.
+  - *Decided:* the adapter returns the block as `ChatterboxGenerated.engine`, a `Generated` subclass. It holds `ENGINE_TELEMETRY_FIELDS` plus `patch_version`.
+  - It also logs the block as one stderr line per take: `chatterbox: <model> telemetry {json}`.
+  - Its notable facts are the take's `notes`, through `call_notes`. Examples: "max_new_tokens capped 1000 → 288", the P6 mapping, a hit token cap, a long same-token run.
+  - Until `gpu_worker` passes `engine` through, the block reaches the log but not the `done` event (follow-up).
+- **§12.5.2 against §8.5: `patch_set` and `host_version`.**
+  - The recipe reads `patch_set` and `host_version` (`<VoxPop version>+<host key>.<adapter version>`) "from the host's `ready`". §8.5's `ready` has neither.
+  - *Decided:* `ready_fields()` returns `patch_set` (`"chatterbox-parity-1"`) and `adapter_version` (`"1"`, `ADAPTER_VERSION`) beside `torch`, `cuda_available` and `cuda_initialized`.
+  - `build_ready` ignores the two extra keys today (follow-up).
+- **§15.12 T1: the self-test's module and output.**
+  - **Module.** `python -m voxpop_engine.hosts.chatterbox --selftest` is `python -m voxpop_engine.backends.chatterbox --selftest` (D4, E2: `backends/`).
+  - **Output.** One JSON line on the claimed stdout: `{"schema": 1, "kind": "selftest", "host", "python", "patch_version", "checks", "result"}`. Library prints go to stderr. Exit 0 on a pass, 5 (`EXIT_SELFCHECK_FAILED`) on a fail, 2 for any other command line.
+  - **Checks:**
+    - `imports`, with the versions of the distributions;
+    - `chatterbox_version`: exactly 0.1.7;
+    - `patch_targets`;
+    - `class_patches`: P1 and P3–P5 installed at class level, and a second install that changes nothing;
+    - `cuda_not_initialized`.
+- **§15.12 T1: what "the expected signatures" means.** It checks the parameters VoxPop relies on, not a byte-identical signature. So a new optional parameter doesn't fail T1, but a renamed or reordered one does. Two lists are checked:
+  - P3–P5's targets, through `chatterbox_patches.target_problems`;
+  - every library call the adapter makes (`LIBRARY_CALLS`): `from_local(ckpt_dir, device)`, `prepare_conditionals(wav_fpath, exaggeration=)`, and `generate(text[, language_id], <the six sampler keywords>)`. Each keyword must be taken by name, not only through `**kwargs`.
+- **§9.7.2 item 2: the module's `selfcheck(host)`.**
+  - **Checks:** `imports` and versions, `chatterbox_version`, `perth_watermarker` (P2's precondition), `patch_targets`, `sm_120`, and `cuda_not_initialized` (`torch.cuda.is_initialized()`).
+  - **It installs nothing.**
+  - **Naming.** The CUDA row is named `cuda_not_initialized`, so it doesn't clash with `gpu_worker`'s own `no_cuda_context` row, which tests whether `libcuda.so` is mapped. The adapter reports `libcuda.so` mapping only in that row's detail.
+  - **The architecture list.** `torch.cuda.get_arch_list()` (NVML-based, no context) is read first, then `torch._C._cuda_getArchFlags()` when that list is empty.
+- **§15.2: the load.**
+  - **The call.** `from_local(<snapshot>, "cuda")` only. `from_pretrained` is never called, and no voice-conversion model is built.
+  - **The `vc` module is still imported.** Importing `chatterbox.tts` runs `chatterbox/__init__.py`, which imports `chatterbox.vc`: the class only, with no weights.
+  - **The snapshot files are checked before any import (stat only).**
+    - English: `ve.safetensors`, `t3_cfg.safetensors`, `s3gen.safetensors`, `tokenizer.json`, `conds.pt`.
+    - V2: `ve.pt`, `t3_mtl23ls_v2.safetensors`, `s3gen.pt`, `grapheme_mtl_merged_expanded_v1.json`, `conds.pt`.
+  - **`conds.pt`.** The library treats it as optional; VoxPop requires it, because the registry declares `default_voice: true`.
+  - **`installed()`** needs every one of these files, not only the folder.
+  - **`Cangjie5_TC.json`.** It is used only by V2 for Chinese text. 0.1.7 fetches it through `hf_hub_download`, which resolves offline from the same cache, so it isn't required for a load.
+- **§8.7.1: a model that renders at another rate fails its load.** If `model.sr` differs from the registry's `sample_rate` (24,000), the load fails with `load`. A take is then never written at a rate the registry doesn't declare.
+- **§8.12.3: a failed or cancelled load keeps nothing.**
+  - **What the adapter does.** It drops its reference to the half-built model, clears the finished frames of the exception's traceback (`traceback.clear_frames`), then runs `gc.collect()` and `empty_cache()`.
+  - **Why.** `TtsHost._load` re-raises a classified failure `from None` inside its `except`, and Python still sets that error's `__context__` to the original exception. That exception's frames hold the model (`apply_model_patches`, `warm_up`). Without clearing them, the loop's `free_memory` after an `oom` couldn't free it.
+  - **A CUDA error** (fatal) is left untouched, as §8.12.3 says: the host exits holding everything.
+  - **`PatchError`** is `load`. Anything else goes to the host's classifier.
+- **§8.7.3 and §15.6: the reference.**
+  - **Exactly one file.** Chatterbox takes exactly one `ref_audio` file. Two or more are `voice_invalid`, with `details.count`. The engine's derived reference is one composite file (PLAN §8).
+  - **It must decode with soundfile** (`sf.info`) and hold samples; otherwise `voice_invalid`. So an MP3 that librosa could read is refused. VoxPop's references are WAV or FLAC files the engine made (§8.7.3's example is `ref.flac`), and the fake adapter checks with soundfile too.
+  - **No duration limits.** None is specified for Chatterbox, and the library itself uses only the first 6 s and 10 s.
+  - **The file is passed unchanged** to `prepare_conditionals`, with exaggeration 0.5.
+- **P7: `forget_voice` works per model.**
+  - The `chatterbox-patches` follow-up suggested `cache.release(voice_key)`. That would also drop another model's entry for the same voice key, while the host still holds that voice there.
+  - *Decided:* `forget_voice(model_key, voice_key)` removes `voice_key` from that model's entries only, and drops an entry once no voice key holds it.
+  - `size_mb` is the bytes of the tensors in the `Conditionals` (`T3Cond` and the S3Gen dict).
+- **§15.9: V2's language.** For a model with a `language_id` parameter, the resolved `language_id` must equal the primary subtag of the command's `language`. Note that the parameter defaults to `en`. Otherwise the call is `bad_request` (`details.param` `language_id`), and nothing reaches the model; the value is never changed silently. English has no such parameter.
+- **§15.5: the seed.**
+  - The parser already refuses a `seed` in `params` and adds the command's seed to `params_resolved`.
+  - The adapter refuses (`bad_request`) a `params.seed` that differs from the command's seed, so `seed_used` and `params_resolved` never disagree.
+  - A null or out-of-range seed is refused by the patches (`check_seed`).
+- **§15.4 step 5: who synchronises.**
+  - The adapter calls `torch.cuda.synchronize()` itself, once the call returns, then converts with `wav.squeeze(0).cpu().numpy().astype(numpy.float32)`, with no gain change.
+  - On `GenerationCancelled` it synchronises before re-raising, so the loop reports `cancelled`, `at: "section"`.
+  - The host's `ctx.gpu_done()` then synchronises again inside a leased section. That second call is cheap.
+  - `vram_peak_mb` is `max_memory_reserved()` after `reset_peak_memory_stats()` at the start of the call. Both run only once a CUDA context exists, so nothing creates one.
+- **Progress and cancel.**
+  - At each token P5's hook calls `ctx.step()` (the liveness stamp and the cancel point), then `ctx.progress(steps / max_new_tokens_applied)`.
+  - That fraction is an estimate, since a take usually stops before P4's cap.
+  - V2 has no hook, so it reports no progress and is cancelled only between calls (§15.4).
+- **§8.3 step 8.** `create_adapter` imports torch, as §8.5's example `ready` has `torch_imported: true`. chatterbox and perth are imported by the first `load`.
+  - Before importing torch, it sets these with `setdefault` (the engine's host environment sets them too, and an existing value wins): `PYTORCH_NVML_BASED_CUDA_CHECK=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, `HF_HUB_DISABLE_TELEMETRY=1`.
+  - `ready.cuda_available` is torch's NVML-based `is_available()`.
+  - Nothing calls a CUDA API before the first `load`: `reserved_mb`, `synchronize`, `free_memory` and the peak readers check `torch.cuda.is_initialized()` first.
+- **§8.12.3: `oom_markers`.** It is `("CUDA out of memory",)`, torch's out-of-memory text, for a library that re-raises it as a plain `RuntimeError`. `torch.OutOfMemoryError` is already matched by its class name. "CUDA error: out of memory" stays a fatal CUDA error.
+- **Load notes.** `Loaded.notes` carries the patch facts: the patch version, TF32, the watermark device and P3–P5. But `load`'s `done` has no `notes` field (§8.7.1), so they reach only the log.
+- **The engine's 350-character limit** stays with `pipeline-flow`, as `chatterbox-patches` decided. This adapter holds the host's 1,000, through `parity_generate`'s `check_text` and the real parser.

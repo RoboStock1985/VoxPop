@@ -7,7 +7,23 @@
  * wrapper key (e.g. `{"job"}`) is reported as a readable error instead of
  * surfacing later as `undefined` somewhere in the UI.
  */
-import type { EventName, EventPayloads, Health, LiveEvent } from './types';
+import type {
+  EngineView,
+  EventName,
+  EventPayloads,
+  GpuStatus,
+  Health,
+  IncidentView,
+  LiveEvent,
+  Page,
+  PerformBody,
+  SegmentView,
+  Settings,
+  StateView,
+  TakeView,
+  WorkItemView,
+  WorkSummary,
+} from './types';
 
 /** An engine error (`{"error","message"}`) or a transport failure (status 0). */
 export class ApiError extends Error {
@@ -64,7 +80,7 @@ async function readErrorBody(res: Response): Promise<{ code: string | null; mess
   return { code: null, message: null };
 }
 
-export async function request(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown, timeoutMs: number = DEFAULT_TIMEOUT_MS): Promise<unknown> {
+export async function request(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown, timeoutMs: number = DEFAULT_TIMEOUT_MS): Promise<unknown> {
   const init: RequestInit = {
     method,
     credentials: 'same-origin',
@@ -147,6 +163,20 @@ export const API_BASE = '/api/v1';
 // helpers above so a contract mismatch is fixed in one place.
 // ---------------------------------------------------------------------------
 
+/** A list route's `{"<key>": [...], "next_cursor", "total"}` as a Page. */
+function toPage<T>(payload: unknown, key: string, what: string): Page<T> {
+  const items = pick<T[]>(payload, key, what, 'array');
+  const rec = payload as Record<string, unknown>;
+  const cursor = rec['next_cursor'];
+  const total = rec['total'];
+  return { items, next_cursor: typeof cursor === 'string' ? cursor : null, total: typeof total === 'number' ? total : items.length };
+}
+
+export interface PageQuery {
+  limit?: number;
+  cursor?: string | null;
+}
+
 export const api = {
   /** GET /api/health: public and unversioned (SPEC §6.5). */
   async health(): Promise<Health> {
@@ -156,13 +186,115 @@ export const api = {
   async startSession(nonce: string): Promise<void> {
     await request('POST', `${API_BASE}/session`, { nonce });
   },
+
+  // --- state and settings (§6.7) ---
+  async state(): Promise<StateView> {
+    return pick<StateView>(await request('GET', `${API_BASE}/state`), 'state', 'state');
+  },
+  async settings(): Promise<Settings> {
+    return pick<Settings>(await request('GET', `${API_BASE}/settings`), 'settings', 'settings');
+  },
+  /** All or none (SPEC §6.7); answers the validated settings. */
+  async patchSettings(patch: Record<string, unknown>): Promise<Settings> {
+    return pick<Settings>(await request('PATCH', `${API_BASE}/settings`, patch), 'settings', 'settings');
+  },
+
+  // --- engines (§6.8) ---
+  async engines(): Promise<EngineView[]> {
+    return pick<EngineView[]>(await request('GET', `${API_BASE}/engines`), 'engines', 'engines', 'array');
+  },
+  async engine(key: string): Promise<EngineView> {
+    return pick<EngineView>(await request('GET', `${API_BASE}/engines/${enc(key)}`), 'engine', 'engine');
+  },
+  /** 202: the result arrives as an `engine` event. */
+  async checkEngine(key: string): Promise<EngineView> {
+    return pick<EngineView>(await request('POST', `${API_BASE}/engines/${enc(key)}/check`, {}), 'engine', 'engine check');
+  },
+
+  // --- the Booth (§6.9, §6.10) ---
+  /** 202: the new line and its `generate` work item. */
+  async perform(body: PerformBody): Promise<{ segment: SegmentView; work_item: WorkItemView }> {
+    const payload = await request('POST', `${API_BASE}/booth/segments`, body);
+    return { segment: pick<SegmentView>(payload, 'segment', 'perform'), work_item: pick<WorkItemView>(payload, 'work_item', 'perform') };
+  },
+  async boothSegments(q: PageQuery = {}): Promise<Page<SegmentView>> {
+    return toPage<SegmentView>(await request('GET', `${API_BASE}/booth/segments${query({ ...q })}`), 'segments', 'booth lines');
+  },
+  async segment(id: string): Promise<SegmentView> {
+    return pick<SegmentView>(await request('GET', `${API_BASE}/segments/${enc(id)}`), 'segment', 'segment');
+  },
+  async segmentTakes(id: string, q: PageQuery = {}): Promise<Page<TakeView>> {
+    return toPage<TakeView>(await request('GET', `${API_BASE}/segments/${enc(id)}/takes${query({ ...q })}`), 'takes', 'takes');
+  },
+  async take(id: string): Promise<TakeView> {
+    return pick<TakeView>(await request('GET', `${API_BASE}/takes/${enc(id)}`), 'take', 'take');
+  },
+  /** The URL the player streams (GET /api/v1/takes/{id}/audio, FLAC with Range). */
+  takeAudioUrl(id: string): string {
+    return `${API_BASE}/takes/${enc(id)}/audio`;
+  },
+
+  // --- the queue and work items (§6.9) ---
+  async queue(): Promise<WorkSummary> {
+    return pick<WorkSummary>(await request('GET', `${API_BASE}/queue`), 'work', 'queue');
+  },
+  async pauseQueue(): Promise<WorkSummary> {
+    return pick<WorkSummary>(await request('POST', `${API_BASE}/queue/pause`, {}), 'work', 'queue pause');
+  },
+  async resumeQueue(): Promise<WorkSummary> {
+    return pick<WorkSummary>(await request('POST', `${API_BASE}/queue/resume`, {}), 'work', 'queue resume');
+  },
+  async workItem(id: string): Promise<WorkItemView> {
+    return pick<WorkItemView>(await request('GET', `${API_BASE}/work-items/${enc(id)}`), 'work_item', 'work item');
+  },
+  /** 202; 409 `conflict` when the item already finished. */
+  async cancelWorkItem(id: string): Promise<WorkItemView> {
+    return pick<WorkItemView>(await request('POST', `${API_BASE}/work-items/${enc(id)}/cancel`, {}), 'work_item', 'cancel');
+  },
+
+  // --- the GPU, hosts, the guard and incidents (§6.11) ---
+  async gpu(): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('GET', `${API_BASE}/gpu`), 'gpu', 'gpu');
+  },
+  async unloadGpu(): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('POST', `${API_BASE}/gpu/unload`, {}), 'gpu', 'gpu unload');
+  },
+  async resumeGpuLane(): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('POST', `${API_BASE}/gpu/lane/resume`, {}), 'gpu', 'lane resume');
+  },
+  async checkGuard(): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('POST', `${API_BASE}/gpu/guard/check`, {}), 'gpu', 'guard check');
+  },
+  async decideGuard(app: string, decision: 'wait' | 'proceed_unproven'): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('POST', `${API_BASE}/gpu/guard/decisions`, { app, decision }), 'gpu', 'guard decision');
+  },
+  async decideHost(hostKey: string, decision: 'keep_waiting' | 'stop'): Promise<GpuStatus> {
+    return pick<GpuStatus>(await request('POST', `${API_BASE}/hosts/${enc(hostKey)}/decision`, { decision }), 'gpu', 'host decision');
+  },
+  async incidents(q: PageQuery & { state?: 'open' | 'closed' } = {}): Promise<Page<IncidentView>> {
+    return toPage<IncidentView>(await request('GET', `${API_BASE}/incidents${query({ ...q })}`), 'incidents', 'incidents');
+  },
+  async incident(id: string): Promise<IncidentView> {
+    return pick<IncidentView>(await request('GET', `${API_BASE}/incidents/${enc(id)}`), 'incident', 'incident');
+  },
+  async revealIncident(id: string): Promise<string> {
+    const payload = await request('POST', `${API_BASE}/incidents/${enc(id)}/reveal`, {});
+    return pick<string>(payload, 'path_win', 'reveal', 'any');
+  },
+
+  // --- live link (§7.2) ---
+  /** Replace the stream's topics; answers the topics now in force. */
+  async setTopics(streamId: string, topics: string[]): Promise<string[]> {
+    const payload = await request('PUT', `${API_BASE}/events/streams/${enc(streamId)}/topics`, { topics });
+    return pick<string[]>(pick<Record<string, unknown>>(payload, 'stream', 'topics'), 'topics', 'topics', 'array');
+  },
 };
 
 // ---------------------------------------------------------------------------
 // Server-Sent Events
 // ---------------------------------------------------------------------------
 
-const EVENT_NAMES: readonly EventName[] = ['hello', 'bye', 'settings', 'work.summary', 'gpu', 'work_item', 'work_item.progress', 'segments.delta', 'take', 'engine', 'incident', 'notice'];
+const EVENT_NAMES: readonly EventName[] = ['hello', 'bye', 'settings', 'work.summary', 'gpu', 'chip', 'work_item', 'work_item.progress', 'segments.delta', 'take', 'engine', 'incident', 'notice'];
 
 /** Minimal structural checks so a malformed frame is reported, not half-applied. */
 function validEvent(name: EventName, data: unknown): boolean {
@@ -178,6 +310,8 @@ function validEvent(name: EventName, data: unknown): boolean {
       return isRecord(data['work']);
     case 'gpu':
       return isRecord(data['gpu']);
+    case 'chip':
+      return isRecord(data['chip']);
     case 'work_item':
       return isRecord(data['work_item']) && typeof data['work_item']['id'] === 'string';
     case 'work_item.progress':
@@ -202,9 +336,9 @@ export interface EventStreamHandlers {
   onBadEvent(name: string, detail: string): void;
 }
 
-/** Opens GET /api/v1/events; returns a function that closes the stream. */
-export function openEventStream(handlers: EventStreamHandlers): () => void {
-  const source = new EventSource('/api/v1/events', { withCredentials: true });
+/** Opens GET /api/v1/events (with `?topics=` when given, SPEC §7.2); returns a function that closes the stream. */
+export function openEventStream(handlers: EventStreamHandlers, topics: readonly string[] = []): () => void {
+  const source = new EventSource(`${API_BASE}/events${topics.length ? `?topics=${topics.map(enc).join(',')}` : ''}`, { withCredentials: true });
   for (const name of EVENT_NAMES) {
     source.addEventListener(name, (ev: MessageEvent<string>) => {
       let data: unknown;

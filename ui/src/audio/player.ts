@@ -29,7 +29,7 @@ export const usePlayer = create<PlayerState>()(() => ({
   duration: 0,
 }));
 
-/** The take's FLAC, served with Range (SPEC ง6.16). */
+/** The take's FLAC, served with Range (SPEC ยง6.16). */
 export function takeAudioUrl(takeId: string): string {
   return `${API_BASE}/takes/${enc(takeId)}/audio`;
 }

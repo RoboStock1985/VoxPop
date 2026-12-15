@@ -22,8 +22,12 @@ The loop runs on the engine's event loop (§3.5), one request at a time (§10.5.
 
 Nothing pre-empts: a sent command is never cancelled to make room; only waiting requests are
 reordered (PLAN §6 Rule 2). The hosts are reached only through ``HostPool`` and ``HostClient``:
-stub clients until ``arbiter-hosts`` wires the real pool (§8.13, §10.6). Choices this module
-makes where SPEC is silent are in ``docs/build/spec-errata/arbiter-core.md``.
+``host_pool.wire_gpu`` wires the real pool (§8.13, §10.6; arbiter-hosts), and the core's tests use
+stub clients. Choices this module makes where SPEC is silent are in
+``docs/build/spec-errata/arbiter-core.md`` (and ``arbiter-hosts.md`` for the wiring's: a hung host
+of the pool's stops all dispatch, ``own_lease_write``, the canary's ``canary`` section, and
+§8.7.3's ``voice_unknown`` -> the request's ``prepare`` as a lifecycle step -> the generation once
+more under ``<id>.r2``).
 
 The lane, switch costs and the guard's verdicts (§10.5.5, §10.5.6, §10.8.6; arbiter-lane):
 
@@ -159,7 +163,9 @@ HOLD_AFTER_CHAPTER: Final = "after_chapter"
 HOLD_LONG_CALL: Final = "long_call"
 
 LIFECYCLE_PREFIX: Final = "arb:"    # req_ids of the arbiter's own steps (a model's load, unloads)
+REQ_ID_MAX: Final = 64              # §1.2.3: a req_id is at most 64 characters
 OUTCOMES: Final = ("done", "error", "cancelled", "exit")
+CANARY_PURPOSE: Final = "canary"    # §10.9.7: a `recovery` request's own command is its own section
 
 
 @dataclass(frozen=True)
@@ -260,7 +266,10 @@ class GpuRequest:
     """One request for the GPU lane (§10.5.1). ``command`` is the §8 command without ``req_id``
     (``{"cmd": "tts.generate", "model_key": ..., ...}``); the arbiter sends it with the request
     ``id`` as its ``req_id``. ``enqueued_at`` (monotonic) and ``seq`` are stamped at submission;
-    a given ``enqueued_at`` is kept, so a requeued request can keep its place."""
+    a given ``enqueued_at`` is kept, so a requeued request can keep its place. ``prepare`` (a
+    ``tts.generate`` naming a voice): the ``voice.prepare`` command for that voice, without
+    ``req_id``; when the host answers ``voice_unknown`` (a restarted host's cache is empty) it is
+    sent as a lifecycle step and the generation is retried once (§8.7.3)."""
     id: str
     host: str
     command: Mapping[str, Any]
@@ -271,6 +280,7 @@ class GpuRequest:
     expected_s: float | None = None
     switch: str | None = None
     long_call: bool = False
+    prepare: Mapping[str, Any] | None = None
     seq: int = field(default=-1, compare=False)
 
     @property
@@ -327,6 +337,15 @@ def check_request(r: GpuRequest, *, scale: float = 1.0) -> None:
         raise bad(f"Bad enqueued_at {r.enqueued_at!r}.")
     if not (_opt_text(r.work_item_id) and _opt_text(r.chapter_id)):
         raise bad("work_item_id and chapter_id must be short strings or null.")
+    if r.prepare is not None:
+        p = r.prepare
+        if r.cmd != "tts.generate" or not isinstance(r.command.get("voice_key"), str):
+            raise bad("prepare goes only with a tts.generate that names a voice_key.")
+        if (not isinstance(p, Mapping) or p.get("cmd") != "voice.prepare" or "req_id" in p
+                or p.get("model_key") != r.model_key
+                or p.get("voice_key") != r.command.get("voice_key")):
+            raise bad("prepare must be the voice.prepare command (without req_id) for the "
+                      "request's model_key and voice_key.")
     expected = r.expected_s if r.expected_s is not None else default_expected_s(r.command,
                                                                                 scale=scale)
     cap = max_hold_s(r.cmd, scale=scale)
@@ -987,6 +1006,9 @@ class _Entry:
     sent: tuple[HostClient, str] | None = None  # a command for it is in flight
     lease_wait_s: float = 0.0
     held_s: float = 0.0
+    prepare_next: bool = False                  # voice_unknown: its voice.prepare goes first
+    voice_retried: bool = False                 # §8.7.3: the generation is retried once
+    retry_id: str | None = None                 # the retried generation's own req_id (§1.2.3)
 
 
 @dataclass(eq=False)
@@ -1074,6 +1096,7 @@ class GpuArbiter:
         # The lane's conditions (§10.5.6), each with its reason; ``_conditions`` orders them.
         self._wedged: str | None = None         # the GPU needs a WSL restart (never cleared)
         self._hung: str | None = None           # a command past its timeout
+        self._hosts_hung: dict[str, str] = {}   # host -> message: hung per the host pool
         self._incident_msg: str | None = None   # the incident hook is running
         self._recovery: str | None = None       # begin_recovery() .. end_recovery()
         self._canary_pending = False
@@ -1238,6 +1261,35 @@ class GpuArbiter:
     def poke(self) -> None:
         """Look at the order again (the pool's hosts changed, e.g. an idle unload)."""
         self._wake_up()
+
+    def request(self, request_id: str) -> GpuRequest | None:
+        """The live request ``request_id`` (queued, dispatching or in flight), or None. The
+        incident hook uses it to find the work item of the step that failed (§10.9.3)."""
+        entry = self._entries.get(request_id)
+        return None if entry is None else entry.request
+
+    def own_lease_write(self) -> None:
+        """VoxPop itself has just written the lease directory outside the arbiter's own
+        sections (the host pool's teardown, the incident procedure's hold): §10.8.1's handover
+        test must not take that write for another app's."""
+        self._own_mtime = gd.lease_dir_mtime_ns(self._lease.directory)
+
+    def set_host_hung(self, host: str, message: str | None) -> None:
+        """A GPU host is hung as the host pool sees it (§10.4.2: a teardown, a start, or a command
+        past its client's bound; the pool's ``on_hung``), or no longer is (``message`` None).
+        While any is, the lane shows ``hung`` and nothing is dispatched to any host (step 1); a
+        dispatch not yet sent keeps its place."""
+        if message is None:
+            if self._hosts_hung.pop(host, None) is None:
+                return
+        else:
+            self._hosts_hung[host] = message
+        self._refresh_lane()
+        self._wake_up()
+
+    @property
+    def hosts_hung(self) -> tuple[str, ...]:
+        return tuple(self._hosts_hung)
 
     def busy(self) -> bool:
         """A VoxPop command is in flight (the guard's ``busy``)."""
@@ -1433,7 +1485,7 @@ class GpuArbiter:
         assert self._wake is not None
         while not self._closing:
             self._wake.clear()
-            if self._paused is not None or self._wedged is not None:
+            if self._paused is not None or self._wedged is not None or self._hosts_hung:
                 self._drop_kept_note()
                 self._busy = False
                 self._refresh_lane()
@@ -1526,6 +1578,8 @@ class GpuArbiter:
             return "wedged"
         if self._paused is not None:
             return "paused"
+        if self._hosts_hung:
+            return "hung"
         if self._recovery is not None and entry.request.priority != RECOVERY:
             return "recovering"
         if waiting:
@@ -1555,6 +1609,14 @@ class GpuArbiter:
             try:
                 client = await self._hosts.ensure_ready(r.host)
             except Exception as exc:
+                stop = self._stop_reason(entry)
+                if stop is not None:
+                    # The lane stopped meanwhile (wedged by a teardown that didn't settle, a hung
+                    # host, a pause, shutdown): the request keeps its place, as a wait would.
+                    log.warning("The %s host could not be made ready for %s (%s); it keeps its "
+                                "place (%s).", r.host, r.id, exc, stop)
+                    self._stopped(entry, stop, at="queued")
+                    return
                 log.exception("The %s host could not be made ready for %s.", r.host, r.id)
                 self._finish(entry, Outcome("error", code="host_unavailable",
                                             message=f"The {r.host} host isn't available: {exc}"),
@@ -1588,17 +1650,32 @@ class GpuArbiter:
 
     def _step_for(self, entry: _Entry, client: HostClient) -> Step:
         """The request's own command, or first its model's ``load`` when the host doesn't have
-        the model (the request is cold and keeps its place until it is warm)."""
+        the model (the request is cold and keeps its place until it is warm), or its voice's
+        ``voice.prepare`` after the host answered ``voice_unknown`` (§8.7.3)."""
         r = entry.request
         if r.cmd in MODEL_COMMANDS and r.cmd != "load":
             loaded = self._hosts.models(client.host) or frozenset()
             if r.model_key not in loaded:
                 return Step(r, self._lifecycle_id("load"),
                             {"cmd": "load", "model_key": r.model_key}, lifecycle=True)
-        return Step(r, r.id, dict(r.command), r.expected_s)
+        if entry.prepare_next and r.prepare is not None:
+            return Step(r, self._lifecycle_id("prepare"), dict(r.prepare), lifecycle=True)
+        return Step(r, entry.retry_id or r.id, dict(r.command), r.expected_s)
 
     def _lifecycle_id(self, kind: str) -> str:
         return f"{LIFECYCLE_PREFIX}{kind}:{next(self._lifecycle)}"
+
+    def _retry_id(self, request_id: str) -> str:
+        """A fresh req_id for sending a request's own command again: a host process refuses one
+        it has seen (§1.2.3). ``<id>.r<n>``, cut to fit; kept out of later requests' ids."""
+        n = 2
+        while True:
+            suffix = f".r{n}"
+            rid = request_id[:REQ_ID_MAX - len(suffix)] + suffix
+            if rid not in self._ids:
+                self._ids.add(rid)
+                return rid
+            n += 1
 
     # -- the lease (§10.3.4, §10.3.6, §10.8.1) -----------------------------------------------
 
@@ -1624,7 +1701,10 @@ class GpuArbiter:
 
         dir_mtime = gd.lease_dir_mtime_ns(self._lease.directory)
         self._wait_token = token
-        wait = self._lease.start_wait(client.fd, host=client.host, purpose=step.cmd,
+        # §10.9.7: the canary (the only `recovery` request) is its own `canary` section.
+        purpose = (CANARY_PURPOSE if step.request.priority == RECOVERY and not step.lifecycle
+                   else step.cmd)
+        wait = self._lease.start_wait(client.fd, host=client.host, purpose=purpose,
                                       on_event=event, on_done=done)
         self._note_kept = False                 # a kept waiter note is this wait's now
         stop: str | None = None
@@ -1813,7 +1893,27 @@ class GpuArbiter:
             if failed is None:
                 return None                     # retried once, as a new section
             return _End(failed, step.cmd, overrun_s=overrun, oom_failed=True)
+        elif (outcome.kind == "error" and outcome.code == "voice_unknown" and not step.lifecycle
+              and r.prepare is not None):
+            # §8.7.3: a restarted host's voice cache is empty. Its voice.prepare goes first (a
+            # lifecycle step, its own section), then the generation is retried once; a second
+            # voice_unknown for the same dispatch is `internal`.
+            if entry.cancelled:
+                return _End(Outcome("cancelled"), r.cmd, "queued")
+            if not entry.voice_retried:
+                log.info("The %s host doesn't hold voice %s for %s: preparing it, then retrying.",
+                         client.host, r.command.get("voice_key"), r.id)
+                entry.voice_retried = entry.prepare_next = True
+                entry.retry_id = self._retry_id(r.id)
+                entry.queued = True
+                return None
+            return _End(Outcome("error", code="internal", fatal=False,
+                                message=f"The {client.host} host lost voice "
+                                        f"{r.command.get('voice_key')} right after preparing it.",
+                                event=outcome.event), step.cmd, overrun_s=overrun)
         if step.lifecycle and outcome.kind == "done":
+            if step.cmd == "voice.prepare":
+                entry.prepare_next = False
             if entry.cancelled:                 # cancelled while its model loaded
                 return _End(Outcome("cancelled"), r.cmd, "queued")
             return None                         # its model is loaded: it keeps its place
@@ -2062,8 +2162,9 @@ class GpuArbiter:
         out: list[tuple[str, str | None, float | None]] = []
         if self._wedged is not None:
             out.append((WEDGED, self._wedged, None))
-        if self._hung is not None:
-            out.append((HUNG, self._hung, None))
+        if self._hung is not None or self._hosts_hung:
+            out.append((HUNG, self._hung if self._hung is not None
+                        else next(iter(self._hosts_hung.values())), None))
         recovering = self._incident_msg or self._recovery
         if recovering is not None:
             out.append((RECOVERING, recovering, None))

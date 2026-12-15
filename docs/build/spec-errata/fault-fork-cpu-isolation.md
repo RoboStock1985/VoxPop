@@ -1,0 +1,6 @@
+# Errata: fault-fork-cpu-isolation
+
+- **§9.11 #9 / §9.2: "`VOXPOP_GPU_LEASE_DIR` unset" is refused.** The built engine (lease-files, lb-patch-lease) instead falls back to `<app home>/tmp/fake-gpu-lease`, which can never be the real directory. Decision: keep the built behaviour; the test asserts that an unset variable creates nothing at the real lease path and uses the private fallback. The other cases (real directory, symlink to it, hard link to the real lock file, real home, real model cache) are refused with `VP_ERROR startup` as written.
+- **§5.6 test 10: "`paid_mode_*` can't be set to `live`".** `settings.update_settings` accepts `live` today (the paid layer is M2). Not asserted here; follow-up for the M2 paid-guard unit. Also no VoxPop provider adapters exist yet, so the test covers the SDK `GUARDED` constructors and `guard.check` for all four providers.
+- **§9.11 #7: `fork=3`.** The child sleeps 3 real seconds, which can end before the engine releases the lease. The test uses `fork=90` and kills the child itself in clean-up. The child is found by session id, because the host leads its own session and the child is re-parented the moment the host dies.
+- **§9.11 #9 library:** a fake engine given the real library path exits `VP_ERROR` with code `library` (§4.7), not `startup`; the test accepts either.

@@ -17,8 +17,9 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REPO =os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FORBIDDEN_PATHS = ("~/orpheus-tts-setup", "/mnt/c/repos/ChapterStream", "/mnt/c/repos/MusicPrompter",
                    "~/.local/share/lyrebird")
 
@@ -47,6 +48,11 @@ def locked_set(path):
             m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;\\]+)", line)
             if m:
                 out[norm(m.group(1))] = m.group(2)
+                continue
+            # a URL requirement (`torch @ https://.../torch-2.12.1%2Bcu130-cp312-...whl`): the wheel's version
+            whl_url = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*) @ \S*/[A-Za-z0-9_.]+?-([^-/]+)-[^/]*\.whl", line)
+            if whl_url:
+                out[norm(whl_url.group(1))] = whl_url.group(2).replace("%2B", "+").replace("%2b", "+")
     return out
 
 
@@ -123,16 +129,106 @@ def check_distributions(r, root, lockdoc, d):
         name = dist.metadata["Name"]
         if name:
             have[norm(name)] = dist.version
-    want = locked_set(os.path.join(d, "requirements.lock.txt"))
-    diff = ["%s: have %s, locked %s" % (k, have.get(k), want.get(k))
-            for k in sorted(set(have) | set(want)) if have.get(k) != want.get(k)]
+    if lockdoc.get("kind") == "clone":
+        want = locked_set(os.path.join(d, "pip-freeze.txt"))
+    elif lockdoc.get("kind") == "uv_project":
+        # what `uv sync --locked` installs here, recorded by `setup-engine.sh <env> lock` (w2-env-zonos3)
+        want = {norm(k): str(v) for k, v in (lockdoc.get("sync_set") or {}).items()}
+    else:
+        want = locked_set(os.path.join(d, "requirements.lock.txt"))
+    diff = []
+    if lockdoc.get("kind") == "uv_project":
+        diff += uv_project_problems(root, lockdoc)
+        if not want:
+            diff.append("env.lock.json has no sync_set. In WSL run: setup/setup-engine.sh <env> lock")
+    if lockdoc.get("kind") == "resolved":
+        for src in lockdoc.get("sources") or []:
+            if src.get("install") == "no_deps":  # SPEC 14.5 step 5: the one install outside the lock
+                found, problem = source_distribution(root, src)
+                if problem:
+                    diff.append(problem)
+                else:
+                    want[norm(found[0])] = found[1]
+    diff += ["%s: have %s, locked %s" % (k, have.get(k), want.get(k))
+             for k in sorted(set(have) | set(want)) if have.get(k) != want.get(k)]
     bad = [f for f in lockdoc.get("forbid", []) if norm(f) in have]
     r.ok("distributions", not diff and not bad,
          "installed set equals the lock (%d distributions); nothing forbidden" % len(want),
          "; ".join(diff + ["forbidden installed: " + b for b in bad]))
 
 
-def check_files(r, root):
+def source_distribution(root, src):
+    """A ``no_deps`` source of a resolved environment (decided in w2-env-chatterbox-v3): its
+    checkout ``<root>/src/<name>`` must be at the locked commit, and exactly the distribution
+    installed from it (its ``direct_url.json``) joins the lock's set. Returns ``((name, version),
+    None)`` or ``(None, problem)``."""
+    import importlib.metadata as md
+    checkout = os.path.join(root, "src", src.get("name") or "")
+    try:
+        with open(os.path.join(checkout, ".git", "HEAD"), encoding="utf-8") as f:
+            head = f.read().strip()
+    except OSError:
+        return None, "source %s: no checkout at %s" % (src.get("name"), checkout)
+    if head != src.get("commit"):
+        return None, "source %s: the checkout is at %s, locked %s" % (src.get("name"), head, src.get("commit"))
+    url = "file://" + os.path.realpath(checkout)
+    for dist in md.distributions():
+        try:
+            info = json.loads(dist.read_text("direct_url.json") or "null")
+        except ValueError:
+            continue
+        if isinstance(info, dict) and str(info.get("url") or "").rstrip("/") == url:
+            return (dist.metadata["Name"], dist.version), None
+    return None, "source %s is not installed from %s" % (src.get("name"), checkout)
+
+
+def uv_project_problems(root, lockdoc):
+    """A ``uv_project`` (decided in w2-env-zonos3): every source's checkout, under
+    ``<root>/src/``, is at its locked commit, and every distribution installed from a local
+    path (the editable workspace members and path dependencies) comes from inside ``<root>/src/``."""
+    import importlib.metadata as md
+    problems = []
+    env_prefix = "envs/%s/" % os.path.basename(os.path.normpath(root))
+    for src in lockdoc.get("sources") or []:
+        path = str(src.get("path") or "")
+        if not path.startswith(env_prefix + "src/"):
+            problems.append("source %s: path %r is not under %ssrc/" % (src.get("name"), path, env_prefix))
+            continue
+        checkout = os.path.join(root, path[len(env_prefix):])
+        try:
+            with open(os.path.join(checkout, ".git", "HEAD"), encoding="utf-8") as f:
+                head = f.read().strip()
+        except OSError:
+            problems.append("source %s: no checkout at %s" % (src.get("name"), checkout))
+            continue
+        if head != src.get("commit"):
+            problems.append("source %s: the checkout is at %s, locked %s" % (src.get("name"), head, src.get("commit")))
+    inside = os.path.realpath(os.path.join(root, "src")) + os.sep
+    for dist in md.distributions():
+        try:
+            info = json.loads(dist.read_text("direct_url.json") or "null")
+        except ValueError:
+            continue
+        url = str(info.get("url") or "") if isinstance(info, dict) else ""
+        local = urllib.parse.unquote(urllib.parse.urlparse(url).path) if url.startswith("file://") else ""
+        if local and not (os.path.realpath(local) + os.sep).startswith(inside):
+            problems.append("%s is installed from %s, outside %s" % (dist.metadata["Name"], url, inside))
+    return problems
+
+
+def check_files(r, root, lockdoc=None, d=None):
+    if lockdoc and lockdoc.get("kind") == "clone":
+        tools = load_env_tools()
+        sp = os.path.join(root, "lib", "python" + lockdoc["python"].rsplit(".", 1)[0], "site-packages")
+        want = os.path.join(d, "site-packages.sha256")
+        try:
+            with open(want, encoding="utf-8", newline="") as f:
+                ok = f.read() == tools.manifest_text(sp)
+        except OSError as e:
+            r.add("files", "fail", "cannot read %s: %s" % (want, e))
+            return
+        r.ok("files", ok, "site-packages.sha256 matches", "site-packages differs from site-packages.sha256")
+        return
     import importlib.metadata as md
     bad = []
     n = 0
@@ -205,9 +301,38 @@ def check_no_cuda_context(r):
     except OSError as e:
         r.add("no_cuda_context", "not_measurable", "cannot read /proc/self/fd: %s" % e)
         return
+    if problems and torch is not None and not torch.cuda.is_initialized():
+        # Decided in env-parity: importing torch (cu13) maps libcuda.so and transformers' flash-attention
+        # probe opens /dev/dxg, but no CUDA context exists (is_initialized() is false; no VRAM taken).
+        r.ok("no_cuda_context", True, "No CUDA context: torch.cuda.is_initialized() is false (note: %s)" % "; ".join(problems), "")
+        return
     r.ok("no_cuda_context", not problems,
          "No CUDA context: torch.cuda.is_initialized() is false, libcuda.so isn't mapped and /dev/dxg isn't open.",
          "; ".join(problems))
+
+
+def check_cuda_arch(r, lockdoc):
+    want = lockdoc.get("cuda_arch")
+    try:
+        import torch
+        flags = torch._C._cuda_getArchFlags()
+        archs = sorted(set(re.findall(r"sm_\d+", flags or "")))
+    except Exception as e:  # noqa: BLE001
+        r.add("cuda_arch", "fail", "cannot read torch's compiled architectures: %s" % e)
+        return
+    r.ok("cuda_arch", want in archs, "%s is in torch's compiled list" % want,
+         "%s is not in torch's compiled list %s" % (want, archs))
+
+
+def check_watermarker(r):
+    try:
+        import perth
+        ok = getattr(perth, "PerthImplicitWatermarker", None) is not None
+    except Exception as e:  # noqa: BLE001
+        r.add("watermarker", "fail", "import perth failed: %s" % e)
+        return
+    r.ok("watermarker", ok, "perth.PerthImplicitWatermarker is available",
+         "perth.PerthImplicitWatermarker is None")
 
 
 def check_no_torch(r):
@@ -219,6 +344,93 @@ def check_no_torch(r):
         r.add("no_torch", "fail", "import torch raised %s instead of ModuleNotFoundError" % type(e).__name__)
     else:
         r.add("no_torch", "fail", "torch is importable")
+
+
+# Models each host environment can load (SPEC 14.9's table); only `nq` is wired in this unit.
+WEIGHT_MODELS = {"nq": ("faster-whisper-large-v3", "faster-whisper-large-v3-turbo")}
+WEIGHT_FILES = {"faster-whisper-large-v3": ("config.json", "preprocessor_config.json", "model.bin",
+                                           "tokenizer.json", "vocabulary.json"),
+                "faster-whisper-large-v3-turbo": ("config.json", "preprocessor_config.json", "model.bin",
+                                                  "tokenizer.json", "vocabulary.json")}
+
+
+def _hash_file(path, want, size):
+    algo = "sha256" if len(want) == 64 else "sha1"
+    h = hashlib.new(algo)
+    if algo == "sha1":
+        h.update(b"blob %d\x00" % size)
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_weights(r, env, mode, app_home):
+    """SPEC 14.9 verification: quick = MANIFEST status, refs/main, existence, size and mtime_ns;
+    full = also re-hash every needed file offline against MANIFEST's hash."""
+    models_root = os.environ.get("VOXPOP_MODELS") or os.path.join(app_home, "models")
+    try:
+        with open(os.path.join(REPO, "setup", "models.lock.json"), encoding="utf-8") as f:
+            pins = {m["name"]: m for m in json.load(f)["models"]}
+        with open(os.path.join(models_root, "MANIFEST.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+    except (OSError, ValueError, KeyError) as e:
+        r.add("weights", "fail", "cannot read models.lock.json or MANIFEST.json under %s: %s. "
+              "In WSL run: setup/download-models.sh" % (models_root, e))
+        return
+    problems, n = [], 0
+    for name in WEIGHT_MODELS[env]:
+        pin = pins.get(name)
+        if pin is None:
+            problems.append("%s: not in setup/models.lock.json" % name)
+            continue
+        rev, repo = pin["revision"], pin["repo"]
+        hint = "In WSL run: setup/download-models.sh --only %s" % name
+        entry = (manifest.get("models") or {}).get(name) or {}
+        if entry.get("status") != "verified" or entry.get("revision") != rev:
+            problems.append("%s: MANIFEST.json entry is not verified at %s. %s" % (name, rev[:12], hint))
+            continue
+        hub = os.path.join(models_root, "hf", "hub", "models--" + repo.replace("/", "--"))
+        try:
+            with open(os.path.join(hub, "refs", "main"), encoding="utf-8") as f:
+                if f.read().strip() != rev:
+                    problems.append("%s: refs/main does not hold the pin. %s" % (name, hint))
+        except OSError:
+            problems.append("%s: refs/main is missing. %s" % (name, hint))
+        for fn in WEIGHT_FILES[name]:
+            path = os.path.join(hub, "snapshots", rev, fn)
+            known = (manifest.get("files") or {}).get("%s@%s:%s" % (repo, rev, fn))
+            try:
+                st = os.stat(path)
+            except OSError:
+                problems.append("%s: %s is missing. %s" % (name, fn, hint))
+                continue
+            n += 1
+            if not known:
+                problems.append("%s: %s has no MANIFEST.json entry. %s" % (name, fn, hint))
+            elif known.get("size") != st.st_size or known.get("mtime_ns") != st.st_mtime_ns:
+                problems.append("%s: %s differs from its MANIFEST.json size or mtime. %s" % (name, fn, hint))
+            elif mode == "full" and _hash_file(path, known["hash"], st.st_size) != known["hash"]:
+                problems.append("%s: %s hash differs from MANIFEST.json. %s" % (name, fn, hint))
+    r.ok("weights", not problems,
+         "%d weight files of %s present%s" % (n, ", ".join(WEIGHT_MODELS[env]),
+                                              " and re-hashed against MANIFEST.json" if mode == "full" else ""),
+         "; ".join(problems))
+
+
+def check_ctranslate2(r):
+    try:
+        import ctranslate2
+        v = ctranslate2.__version__
+        types = sorted(str(t) for t in ctranslate2.get_supported_compute_types("cpu"))
+    except Exception as e:  # noqa: BLE001
+        r.add("ctranslate2", "fail", "ctranslate2 cannot be used: %s" % e)
+        return
+    cvd = os.environ.get("CUDA_VISIBLE_DEVICES")
+    r.ok("ctranslate2", v == "4.9.2" and "int8" in types and cvd == "",
+         "ctranslate2 4.9.2; CPU types %s; CUDA_VISIBLE_DEVICES is empty" % ", ".join(types),
+         "ctranslate2 %s (need 4.9.2); int8 %s on the CPU; CUDA_VISIBLE_DEVICES is %r (need empty)"
+         % (v, "present" if "int8" in types else "absent", cvd))
 
 
 def run(env, mode, app_home):
@@ -235,12 +447,20 @@ def run(env, mode, app_home):
     pydir = check_python(r, root, lockdoc, app_home, mode)
     check_distributions(r, root, lockdoc, d)
     if mode == "full":
-        check_files(r, root)
+        check_files(r, root, lockdoc, d)
     check_sys_path(r, root, pydir)
     check_imports(r, lockdoc)
     check_no_cuda_context(r)
+    if lockdoc.get("cuda_arch"):
+        check_cuda_arch(r, lockdoc)
+    if env in ("chatterbox", "chatterbox-v3"):  # V3 builds the same Perth watermarker (w2-env-chatterbox-v3)
+        check_watermarker(r)
     if env == "control":
         check_no_torch(r)
+    if env == "nq":
+        check_ctranslate2(r)
+    if env in WEIGHT_MODELS:
+        check_weights(r, env, mode, app_home)
     state = "pass" if all(c["state"] in ("pass", "not_measurable") for c in r.checks) else "fail"
     doc = {"schema": 1, "env": env, "mode": mode, "state": state, "checked_at": now_z(),
            "env_lock_sha256": sha_file(lockjson), "python": sys.version.split()[0],

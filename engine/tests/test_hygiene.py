@@ -53,6 +53,15 @@ EXCEPTIONS: dict[str, str] = {
         "SPEC 10.11.1: the guard's fixture process tables include the sister app's processes",
     "engine/tests/fixtures/guard/scenarios.json":
         "SPEC 10.8.4, 10.8.7: scripted guard runs expect the sister app's key and sharing state",
+    f"tools/{_A}_patch.sh":
+        "SPEC 11.4: the dev-only tool that builds and tests the sister app's lease patch in a "
+        "throwaway clone, so it names that app's repository, package and variables",
+    "tools/lease_conformance.py":
+        "SPEC 11.3: the dev-only conformance script runs C3, C5 and C7 against the sister app's "
+        "patched lease module in the throwaway clone, so it names that app, its app id and its "
+        "package path",
+    f"patches/{_A}-gpu-lease-v1.diff":
+        "SPEC 11.4: the owner's diff for the sister app's repository; it is that app's code",
     # Added by the units that need them, e.g. the sweep fixtures (SPEC 9).
 }
 

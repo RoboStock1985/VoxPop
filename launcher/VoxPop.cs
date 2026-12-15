@@ -2120,6 +2120,7 @@ namespace VoxPop.Launcher
             http = new HttpClient(handler);
             http.Timeout = Timeout.InfiniteTimeSpan; // every call carries its own deadline
             http.DefaultRequestHeaders.ExpectContinue = false;
+            Secret = secret;
             if (secret != null)
             {
                 http.DefaultRequestHeaders.Add("X-VP-Launcher", secret);
@@ -2127,6 +2128,9 @@ namespace VoxPop.Launcher
         }
 
         public string BaseUrl { get; private set; }
+
+        /// <summary>The launcher secret this client sends, or null. Read only by the self-test's log scan.</summary>
+        internal string Secret { get; private set; }
 
         public Task<Dictionary<string, object>> GetAsync(string path, TimeSpan timeout)
         {
@@ -3098,8 +3102,8 @@ namespace VoxPop.Launcher
         }
 
         /// <summary>
-        /// The quit chain of SPEC 4.10 steps 1 to 6: VRAM before -> POST /api/v1/admin/shutdown (reason "quit" or
-        /// "restart") -> watch the drain by the engine's own deadlines -> relay stopped -> settled VRAM. Nothing is
+        /// The quit chain of SPEC 4.10 steps 1 to 6: VRAM before -> POST /api/v1/admin/shutdown (body mode "graceful", or
+        /// "session_ending" for reason session_ending; SPEC 5 route table, not 4.10's "reason") -> watch the drain by the engine's own deadlines -> relay stopped -> settled VRAM. Nothing is
         /// ever stopped by force or signalled; the only way a still-running engine is left is the owner's choice at the backstop.
         /// </summary>
         internal async Task<StopReport> StopAsync(string reason, StopHooks hooks)
@@ -3112,7 +3116,7 @@ namespace VoxPop.Launcher
             {
                 try
                 {
-                    await Api.PostAsync("/api/v1/admin/shutdown", new Dictionary<string, object> { { "reason", reason } },
+                    await Api.PostAsync("/api/v1/admin/shutdown", new Dictionary<string, object> { { "mode", reason == "session_ending" ? "session_ending" : "graceful" } },
                         Timeouts.Request);
                     Log.Info("Engine shutdown requested (" + reason + ")");
                 }
@@ -5188,7 +5192,7 @@ namespace VoxPop.Launcher
             report.AppendLine("VoxPop launcher self-test");
             foreach (Check c in checks)
             {
-                report.AppendLine("  " + (c.Passed ? "PASS" : "FAIL") + "  " + c.Name.PadRight(15) + c.Detail);
+                report.AppendLine("  " + (c.Passed ? "PASS" : "FAIL") + "  " + c.Name.PadRight(19) + c.Detail);
             }
             report.Append("RESULT: " + (ok ? "PASS" : "FAIL") + " (" + passed + "/" + checks.Count + " checks) in " +
                           Seconds(clock.Elapsed));
@@ -5233,7 +5237,12 @@ namespace VoxPop.Launcher
                 if (session != null)
                 {
                     EngineInfo info = session.Info;
-                    Add(checks, "engine start", info.Fake,
+                    // StartAsync already refused a VP_READY whose roots differ from the throwaway ones; this restates
+                    // it, and also proves none of them is the real app home (SPEC 4.12 check 4).
+                    string[] roots = { info.Home, info.Library, info.LeaseDir, info.Models };
+                    bool rootsOk = roots.All(r => r != null && r.StartsWith(root + "/", StringComparison.Ordinal));
+                    Add(checks, "engine start", info.Fake && rootsOk,
+                        (rootsOk ? "" : "roots are not all under " + root + " [" + string.Join(", ", roots) + "]; ") +
                         "ready and reachable after " + Seconds(started.Elapsed) + ": port " + info.Port + ", pid " + info.Pid +
                         ", ips [" + string.Join(", ", info.Ips) + "], version " + info.Version +
                         (info.Fake ? ", fake worker" : ", NOT the fake worker"));
@@ -5241,18 +5250,21 @@ namespace VoxPop.Launcher
                         ? "direct: " + session.Api.BaseUrl + "/api/health"
                         : "through the relay to " + session.RelayTarget + " (WSL localhost forwarding is not working)");
                     await CheckAuthAsync(session, checks);
-                    await CheckNonceAsync(session, checks);
+                    string nonce = await CheckNonceAsync(session, checks);
                     await CheckStatusAsync(session, checks);
                     await CheckHostAsync(session, checks);
                     await CheckRelayAsync(session, checks);
+                    await CheckPowerAsync(session, checks);
                     StopReport report = await session.StopAsync("quit", null);
                     stopped = true;
+                    CheckLogs(paths, session, nonce, checks);
                     Add(checks, "quit chain", report.Graceful && report.ExitCode == 0,
                         report.Method + " in " + Seconds(report.Duration) + ", exit code " +
                         (report.ExitCode.HasValue ? report.ExitCode.ToString() : "n/a") +
                         ", VP_EXIT " + (report.ExitReason ?? "not printed") +
                         ", VRAM " + StopReport.Mb(report.VramBeforeMb) + " -> " + StopReport.Mb(report.VramAfterMb) +
                         (report.Problems.Count > 0 ? "; " + string.Join("; ", report.Problems) : ""));
+                    CheckLeftovers(paths, fakeRoot, checks);
                 }
             }
             catch (Exception ex)
@@ -5291,18 +5303,113 @@ namespace VoxPop.Launcher
             }
         }
 
-        private static async Task CheckNonceAsync(EngineSession session, List<Check> checks)
+        private static async Task<string> CheckNonceAsync(EngineSession session, List<Check> checks)
         {
+            string nonce = Secrets.NewToken(16);
             try
             {
                 await session.Api.PostAsync("/api/v1/admin/nonces",
-                    new Dictionary<string, object> { { "nonce", Secrets.NewToken(16) } }, Timeouts.Request);
+                    new Dictionary<string, object> { { "nonce", nonce } }, Timeouts.Request);
                 Add(checks, "nonce", true, "a one-time window nonce was registered");
             }
             catch (EngineApiException ex)
             {
                 Add(checks, "nonce", false, ex.Message);
             }
+            return nonce;
+        }
+
+        /// <summary>SPEC 4.12 check 11: the suspend and resume events the tray forwards (SPEC 4.9) are accepted.</summary>
+        private static async Task CheckPowerAsync(EngineSession session, List<Check> checks)
+        {
+            try
+            {
+                foreach (string ev in new[] { "suspend", "resume" })
+                {
+                    await session.Api.PostAsync("/api/v1/admin/power", new Dictionary<string, object> { { "event", ev } },
+                        Timeouts.Request);
+                }
+                Add(checks, "power", true, "suspend, then resume, accepted");
+            }
+            catch (EngineApiException ex)
+            {
+                Add(checks, "power", false, ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// SPEC 4.12 check 12: neither the launcher log nor the engine log holds the secret, the nonce or the health
+        /// token. Run after the engine stopped, so both files are complete; it is reported before the quit chain, as in the table.
+        /// </summary>
+        private static void CheckLogs(AppPaths paths, EngineSession session, string nonce, List<Check> checks)
+        {
+            var secrets = new Dictionary<string, string>();
+            secrets["secret"] = session.Api.Secret;
+            secrets["nonce"] = nonce;
+            secrets["health token"] = session.Info.HealthToken;
+            string stamp = Log.DateStamp;
+            var leaks = new List<string>();
+            int scanned = 0;
+            foreach (string name in new[] { "launcher-" + stamp + ".log", "engine-" + stamp + ".log" })
+            {
+                string text;
+                try
+                {
+                    using (var fs = new FileStream(Path.Combine(paths.LogDir, name), FileMode.Open, FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete))
+                    using (var reader = new StreamReader(fs, Encoding.UTF8))
+                    {
+                        text = reader.ReadToEnd();
+                    }
+                }
+                catch (IOException ex)
+                {
+                    leaks.Add(name + " unreadable: " + ex.Message);
+                    continue;
+                }
+                scanned++;
+                foreach (KeyValuePair<string, string> pair in secrets)
+                {
+                    if (!string.IsNullOrEmpty(pair.Value) && text.IndexOf(pair.Value, StringComparison.Ordinal) >= 0)
+                    {
+                        leaks.Add("the " + pair.Key + " is in " + name);
+                    }
+                }
+            }
+            Add(checks, "no secrets logged", leaks.Count == 0 && scanned == 2, leaks.Count == 0
+                ? "the secret, the nonce and the health token appear in neither log"
+                : string.Join("; ", leaks));
+        }
+
+        /// <summary>
+        /// SPEC 4.12 check 14: no process of the throwaway home remains, listed read-only by the e2e harness's
+        /// ui/e2e/wsl-procs.sh (list mode, never --kill). The engine may need a moment to go, so it retries for 10 s.
+        /// </summary>
+        private static void CheckLeftovers(AppPaths paths, FakeRoot root, List<Check> checks)
+        {
+            string script = AppPaths.ToWslPath(Path.Combine(paths.RepoRoot, "ui", "e2e", "wsl-procs.sh"));
+            string output = "";
+            int code = -1;
+            try
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    code = WslTools.Run(paths, new List<string> { "/bin/bash", script, root.Home }, TimeSpan.FromSeconds(30), out output);
+                    if (code != 0 || output.Length == 0)
+                    {
+                        break;
+                    }
+                    Thread.Sleep(1000);
+                }
+            }
+            catch (LauncherException ex)
+            {
+                Add(checks, "no leftovers", false, ex.Message);
+                return;
+            }
+            Add(checks, "no leftovers", code == 0 && output.Length == 0, code != 0
+                ? "wsl-procs.sh exited " + code + ": " + output
+                : output.Length == 0 ? "no process of " + root.Home + " remains" : "still running: " + output.Replace("\n", " | "));
         }
 
         private static async Task CheckStatusAsync(EngineSession session, List<Check> checks)

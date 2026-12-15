@@ -1,0 +1,493 @@
+{
+  "schema": 1,
+  "chips": [
+    {
+      "row": 1,
+      "key": "stopping_in_flight",
+      "preview": false,
+      "chip": {
+        "state": "stopping",
+        "reason": null,
+        "tone": "busy",
+        "text": "Finishing the current line…",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 1,
+      "key": "stopping_idle",
+      "preview": false,
+      "chip": {
+        "state": "stopping",
+        "reason": null,
+        "tone": "busy",
+        "text": "Shutting down…",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 2,
+      "key": "gpu_wedged",
+      "preview": false,
+      "chip": {
+        "state": "blocked",
+        "reason": "gpu_wedged",
+        "tone": "alert",
+        "text": "GPU needs a WSL restart",
+        "detail": "The GPU didn't release its memory after an error, so GPU work is paused. Restarting WSL frees it. A restart also stops ComfyUI and Narrator Pro. VoxPop never restarts WSL itself; after you do, start VoxPop again and it comes back paused.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "restart_help",
+          "open_incident"
+        ]
+      }
+    },
+    {
+      "row": 3,
+      "key": "host_hung",
+      "preview": false,
+      "chip": {
+        "state": "blocked",
+        "reason": "host_hung",
+        "tone": "alert",
+        "text": "Chatterbox isn't responding",
+        "detail": "Chatterbox has been inside one GPU call for 7 min, longer than its expected 2 min. VoxPop never stops an engine inside a GPU call on its own, because that can leave the GPU needing a WSL restart. Its stack traces are in the log.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "keep_waiting",
+          "stop_hung"
+        ]
+      }
+    },
+    {
+      "row": 4,
+      "key": "incident",
+      "preview": false,
+      "chip": {
+        "state": "recovering",
+        "reason": "incident",
+        "tone": "alert",
+        "text": "Recovering from a GPU error",
+        "detail": "A GPU error stopped Chatterbox. VoxPop is waiting for GPU memory to settle. Lines in flight go back in the queue, and this doesn't count against their NQ retries.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "open_incident"
+        ]
+      }
+    },
+    {
+      "row": 5,
+      "key": "breaker",
+      "preview": false,
+      "chip": {
+        "state": "paused",
+        "reason": "breaker",
+        "tone": "alert",
+        "text": "GPU work paused after 3 errors",
+        "detail": "3 GPU errors in 10 min, so GPU work is paused. Each error has an incident note. Resuming runs a test line first.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "resume",
+          "open_incident"
+        ]
+      }
+    },
+    {
+      "row": 6,
+      "key": "checker_down",
+      "preview": false,
+      "chip": {
+        "state": "blocked",
+        "reason": "checker_down",
+        "tone": "alert",
+        "text": "Checker stopped · 12 takes unchecked",
+        "detail": "The checker (NQ) stopped and couldn't restart: its environment is missing. New takes are kept but stay unchecked until it runs again.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 7,
+      "key": "sleep",
+      "preview": false,
+      "chip": {
+        "state": "paused",
+        "reason": "sleep",
+        "tone": "waiting",
+        "text": "Paused for sleep",
+        "detail": "Windows is going to sleep. Work stopped at a line boundary, and a test line runs after it wakes.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 8,
+      "key": "after_sleep",
+      "preview": false,
+      "chip": {
+        "state": "recovering",
+        "reason": "after_sleep",
+        "tone": "busy",
+        "text": "Checking the GPU after sleep",
+        "detail": "A test line runs in a fresh engine before work continues.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 9,
+      "key": "quiet_room",
+      "preview": true,
+      "chip": {
+        "state": "paused",
+        "reason": "quiet_room",
+        "tone": "waiting",
+        "text": "Quiet room · GPU work paused",
+        "detail": "The mic is armed, so GPU and heavy CPU work wait until you disarm it.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 10,
+      "key": "paused_user",
+      "preview": false,
+      "chip": {
+        "state": "paused",
+        "reason": "user",
+        "tone": "waiting",
+        "text": "Paused · 4 lines waiting",
+        "detail": "You paused GPU work. Nothing new starts until you resume.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "resume"
+        ]
+      }
+    },
+    {
+      "row": 10,
+      "key": "paused_user_empty",
+      "preview": false,
+      "chip": {
+        "state": "paused",
+        "reason": "user",
+        "tone": "waiting",
+        "text": "Paused",
+        "detail": "You paused GPU work. Nothing new starts until you resume.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "resume"
+        ]
+      }
+    },
+    {
+      "row": 11,
+      "key": "paused_restart",
+      "preview": false,
+      "chip": {
+        "state": "paused",
+        "reason": "restart",
+        "tone": "waiting",
+        "text": "Paused after a restart · 1 line waiting",
+        "detail": "VoxPop restarted while work was in progress, so it came back paused. Takes already saved are safe; resume when you're ready.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "resume"
+        ]
+      }
+    },
+    {
+      "row": 12,
+      "key": "lease",
+      "preview": false,
+      "chip": {
+        "state": "waiting",
+        "reason": "lease",
+        "tone": "waiting",
+        "text": "Waiting for the GPU: Narrator Pro is using it",
+        "detail": "Narrator Pro holds the GPU lease (generating audio), and has for 2 min. VoxPop starts as soon as it's free; the apps take turns between lines.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "cancel_wait"
+        ]
+      }
+    },
+    {
+      "row": 13,
+      "key": "foreign_app",
+      "preview": false,
+      "chip": {
+        "state": "waiting",
+        "reason": "foreign_app",
+        "tone": "waiting",
+        "text": "Waiting for the GPU: Image Studio has 9.6 GB loaded",
+        "detail": "Image Studio has a model loaded on the GPU (9.6 GB). Starting beside it is unproven on this machine, so VoxPop waits. You can proceed anyway; VoxPop remembers that for Image Studio and notes it in every incident report.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "proceed_unproven",
+          "cancel_wait"
+        ]
+      }
+    },
+    {
+      "row": 14,
+      "key": "memory_gpu",
+      "preview": false,
+      "chip": {
+        "state": "waiting",
+        "reason": "memory",
+        "tone": "waiting",
+        "text": "Waiting for GPU memory · 2.1 GB short",
+        "detail": "Starting Chatterbox needs 7.0 GB with 2.0 GB kept spare, and 6.9 GB is free.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "cancel_wait"
+        ]
+      }
+    },
+    {
+      "row": 14,
+      "key": "memory_ram",
+      "preview": false,
+      "chip": {
+        "state": "waiting",
+        "reason": "memory",
+        "tone": "waiting",
+        "text": "Waiting for memory · 1.0 GB short",
+        "detail": "Starting Chatterbox needs 8.0 GB with 4.0 GB kept spare, and 11.0 GB is free.",
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "cancel_wait"
+        ]
+      }
+    },
+    {
+      "row": 15,
+      "key": "loading",
+      "preview": false,
+      "chip": {
+        "state": "working",
+        "reason": "loading",
+        "tone": "busy",
+        "text": "Loading Chatterbox · under a minute",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": 45,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause"
+        ]
+      }
+    },
+    {
+      "row": 15,
+      "key": "loading_eta",
+      "preview": false,
+      "chip": {
+        "state": "working",
+        "reason": "loading",
+        "tone": "busy",
+        "text": "Loading Chatterbox · about 3 min",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": 150,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause"
+        ]
+      }
+    },
+    {
+      "row": 16,
+      "key": "unloading",
+      "preview": false,
+      "chip": {
+        "state": "working",
+        "reason": "unloading",
+        "tone": "busy",
+        "text": "Unloading Chatterbox",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 17,
+      "key": "rendering_booth",
+      "preview": false,
+      "chip": {
+        "state": "working",
+        "reason": "rendering",
+        "tone": "busy",
+        "text": "Performing 3 lines",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": 20,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause"
+        ]
+      }
+    },
+    {
+      "row": 17,
+      "key": "rendering_run",
+      "preview": true,
+      "chip": {
+        "state": "working",
+        "reason": "rendering",
+        "tone": "busy",
+        "text": "Performing ch 9 · 312/1,840 · about 2 h left",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": {
+          "done": 312,
+          "total": 1840
+        },
+        "eta_s": 7200,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause",
+          "cancel_run"
+        ]
+      }
+    },
+    {
+      "row": 18,
+      "key": "checking_booth",
+      "preview": false,
+      "chip": {
+        "state": "working",
+        "reason": "checking",
+        "tone": "busy",
+        "text": "Checking 1 line",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause"
+        ]
+      }
+    },
+    {
+      "row": 18,
+      "key": "checking_run",
+      "preview": true,
+      "chip": {
+        "state": "working",
+        "reason": "checking",
+        "tone": "busy",
+        "text": "Checking ch 9 · 312/1,840 · about 1 h left",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": {
+          "done": 312,
+          "total": 1840
+        },
+        "eta_s": 3599,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": [
+          "pause",
+          "cancel_run"
+        ]
+      }
+    },
+    {
+      "row": 19,
+      "key": "mastering",
+      "preview": true,
+      "chip": {
+        "state": "working",
+        "reason": "mastering",
+        "tone": "busy",
+        "text": "Mastering ch 9",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    },
+    {
+      "row": 20,
+      "key": "idle",
+      "preview": false,
+      "chip": {
+        "state": "idle",
+        "reason": null,
+        "tone": "neutral",
+        "text": "Ready",
+        "detail": null,
+        "gpu_text": "GPU 14.2/31.8 GB",
+        "progress": null,
+        "eta_s": null,
+        "since_at": "2026-12-08T18:15:00.000Z",
+        "actions": []
+      }
+    }
+  ]
+}

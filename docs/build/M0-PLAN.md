@@ -3279,3 +3279,19 @@ Every file a unit owns, with its origin (SPEC §2.1: **E** existed before M0 · 
 | `ui/tsconfig.test.json` | K | `skel-ui-build` |
 | `ui/vite.config.ts` | A | `skel-ui-build` |
 
+
+## Addendum, 2026-12-10: two units added (decided by Claude, owner to review)
+
+- **engine-wiring.** Wires the GPU stack, the flow and the scheduler's events into the live engine.
+  - `slice-t0` found that no unit did this: on a live fake engine, `POST /api/v1/booth/segments`
+    answered 503, "The flow isn't running yet". See `spec-errata/slice-t0.md`.
+  - `slice-t0` now depends on it.
+- **suite-green.** Clears the three full-suite failures that every unit since about 07:00 has
+  reported as "not mine":
+  - the sister-app-name hygiene hits;
+  - the stale `test_quit_chain_steps`;
+  - the `test_fake_device` timing flake.
+
+  `m0-fake-exit` now depends on it.
+
+Both are in `m0-units.json`, which now has 148 units, and in the build script.

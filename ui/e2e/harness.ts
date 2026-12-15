@@ -17,7 +17,7 @@
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, open, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +27,15 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 
 export const CHROME = process.env['VOXPOP_E2E_CHROME'] ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 export const DISTRO = process.env['VOXPOP_E2E_DISTRO'] ?? 'Ubuntu';
+
+/** The e2e port (ง9.8.2): 8694 by default, movable only to 8691-8693 (ง1.7). */
+export function e2ePort(name: 'VOXPOP_E2E_PORT' | 'VOXPOP_E2E_AUTH_PORT' = 'VOXPOP_E2E_PORT'): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return 8694;
+  const port = Number(raw);
+  if (![8691, 8692, 8693, 8694].includes(port)) throw new Error(`${name}=${raw}: only 8691-8694 are allowed (SPEC ง1.7)`);
+  return port;
+}
 
 /** 'C:\\x\\y' -> '/mnt/c/x/y' (the engine's config.win_to_wsl, for the paths we pass to WSL). */
 export function winToWsl(path: string): string {
@@ -105,11 +114,15 @@ export function runWsl(args: string[], timeoutMs = 60_000): Promise<CommandResul
 
 export interface EngineOptions {
   /** Preferred port (the engine reports the one it really bound in VP_READY). */
-  port: number;
+  port?: number;
   /** 'dev' = --dev-no-auth; 'launcher' = --launcher-stdin with a random secret on stdin. */
   auth: 'dev' | 'launcher';
   /** Fake worker pace in seconds of sleep per second of audio (the engine's default is 0.05). */
   fakeSecPerSec?: number;
+  /** VOXPOP_FAKE_TIME_SCALE: shrinks the engine's long waits (ง9.6.5). */
+  timeScale?: number;
+  /** VOXPOP_FAKE_CRASH_AT: `<point>[#<n>]` (ง9.6.6). */
+  crashAt?: string;
 }
 
 export interface ReadyInfo {
@@ -118,6 +131,14 @@ export interface ReadyInfo {
   ips: string[];
   version: string;
   fake: boolean;
+}
+
+export interface LedgerEntry {
+  kind: 'enter' | 'exit';
+  ns: bigint;
+  pid: number;
+  host: string;
+  reqId: string;
 }
 
 export class ApiFailure extends Error {
@@ -149,6 +170,7 @@ export class Engine {
   private readonly exitWaiters: (() => void)[] = [];
   private readonly readyWaiters: ReadyWaiter[] = [];
   private readonly logLines: string[] = [];
+  private devicePatch: Record<string, unknown> = {};
 
   private constructor(child: ChildProcessWithoutNullStreams, secret: string | null, homeWsl: string, winRoot: string) {
     this.child = child;
@@ -176,14 +198,20 @@ export class Engine {
     const args = [
       '-d', DISTRO, '--exec', '/bin/bash', `${REPO_WSL}/engine/run-engine.sh`,
       '--fake', opts.auth === 'dev' ? '--dev-no-auth' : '--launcher-stdin',
-      '--port', String(opts.port), '--home', homeWsl, '--library', library,
+      '--port', String(opts.port ?? e2ePort()), '--home', homeWsl, '--library', library,
     ];
+    // Root layout of ง9.8.1: home, library (under %TEMP%, so Windows paths can be checked), lease, models.
+    const lease = `${homeWsl.replace(/\/home$/, '')}/lease`;
+    const models = `${homeWsl.replace(/\/home$/, '')}/models`;
+    await runWsl(['mkdir', '-p', '--', homeWsl, lease, models]);
     const env: NodeJS.ProcessEnv = { ...process.env };
-    if (opts.fakeSecPerSec !== undefined) {
-      // WSLENV carries the variable across the Windows -> WSL boundary.
-      env['VOXPOP_FAKE_SEC_PER_SEC'] = String(opts.fakeSecPerSec);
-      env['WSLENV'] = [process.env['WSLENV'], 'VOXPOP_FAKE_SEC_PER_SEC/u'].filter(Boolean).join(':');
-    }
+    const pass: Record<string, string> = { VOXPOP_GPU_LEASE_DIR: lease, VOXPOP_MODELS: models, VOXPOP_NETGUARD: '1' };
+    if (opts.fakeSecPerSec !== undefined) pass['VOXPOP_FAKE_SEC_PER_SEC'] = String(opts.fakeSecPerSec);
+    if (opts.timeScale !== undefined) pass['VOXPOP_FAKE_TIME_SCALE'] = String(opts.timeScale);
+    if (opts.crashAt !== undefined) pass['VOXPOP_FAKE_CRASH_AT'] = opts.crashAt;
+    Object.assign(env, pass);
+    // WSLENV carries the variables across the Windows -> WSL boundary (/u: Windows -> WSL only).
+    env['WSLENV'] = [process.env['WSLENV'], ...Object.keys(pass).map((k) => `${k}/u`)].filter(Boolean).join(':');
     const engine = new Engine(spawn('wsl.exe', args, { windowsHide: true, env }), secret, homeWsl, winRoot);
     // The secret is the first stdin line; stdin then stays open as the lifeline (SPEC ยง5).
     if (secret !== null) engine.child.stdin.write(`${secret}\n`);
@@ -264,16 +292,44 @@ export class Engine {
     return join(this.winRoot, 'library');
   }
 
+  /** Writes `<home>/fake/device.json` (the scripted machine, ง9.6.1); fields merge over the last write. */
+  async device(patch: Record<string, unknown>): Promise<void> {
+    this.devicePatch = { ...this.devicePatch, ...patch };
+    const dir = join(this.winRoot, 'fake-staging');
+    await mkdir(dir, { recursive: true });
+    const staged = join(dir, 'device.json');
+    await writeFile(staged, JSON.stringify(this.devicePatch));
+    const target = `${this.homeWsl}/fake`;
+    // Copy then rename inside WSL, so the engine never reads a half-written file.
+    const res = await runWsl(['/bin/bash', '-c', 'mkdir -p "$1" && cp "$2" "$1/device.json.tmp" && mv "$1/device.json.tmp" "$1/device.json"', 'x', target, winToWsl(staged)]);
+    if (res.code !== 0) throw new Error(`Writing device.json failed: ${res.stderr}`);
+  }
+
+  /** The section ledger (ง9.6.4), parsed; empty before the first section. */
+  async ledger(): Promise<LedgerEntry[]> {
+    const res = await runWsl(['/bin/bash', '-c', 'cat "$1" 2>/dev/null || true', 'x', `${this.homeWsl}/fake/sections.log`]);
+    const out: LedgerEntry[] = [];
+    for (const line of res.stdout.split('\n')) {
+      const p = line.trim().split(/\s+/);
+      if (p.length !== 5 || (p[0] !== 'enter' && p[0] !== 'exit')) {
+        if (line.trim() !== '') throw new Error(`sections.log line is malformed: ${line}`);
+        continue;
+      }
+      out.push({ kind: p[0], ns: BigInt(p[1] as string), pid: Number(p[2]), host: p[3] as string, reqId: p[4] as string });
+    }
+    return out;
+  }
+
   /** The last lines the engine printed (for failure messages). */
   logTail(n = 60): string {
     return this.logLines.slice(-n).join('\n');
   }
 
-  /** JSON API call from Node; with a launcher secret it authenticates as the launcher. */
+  /** JSON API call from Node (`path` is the full path, e.g. /api/v1/state); as the launcher when there is a secret. */
   async api<T = Record<string, unknown>>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (this.secret !== null) headers['X-LB-Launcher'] = this.secret;
+    if (this.secret !== null) headers['X-VP-Launcher'] = this.secret;
     const res = await fetch(`${this.url}${path}`, {
       method,
       headers,
@@ -299,7 +355,7 @@ export class Engine {
 
   /**
    * Stops the engine and proves nothing of it is left. `how` picks the launcher path to test:
-   * 'admin' = POST /api/admin/shutdown, 'stdin' = close the lifeline. Escalates to SIGTERM and
+   * 'admin' = POST /api/v1/admin/shutdown, 'stdin' = close the lifeline. Escalates to SIGTERM and
    * SIGKILL of the VP_READY pid (a process this harness started) only if that fails.
    * `graceful` is true when the chosen path alone ended the engine with exit code 0.
    */
@@ -307,7 +363,7 @@ export class Engine {
     let graceful = true;
     if (!this.exited) {
       if (how === 'admin') {
-        await this.api('POST', '/api/admin/shutdown', { mode: 'graceful' }).catch((err: unknown) => {
+        await this.api('POST', '/api/v1/admin/shutdown', { mode: 'graceful' }).catch((err: unknown) => {
           console.warn(`[e2e] shutdown call failed: ${err instanceof Error ? err.message : String(err)}`);
         });
       } else {
@@ -339,6 +395,7 @@ export class Engine {
 async function removeTempDirs(homeWsl: string, winRoot: string): Promise<void> {
   const top = homeWsl.replace(/\/home$/, '');
   if (!/^\/tmp\/vp-e2e-[0-9a-f]{8}$/.test(top)) throw new Error(`Refusing to remove ${top}`);
+  if (!/[\\/]vp-e2e-[0-9a-f]{8}-[A-Za-z0-9]{6}$/.test(winRoot) || !winRoot.startsWith(tmpdir())) throw new Error(`Refusing to remove ${winRoot}`);
   await runWsl(['rm', '-rf', '--', top]).catch((err: unknown) => console.warn(`[e2e] could not remove ${top}: ${String(err)}`));
   await rm(winRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch((err: unknown) =>
     console.warn(`[e2e] could not remove ${winRoot}: ${String(err)}`),
@@ -451,4 +508,15 @@ export async function fileHead(path: string, n = 16): Promise<Buffer> {
   } finally {
     await handle.close();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Nothing written into the repo (ง2.6)
+// ---------------------------------------------------------------------------
+
+/** Untracked files under engine/ and ui/ (git status through WSL); compare before and after a run. */
+export async function untrackedInRepo(): Promise<string[]> {
+  const res = await runWsl(['git', '-C', REPO_WSL, 'ls-files', '--others', '--exclude-standard', '--', 'engine', 'ui']);
+  if (res.code !== 0) throw new Error(`git ls-files failed: ${res.stderr}`);
+  return res.stdout.split('\n').filter((l) => l.trim() !== '').sort();
 }

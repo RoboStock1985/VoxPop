@@ -3,6 +3,7 @@
  * session or the engine cannot be reached (SPEC §18.6.4). Plain markup with
  * `vp-` classes; the kit's primitives replace the buttons when they land.
  */
+import { Button, Spinner } from '../kit/Button';
 import { BOOT_RETRY_MS, bootstrap } from '../state/bootstrap';
 import { useSession, type SessionStatus } from '../state/session';
 
@@ -38,29 +39,33 @@ export function SessionScreen({ status }: { status: Exclude<SessionStatus, 'read
   const copy = COPY[status];
   return (
     <div className="flex h-full items-center justify-center p-8">
-      <section className="vp-card w-full max-w-[560px]" data-status={status} aria-live="polite">
-        <header className="flex items-center gap-4 px-6 pt-6 pb-4">
-          <span className="vp-wordmark">VoxPop</span>
+      <section className="w-full max-w-[560px] rounded-lg bg-raised text-ink shadow-raised" data-status={status} aria-live="polite">
+        <header className="flex items-center gap-3 px-6 pt-6 pb-4">
+          <img src="/voxpop.svg" width={48} height={48} alt="" />
+          <span className="text-lg font-semibold">VoxPop</span>
         </header>
         <div className="flex flex-col gap-4 px-6 pb-6">
-          <h1 className="text-xl font-semibold">{copy.title}</h1>
+          <h1 className="flex items-center gap-3 text-xl font-semibold">
+            {status === 'booting' ? <Spinner /> : null}
+            {copy.title}
+          </h1>
           {copy.lines.map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line} className="text-ink-2">
+              {line}
+            </p>
           ))}
-          {detail ? <p className="vp-well font-mono text-[13px] break-words">{detail}</p> : null}
+          {detail ? <p className="rounded-md bg-sunken p-3 font-mono text-[13px] break-words">{detail}</p> : null}
           {status === 'unreachable' ? (
             <div className="flex items-center gap-4">
-              <button type="button" className="vp-btn" data-variant="primary" onClick={() => void bootstrap()}>
+              <Button variant="primary" onClick={() => void bootstrap()}>
                 Retry now
-              </button>
-              <span className="text-sm">Retrying every {BOOT_RETRY_MS / 1000} s.</span>
+              </Button>
+              <span className="text-sm text-ink-2">Retrying every {BOOT_RETRY_MS / 1000} s.</span>
             </div>
           ) : null}
           {status === 'expired' || status === 'no-session' ? (
             <div>
-              <button type="button" className="vp-btn" onClick={() => window.location.reload()}>
-                Reload this window
-              </button>
+              <Button onClick={() => window.location.reload()}>Reload this window</Button>
             </div>
           ) : null}
         </div>

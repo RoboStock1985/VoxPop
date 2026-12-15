@@ -1,0 +1,6 @@
+# ui-chip errata
+
+- **§18.8.7 announcements, first chip.** The spec doesn't say whether the first chip seen is announced. Decision: it is the baseline and is not announced; only later changes of `state` or `reason` are.
+- **§18.8.5 action routes.** The spec names effects, not routes, and the UI client has no cancel-wait or cancel-run route. Decisions: `pause`/`cancel_wait` call `api.pauseQueue()` (withdrawn work returns to the queue, paused); `resume` calls `resumeGpuLane()` after reason `breaker` (with the confirmation), else `resumeQueue()`; `keep_waiting`/`stop_hung` call `decideHost` on the lease holder's host (else the first bound/any host); `proceed_unproven` uses the guard's first app; `cancel_run` shows but does nothing until M1b (no runs).
+- **§18.8.6 popover.** Spend is omitted (M2/M4b). "Last incident" is fetched with `api.incident(last_id)` on open and shown only when it opened within 24 h. The confirmation wording for `resume` omits the count and window (the chip has no such fields). "Messages" in the footer clicks the top bar's Messages button (no shared store flag exists).
+- **§18.8.7 pulse.** `index.css` has no pulse keyframes and isn't mine, so ChipDot injects a small `<style>` with `vp-chip-pulse`; reduced motion turns it off via the `reduced:` variant.

@@ -1,0 +1,325 @@
+{
+ "schema": 1,
+ "vectors": [
+  {
+   "kind": "count",
+   "input": 0,
+   "output": "0"
+  },
+  {
+   "kind": "count",
+   "input": 7,
+   "output": "7"
+  },
+  {
+   "kind": "count",
+   "input": 999,
+   "output": "999"
+  },
+  {
+   "kind": "count",
+   "input": 1000,
+   "output": "1,000"
+  },
+  {
+   "kind": "count",
+   "input": 1840,
+   "output": "1,840"
+  },
+  {
+   "kind": "count",
+   "input": 1234567,
+   "output": "1,234,567"
+  },
+  {
+   "kind": "gb",
+   "input": 0,
+   "output": "0.0 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 1024,
+   "output": "1.0 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 14540,
+   "output": "14.2 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 32607,
+   "output": "31.8 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 512,
+   "output": "0.5 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 10291,
+   "output": "10.0 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 1075,
+   "output": "1.0 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 1127,
+   "output": "1.1 GB"
+  },
+  {
+   "kind": "gb",
+   "input": 102400,
+   "output": "100.0 GB"
+  },
+  {
+   "kind": "duration",
+   "input": 0,
+   "output": "0 min"
+  },
+  {
+   "kind": "duration",
+   "input": 29,
+   "output": "0 min"
+  },
+  {
+   "kind": "duration",
+   "input": 30,
+   "output": "1 min"
+  },
+  {
+   "kind": "duration",
+   "input": 61,
+   "output": "1 min"
+  },
+  {
+   "kind": "duration",
+   "input": 89,
+   "output": "1 min"
+  },
+  {
+   "kind": "duration",
+   "input": 90,
+   "output": "2 min"
+  },
+  {
+   "kind": "duration",
+   "input": 600,
+   "output": "10 min"
+  },
+  {
+   "kind": "duration",
+   "input": 3569,
+   "output": "59 min"
+  },
+  {
+   "kind": "duration",
+   "input": 3570,
+   "output": "1 h"
+  },
+  {
+   "kind": "duration",
+   "input": 3599,
+   "output": "1 h"
+  },
+  {
+   "kind": "duration",
+   "input": 3600,
+   "output": "1 h"
+  },
+  {
+   "kind": "duration",
+   "input": 3900,
+   "output": "1 h 10 min"
+  },
+  {
+   "kind": "duration",
+   "input": 4320,
+   "output": "1 h 10 min"
+  },
+  {
+   "kind": "duration",
+   "input": 4500,
+   "output": "1 h 20 min"
+  },
+  {
+   "kind": "duration",
+   "input": 5400,
+   "output": "1 h 30 min"
+  },
+  {
+   "kind": "duration",
+   "input": 7200,
+   "output": "2 h"
+  },
+  {
+   "kind": "duration",
+   "input": 7080,
+   "output": "2 h"
+  },
+  {
+   "kind": "duration",
+   "input": 10020,
+   "output": "2 h 50 min"
+  },
+  {
+   "kind": "duration",
+   "input": 10770,
+   "output": "3 h"
+  },
+  {
+   "kind": "about",
+   "input": 0,
+   "output": "under a minute"
+  },
+  {
+   "kind": "about",
+   "input": 59,
+   "output": "under a minute"
+  },
+  {
+   "kind": "about",
+   "input": 59.9,
+   "output": "under a minute"
+  },
+  {
+   "kind": "about",
+   "input": 60,
+   "output": "about 1 min"
+  },
+  {
+   "kind": "about",
+   "input": 61,
+   "output": "about 1 min"
+  },
+  {
+   "kind": "about",
+   "input": 3599,
+   "output": "about 1 h"
+  },
+  {
+   "kind": "about",
+   "input": 4320,
+   "output": "about 1 h 10 min"
+  },
+  {
+   "kind": "about",
+   "input": 7200,
+   "output": "about 2 h"
+  },
+  {
+   "kind": "eta",
+   "input": 0,
+   "output": "under a minute left"
+  },
+  {
+   "kind": "eta",
+   "input": 59,
+   "output": "under a minute left"
+  },
+  {
+   "kind": "eta",
+   "input": 59.9,
+   "output": "under a minute left"
+  },
+  {
+   "kind": "eta",
+   "input": 60,
+   "output": "about 1 min left"
+  },
+  {
+   "kind": "eta",
+   "input": 61,
+   "output": "about 1 min left"
+  },
+  {
+   "kind": "eta",
+   "input": 3599,
+   "output": "about 1 h left"
+  },
+  {
+   "kind": "eta",
+   "input": 4320,
+   "output": "about 1 h 10 min left"
+  },
+  {
+   "kind": "eta",
+   "input": 7200,
+   "output": "about 2 h left"
+  },
+  {
+   "kind": "for",
+   "input": 0,
+   "output": "under a minute"
+  },
+  {
+   "kind": "for",
+   "input": 59,
+   "output": "under a minute"
+  },
+  {
+   "kind": "for",
+   "input": 59.9,
+   "output": "under a minute"
+  },
+  {
+   "kind": "for",
+   "input": 60,
+   "output": "1 min"
+  },
+  {
+   "kind": "for",
+   "input": 61,
+   "output": "1 min"
+  },
+  {
+   "kind": "for",
+   "input": 3599,
+   "output": "1 h"
+  },
+  {
+   "kind": "for",
+   "input": 4320,
+   "output": "1 h 10 min"
+  },
+  {
+   "kind": "for",
+   "input": 7200,
+   "output": "2 h"
+  },
+  {
+   "kind": "app",
+   "input": null,
+   "output": "another app"
+  },
+  {
+   "kind": "app",
+   "input": "",
+   "output": "another app"
+  },
+  {
+   "kind": "app",
+   "input": "Narrator Pro",
+   "output": "Narrator Pro"
+  },
+  {
+   "kind": "app",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAA",
+   "output": "AAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "kind": "app",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "output": "AAAAAAAAAAAAAAAAAAAAAAA…"
+  },
+  {
+   "kind": "app",
+   "input": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+   "output": "BBBBBBBBBBBBBBBBBBBBBBB…"
+  }
+ ]
+}

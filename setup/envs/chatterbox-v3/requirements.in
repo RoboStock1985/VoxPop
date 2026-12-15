@@ -1,0 +1,26 @@
+# Direct requirements of the `chatterbox-v3` environment (SPEC 14.1, 14.4, 17.5).
+# Chatterbox Multilingual V3 is resemble-ai/chatterbox at master ab55923 (2026-11-04; the full SHA is
+# in env.lock.json `sources`). setup-engine.sh fetches it by commit and installs it with --no-deps from
+# its checkout (SPEC 14.5 step 5), so it is not listed here. These are the runtime dependencies that
+# commit's pyproject.toml declares, each at the parity environment's version
+# (setup/envs/chatterbox/pip-freeze.txt; SPEC 14.1 rule 5), so V3 differs from parity by its model
+# and code, not its libraries. gradio==6.8.0 (the demo UI) is left out with its UI dependencies
+# (rule 5). Transitive dependencies are held at parity's versions by overrides.txt.
+# torch and torchaudio come from the PyTorch cu130 index (env.lock.json `indexes`).
+# Lock: setup/setup-engine.sh chatterbox-v3 lock
+torch==2.12.1+cu130        # pyproject: ==2.6.0 (no sm_120 kernels); parity's cu130 build (SPEC 14.1 rule 4)
+torchaudio==2.11.0+cu130   # pyproject: ==2.6.0; parity's build (the cu130 index has no 2.12 torchaudio)
+numpy==2.4.4               # pyproject: <2.0.0 on Python 3.12; parity's 2.4.4 (a recorded pin violation)
+librosa==0.11.0            # pyproject: ==0.11.0
+s3tokenizer==0.3.0         # pyproject: unpinned; parity's version
+transformers==5.2.0        # pyproject: ==5.2.0
+diffusers==0.29.0          # pyproject: ==0.29.0
+resemble-perth==1.0.1      # pyproject: git+https://github.com/resemble-ai/Perth.git@master (a branch, refused by SPEC 14.4); parity's PyPI release
+conformer==0.3.2           # pyproject: ==0.3.2
+safetensors==0.5.3         # pyproject: ==0.5.3
+spacy-pkuseg==1.0.1        # pyproject: unpinned; parity's version
+pykakasi==2.3.0            # pyproject: ==2.3.0
+pyloudnorm==0.2.0          # pyproject: unpinned; parity's version
+omegaconf==2.3.1           # pyproject: unpinned; parity's version
+soundfile==0.14.0          # every environment has numpy and soundfile (SPEC 14.1 rule 3); parity's version
+setuptools==70.2.0         # the source's build backend (pyproject: setuptools>=61.0), used by --no-build-isolation; parity's version

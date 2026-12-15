@@ -1,0 +1,11 @@
+# Direct requirements of the `voxcpm2` environment (SPEC 14.1): voxcpm 2.0.3 on torch 2.12.1+cu130.
+# torch and torchaudio are the PyTorch cu130 index's wheels, named by URL (the same builds the parity
+# environment runs; its torchaudio is 2.11.0+cu130). setup-engine.sh compiles and syncs from PyPI only,
+# so a URL requirement is how the cu130 build reaches the hashed lock; uv records its sha256 there.
+# Everything else (the nvidia-*-cu13 wheels, triton) comes from PyPI at the versions torch asks for.
+# Lock: setup/setup-engine.sh voxcpm2 lock
+voxcpm==2.0.3
+torch @ https://download.pytorch.org/whl/cu130/torch-2.12.1%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl
+torchaudio @ https://download.pytorch.org/whl/cu130/torchaudio-2.11.0%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl
+numpy
+soundfile

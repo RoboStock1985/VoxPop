@@ -97,12 +97,30 @@ function sfxAmbience(out: Float32Array, sr: number, rand: () => number): void {
   }
 }
 
+/** Speech-like babble: a gliding buzz gated into syllables with pauses between words. */
+function speech(out: Float32Array, sr: number, rand: () => number): void {
+  const base = 95 + rand() * 90;
+  const syl = 0.18 + rand() * 0.06;
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sr;
+    const k = Math.floor(t / syl);
+    const inSyl = (t % syl) / syl;
+    const gate = k % 5 === 4 ? 0 : Math.sin(Math.PI * inSyl) ** 0.7;
+    const f = base * (1 + 0.25 * Math.sin(t * 2.3) + 0.12 * Math.sin(k * 1.7));
+    phase += (2 * Math.PI * f) / sr;
+    const v = Math.sin(phase) + 0.5 * Math.sin(2 * phase) + 0.3 * Math.sin(3 * phase) + 0.1 * (rand() * 2 - 1);
+    out[i] = v * gate * 0.3;
+  }
+}
+
 /** Synthesise a take; the prompt test tokens #silent and #clip work as in the fake worker. */
-export function synth(kind: 'music' | 'sfx', prompt: string, seed: number, duration: number, sr: number): Float32Array {
+export function synth(kind: 'music' | 'sfx' | 'speech', prompt: string, seed: number, duration: number, sr: number): Float32Array {
   const out = new Float32Array(Math.max(1, Math.round(duration * sr)));
   if (prompt.includes('#silent')) return out;
   const rand = rng(hash32(prompt) ^ seed);
-  if (kind === 'music') music(out, sr, rand);
+  if (kind === 'speech') speech(out, sr, rand);
+  else if (kind === 'music') music(out, sr, rand);
   else if (AMBIENCE_WORDS.test(prompt)) sfxAmbience(out, sr, rand);
   else sfxOneShot(out, sr, rand);
   let peak = 0;

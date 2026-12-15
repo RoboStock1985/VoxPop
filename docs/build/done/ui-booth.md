@@ -1,0 +1,6 @@
+# ui-booth: done
+Built: ui/src/screens/booth/BoothPreview.tsx (exports BoothPreview plus pure helpers statusOf, verdictOf, nfc, buildRows). Engine/Voice selects, Line TextArea with `{n} / {limit}` (NFC code points, aria-invalid, Perform disabled with title reason), Perform (Ctrl+Enter), refusal message under field, take rows (name, status, VerdictBadge, Timecode tenths, PlayButton via shared player, Cancel, Details popover) with data-take-id / data-take-status / data-nq-verdict, aria-current + amber/teal wash, EmptyState "No voices yet". Calls initBooth/loadBooth/loadTakes/performLine/cancelWorkItem and keyboard perform/playPause/nextTake/prevTake.
+player.ts: unchanged (already streams /takes/{id}/audio).
+Test: `cd /c/repos/VoxPop/ui && npm test && npm run build` -> 96 tests pass, 0 fail; typecheck and vite build pass.
+Decisions: docs/build/spec-errata/ui-booth.md.
+Follow-ups: (shell/App owner) mount `<BoothPreview/>` in App.tsx's `room-booth` section (not in my file list; App.tsx still has a placeholder). Node tests cannot import .tsx, so the helpers have no unit test; the e2e unit should cover it. Did from ui-shell: initBooth/loadBooth, perform/playPause/nextTake/prevTake handlers. Left: Settings drawer body, chip actions, visual check.

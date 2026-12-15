@@ -269,12 +269,20 @@ def test_malformed_ledger_and_field_validation(home: Path) -> None:
 
 
 def test_concurrent_processes_append_whole_lines(home: Path) -> None:
-    code = ("import sys; from voxpop_engine import fake_device as f\n"
-            "for i in range(50):\n"
-            " f.enter_section(sys.argv[1], 'h', 'r%d' % i); f.exit_section(sys.argv[1], 'h', 'r%d' % i)\n")
+    # Each child enters, then waits until all four have entered (a barrier of marker files), so
+    # the sections overlap whatever the machine load; then it exits and writes 49 more pairs.
+    code = ("import sys, time, pathlib; from voxpop_engine import fake_device as f\n"
+            "home, me = sys.argv[1], sys.argv[2]\n"
+            "f.enter_section(home, 'h', 'r0')\n"
+            "d = pathlib.Path(home) / 'barrier'; d.mkdir(exist_ok=True); (d / me).write_text('x')\n"
+            "end = time.monotonic() + 25\n"
+            "while len(list(d.iterdir())) < 4 and time.monotonic() < end: time.sleep(0.01)\n"
+            "f.exit_section(home, 'h', 'r0')\n"
+            "for i in range(1, 50):\n"
+            " f.enter_section(home, 'h', 'r%d' % i); f.exit_section(home, 'h', 'r%d' % i)\n")
     env = {**os.environ, "PYTHONPATH": str(Path(fd.__file__).parent.parent)}
-    procs = [subprocess.Popen([sys.executable, "-c", code, str(home)], env=env) for _ in range(4)]
-    assert all(p.wait(30) == 0 for p in procs)
+    procs = [subprocess.Popen([sys.executable, "-c", code, str(home), str(n)], env=env) for n in range(4)]
+    assert all(p.wait(60) == 0 for p in procs)
     entries = fd.parse_ledger((home / "fake" / "sections.log").read_text())
     assert len(entries) == 400                      # every line whole
     assert len({e.pid for e in entries}) == 4

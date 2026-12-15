@@ -290,6 +290,97 @@
   ],
   "units": [
     {
+      "id": "engine-wiring",
+      "title": "Wire the GPU stack, the flow and the scheduler's events into the live engine (the gap slice-t0 found; added 2026-12-10)",
+      "deps": [
+        "engine-startup",
+        "engine-shutdown",
+        "routes-booth",
+        "events-stream",
+        "events-coalesce",
+        "pipeline-flow",
+        "host-pool",
+        "arbiter-hosts",
+        "incidents-procedure",
+        "sweep"
+      ],
+      "owns": [
+        "engine/voxpop_engine/wiring.py",
+        "engine/tests/test_wiring.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/__main__.py",
+        "engine/voxpop_engine/app.py",
+        "engine/voxpop_engine/host_pool.py",
+        "engine/voxpop_engine/scheduler.py",
+        "engine/voxpop_engine/events.py",
+        "engine/voxpop_engine/routes/events.py",
+        "engine/voxpop_engine/routes/booth.py",
+        "engine/voxpop_engine/routes/gpu.py",
+        "engine/voxpop_engine/routes/admin.py",
+        "engine/tests/helpers/live_engine.py",
+        "engine/tests/test_startup.py",
+        "engine/tests/test_shutdown.py"
+      ],
+      "spec": [
+        "§4.5 the gpu step of start-up",
+        "§4.6 closing the stack",
+        "§6.9 the flow behind perform-line",
+        "§7.2–§7.3 topics and the M0 catalogue",
+        "§8.13 and §10.6.1",
+        "§10.3.3 and §10.3.5 the engine's hold",
+        "§9.10 steps 1–2"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_wiring.py tests/test_startup.py tests/test_shutdown.py",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "On a live fake engine POST /api/v1/booth/segments no longer answers 503: the line reaches the Flow and a fake worker performs it through the GPU stack (wire_gpu with lease, guard, settle, items and notes, plus procedure.at_start); work_item and take events reach SSE on booth and segment:<id> with segments.delta and the lease-acquired events; engine.parts holds flow, gpu_stack, gpu_status and unload_idle; shutdown closes the stack; tests/scenarios/test_slice.py gets past step 1 (finishing it is slice-t0's job).",
+      "gpu": false,
+      "est_minutes": 30
+    },
+    {
+      "id": "suite-green",
+      "title": "Clear the known full-suite failures and the test engines' port clashes (added 2026-12-10)",
+      "deps": [
+        "launcher-selftest",
+        "fake-device",
+        "icon-mark",
+        "kit-buttons-fields",
+        "ui-api-state",
+        "ui-chip",
+        "window2-steps",
+        "engine-wiring"
+      ],
+      "owns": [],
+      "also_edits": [
+        "setup/make_icon.py",
+        "ui/src/kit/fields.tsx",
+        "ui/src/state/booth.ts",
+        "ui/tests/chip.test.ts",
+        "engine/tests/test_launcher_source.py",
+        "engine/tests/test_fake_device.py",
+        "engine/voxpop_engine/fake_device.py",
+        "engine/tests/test_gpu_window_w1.py",
+        "engine/tests/helpers/live_engine.py"
+      ],
+      "spec": [
+        "the hygiene rule on sister-app names (find it with spec_excerpt.py --list; see engine/tests/test_hygiene.py)",
+        "the launcher's quit chain, and D19 in docs/build/done/launcher-selftest.md",
+        "§9 the fake device"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_hygiene.py tests/test_launcher_source.py tests/test_fake_device.py tests/test_gpu_window_w1.py tests/test_startup.py",
+        "cd /c/repos/VoxPop/ui && npm test && npm run build",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "The full engine suite has no failures (slice-t0's xfail is fine until slice-t0 is done) and npm test passes: (1) test_hygiene::test_no_sister_app_names_outside_docs passes, with the hits in setup/make_icon.py, ui/src/kit/fields.tsx, ui/src/state/booth.ts and ui/tests/chip.test.ts reworded without changing behaviour (test data that needs a foreign app's name gets it the way the hygiene test allows); (2) test_launcher_source::test_quit_chain_steps matches the launcher's current shutdown body (D19); (3) test_fake_device::test_concurrent_processes_append_whole_lines passes 10 runs in a row and no longer depends on machine load; (4) test_gpu_window_w1.py::test_the_run_plans_attach_every_w1_body_and_a_canary matches the run plans now that window2-steps attached window 2's bodies (its errata 25); (5) two pytest processes started at the same time no longer clash on the live test engines' ports 8691-8693: helpers/live_engine.py takes a per-port cross-process lock (e.g. flock on a file under the system temp dir) before starting an engine and releases it when the engine stops, so concurrent runs wait instead of failing, shown by a test that starts two engines on one port from two processes.",
+      "gpu": false,
+      "est_minutes": 30
+    },
+    {
       "id": "env-python",
       "title": "VoxPop's Python 3.12.13 and the setup script's core",
       "deps": [],
@@ -3052,7 +3143,8 @@
       "id": "slice-t0",
       "title": "The M0 slice test (T0)",
       "deps": [
-        "dev-scripts"
+        "dev-scripts",
+        "engine-wiring"
       ],
       "owns": [
         "engine/tests/scenarios/test_slice.py"
@@ -3351,7 +3443,8 @@
         "fault-engine-killed",
         "fault-fork-cpu-isolation",
         "fixture-db",
-        "ui-shooter"
+        "ui-shooter",
+        "suite-green"
       ],
       "owns": [
         "docs/build/m0-fake-exit.md"

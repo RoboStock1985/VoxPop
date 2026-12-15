@@ -20,9 +20,23 @@ VoxPop interpreter, including the one setup has just installed.
       The standard check (SPEC 14.7), the subset that exists before voxpop_engine:
       stamp (env_stale), python, distributions/forbid, sys_path, imports. Prints JSON.
       Exit 0 pass, 1 fail. standard must run in the environment's own interpreter.
+  env_tools.py clone-source <source> --python V
+      Re-read the clone source (SPEC 14.6 step 1): pyvenv.cfg version_info, the chatterbox_tts and torch
+      dist-info directories. Prints JSON {source_python, source_uv}; exit 1 with the owner message if changed.
+  env_tools.py clone-verify <site-packages>
+      SPEC 14.6 step 4: exit 1 if any regular file has a link count above 1 or any symlink points outside.
+  env_tools.py clone-artifacts <site-packages> --out D [--compare C] [--python 3.12] [--python-full V]
+      SPEC 14.6 step 5: write site-packages.sha256, pip-freeze.txt, pin-violations.json into D.
+      With --compare C, exit 3 unless the three files equal C's byte for byte (step 6).
+  env_tools.py clone-pathscan <site-packages> --source PATH...
+      SPEC 14.6 step 7: exit 1 if a .py/.pth/.json/.txt/.cfg file contains a source path.
+  env_tools.py clone-lock <env> --repo R --python V --source S --source-python V --source-uv U
+      --cloned-at T [--torch T] [--cuda-arch A]  (reads the three files in setup/envs/<env>)
+      Write env.lock.json for a clone (SPEC 14.6). Prints the file's SHA-256.
 """
 import datetime
 import re
+import urllib.parse
 import subprocess
 import argparse
 import hashlib
@@ -109,6 +123,13 @@ DEFAULTS = {
     "tools": {"imports": ["huggingface_hub", "hf_xet"], "forbid": ["torch"]},
     "control": {"imports": ["fastapi", "uvicorn", "pydantic", "httpx", "multipart", "numpy", "soundfile",
                             "jiwer", "regex", "more_itertools", "pytest"], "forbid": ["torch"]},
+    "nq": {"imports": ["faster_whisper", "ctranslate2", "numpy", "soundfile", "librosa"], "forbid": ["torch"],
+           "host_env": {"CUDA_VISIBLE_DEVICES": ""}},
+    "qwen3tts": {"imports": ["qwen_tts", "transformers", "accelerate", "torch", "torchaudio", "numpy", "soundfile"],
+                 "forbid": ["ctranslate2", "faster-whisper"]},
+    "voxcpm2": {"imports": ["voxcpm", "torch", "numpy", "soundfile"], "forbid": ["ctranslate2", "faster-whisper"],
+                "host_env": {"PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+                             "PYTORCH_NVML_BASED_CUDA_CHECK": "1"}},
 }
 INDEX_DEFAULT = ["https://pypi.org/simple"]
 
@@ -139,7 +160,7 @@ def cmd_lock_write(a):
     doc = {}
     if os.path.exists(path):
         doc = json.load(open(path, encoding="utf-8"))
-    dflt = DEFAULTS[a.env]
+    dflt = DEFAULTS.get(a.env) or {"imports": doc.get("imports", []), "forbid": doc.get("forbid", [])}
     files = {}
     for n in ("requirements.in", "requirements.lock.txt", "overrides.txt"):
         if os.path.exists(os.path.join(d, n)):
@@ -147,7 +168,7 @@ def cmd_lock_write(a):
     base = {"schema": 1, "env": a.env, "kind": "resolved", "indexes": INDEX_DEFAULT,
             "index_strategy": "first-index", "sources": [], "reviewed": [], "clone": None,
             "torch": None, "cuda_arch": None, "imports": dflt["imports"], "forbid": dflt["forbid"],
-            "host_env": {}, "pin_violations": []}
+            "host_env": dflt.get("host_env", {}), "pin_violations": []}
     for k, v in base.items():
         doc.setdefault(k, v)
     doc.update({"python": a.python, "uv_version": a.uv_version, "files": files})
@@ -190,6 +211,11 @@ def locked_set(path):
         m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;\\]+)", line)
         if m:
             out[norm(m.group(1))] = m.group(2)
+            continue
+        # a URL requirement (`torch @ https://.../torch-2.12.1%2Bcu130-cp312-...whl`): the version is the wheel's
+        whl_url = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*) @ \S*/[A-Za-z0-9_.]+?-([^-/]+)-[^/]*\.whl", line)
+        if whl_url:
+            out[norm(whl_url.group(1))] = urllib.parse.unquote(whl_url.group(2))
     return out
 
 
@@ -265,6 +291,177 @@ def cmd_check(a):
     return 0 if state == "pass" else 1
 
 
+# ---- clone tooling (SPEC 14.6) ----
+CLONE_FILES = ("site-packages.sha256", "pip-freeze.txt", "pin-violations.json")
+SCAN_SUFFIXES = (".py", ".pth", ".json", ".txt", ".cfg")
+CHANGED = "ChapterStream's Chatterbox environment has changed; VoxPop's clone needs the owner's decision."
+
+
+def cmd_clone_source(a):
+    src = os.path.abspath(os.path.expanduser(a.source))
+    cfg = {}
+    try:
+        with open(os.path.join(src, "pyvenv.cfg"), encoding="utf-8") as f:
+            for line in f:
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    cfg[k.strip()] = v.strip()
+    except OSError:
+        print(CHANGED + " (pyvenv.cfg unreadable)", file=sys.stderr)
+        return 1
+    sp = os.path.join(src, "lib", "python" + a.python.rsplit(".", 1)[0], "site-packages")
+    have = os.listdir(sp) if os.path.isdir(sp) else []
+    missing = [w for w, ok in (("chatterbox_tts-0.1.7.dist-info", "chatterbox_tts-0.1.7.dist-info" in have),
+                               ("torch-2.12.1+cu130.dist-info", "torch-2.12.1+cu130.dist-info" in have)) if not ok]
+    if cfg.get("version_info") != a.python or missing:
+        print(CHANGED + " (version_info %r, missing %s)" % (cfg.get("version_info"), missing), file=sys.stderr)
+        return 1
+    print(json.dumps({"source_python": cfg["version_info"], "source_uv": cfg.get("uv")}, sort_keys=True))
+    return 0
+
+
+def clone_problems(sp):
+    sp = os.path.realpath(sp)
+    bad = []
+    for dp, dn, fn in os.walk(sp, followlinks=False):
+        for n in dn + fn:
+            full = os.path.join(dp, n)
+            rel = os.path.relpath(full, sp).replace(os.sep, "/")
+            if os.path.islink(full):
+                tgt = os.path.realpath(full)
+                if tgt != sp and not tgt.startswith(sp + os.sep):
+                    bad.append("symlink points outside: %s -> %s" % (rel, os.readlink(full)))
+            elif os.path.isfile(full) and os.lstat(full).st_nlink > 1:
+                bad.append("hard link (count %d): %s" % (os.lstat(full).st_nlink, rel))
+    return sorted(bad)
+
+
+def cmd_clone_verify(a):
+    bad = clone_problems(a.dir)
+    for b in bad:
+        print(b, file=sys.stderr)
+    return 1 if bad else 0
+
+
+def load_packaging(sp):
+    try:
+        import packaging.markers  # noqa: F401
+    except ImportError:
+        sys.path.append(sp)
+        import packaging.markers  # noqa: F401
+    import packaging.markers as m
+    import packaging.requirements as r
+    import packaging.specifiers as s
+    import packaging.version as v
+    return m, r, s, v
+
+
+def clone_freeze_and_violations(sp, pyver, pyfull):
+    import importlib.metadata as md
+    markers, requirements, specifiers, version = load_packaging(sp)
+    env = dict(markers.default_environment())
+    env.update({"python_version": pyver, "python_full_version": pyfull, "implementation_name": "cpython",
+                "platform_system": "Linux", "sys_platform": "linux", "os_name": "posix",
+                "platform_machine": "x86_64", "extra": ""})
+    have = {}
+    dists = []
+    for d in md.distributions(path=[sp]):
+        name = d.metadata["Name"]
+        if name:
+            have[norm(name)] = d.version
+            dists.append(d)
+    freeze = ["%s==%s" % (n, have[n]) for n in sorted(have)]
+    viol = []
+    for d in sorted(dists, key=lambda x: norm(x.metadata["Name"])):
+        for req in d.requires or []:
+            r = requirements.Requirement(req)
+            if r.marker is not None and not r.marker.evaluate(env):
+                continue
+            got = have.get(norm(r.name))
+            ok = got is not None and (not r.specifier or r.specifier.contains(got, prereleases=True))
+            if not ok:
+                viol.append({"dist": norm(d.metadata["Name"]), "requirement": str(r).split(";")[0].strip(),
+                             "installed": got})
+    viol.sort(key=lambda x: (x["dist"], x["requirement"]))
+    return freeze, viol
+
+
+def clone_artifact_texts(sp, pyver, pyfull):
+    freeze, viol = clone_freeze_and_violations(sp, pyver, pyfull)
+    return {"site-packages.sha256": manifest_text(sp),
+            "pip-freeze.txt": "".join(l + "\n" for l in freeze),
+            "pin-violations.json": json.dumps(viol, indent=2, sort_keys=True) + "\n"}
+
+
+def cmd_clone_artifacts(a):
+    sp = os.path.abspath(a.dir)
+    full = a.python_full or a.python
+    texts = clone_artifact_texts(sp, a.python, full)
+    os.makedirs(a.out, exist_ok=True)
+    for n, t in texts.items():
+        with open(os.path.join(a.out, n), "w", encoding="utf-8", newline="\n") as f:
+            f.write(t)
+    if a.compare:
+        diff = []
+        for n, t in texts.items():
+            try:
+                with open(os.path.join(a.compare, n), "rb") as f:
+                    same = f.read() == t.encode("utf-8")
+            except OSError:
+                same = False
+            if not same:
+                diff.append(n)
+        if diff:
+            print("differs from the committed files: " + ", ".join(diff), file=sys.stderr)
+            return 3
+    return 0
+
+
+def cmd_clone_pathscan(a):
+    needles = [p.encode("utf-8") for p in a.source if p]
+    hits = []
+    for dp, dn, fn in os.walk(a.dir, followlinks=False):
+        for n in fn:
+            full = os.path.join(dp, n)
+            if n.endswith(SCAN_SUFFIXES) and not os.path.islink(full):
+                with open(full, "rb") as f:
+                    data = f.read()
+                if any(x in data for x in needles):
+                    hits.append(os.path.relpath(full, a.dir).replace(os.sep, "/"))
+    for h in sorted(hits):
+        print("names the source path: " + h, file=sys.stderr)
+    return 1 if hits else 0
+
+
+def cmd_clone_lock(a):
+    d = env_dir(a)
+    files = {n: file_sha(os.path.join(d, n)) for n in CLONE_FILES}
+    sp = os.path.join(a.app_home, "envs", a.env, "lib", "python" + a.python.rsplit(".", 1)[0], "site-packages") \
+        if a.app_home else None
+    size = count = linked = 0
+    if sp and os.path.isdir(sp):
+        for dp, dn, fn in os.walk(sp):
+            for n in fn:
+                count += 1
+                size += os.lstat(os.path.join(dp, n)).st_size
+    path = os.path.join(d, "env.lock.json")
+    doc = {"schema": 1, "env": a.env, "kind": "clone", "python": a.python, "uv_version": None,
+           "indexes": [], "index_strategy": None, "sources": [], "reviewed": [], "files": files,
+           "clone": {"source": a.source, "source_python": a.source_python, "source_uv": a.source_uv,
+                     "file_count": count, "bytes": size, "source_linked_files": a.source_linked,
+                     "cloned_at": a.cloned_at},
+           "torch": a.torch, "cuda_arch": a.cuda_arch,
+           "imports": ["chatterbox.tts", "chatterbox.mtl_tts", "perth", "torch", "librosa", "numpy", "soundfile"],
+           "forbid": ["ctranslate2", "faster-whisper"],
+           "host_env": {"KMP_DUPLICATE_LIB_OK": "TRUE", "PYTORCH_NVML_BASED_CUDA_CHECK": "1",
+                        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"},
+           "pin_violations": json.load(open(os.path.join(d, "pin-violations.json"), encoding="utf-8"))}
+    os.makedirs(d, exist_ok=True)
+    write_json(path, doc)
+    print(file_sha(path))
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="env_tools.py")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -296,6 +493,34 @@ def main(argv=None):
     ck.add_argument("--mode", default="standard", choices=["quick", "standard"])
     ck.add_argument("--update-stamp", action="store_true")
     ck.set_defaults(fn=cmd_check)
+    cs = sub.add_parser("clone-source")
+    cs.add_argument("source")
+    cs.add_argument("--python", required=True)
+    cs.set_defaults(fn=cmd_clone_source)
+    cv = sub.add_parser("clone-verify")
+    cv.add_argument("dir")
+    cv.set_defaults(fn=cmd_clone_verify)
+    ca = sub.add_parser("clone-artifacts")
+    ca.add_argument("dir")
+    ca.add_argument("--out", required=True)
+    ca.add_argument("--compare")
+    ca.add_argument("--python", default="3.12")
+    ca.add_argument("--python-full")
+    ca.set_defaults(fn=cmd_clone_artifacts)
+    cp = sub.add_parser("clone-pathscan")
+    cp.add_argument("dir")
+    cp.add_argument("--source", nargs="+", required=True)
+    cp.set_defaults(fn=cmd_clone_pathscan)
+    cl = sub.add_parser("clone-lock")
+    cl.add_argument("env")
+    for k in ("repo", "python", "source", "source-python", "cloned-at"):
+        cl.add_argument("--" + k, required=True)
+    cl.add_argument("--source-uv")
+    cl.add_argument("--source-linked", type=int, default=0)
+    cl.add_argument("--app-home")
+    cl.add_argument("--torch")
+    cl.add_argument("--cuda-arch")
+    cl.set_defaults(fn=cmd_clone_lock)
     a = p.parse_args(argv)
     return a.fn(a)
 

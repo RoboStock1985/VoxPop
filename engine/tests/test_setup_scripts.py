@@ -22,7 +22,9 @@ def _code_lines():
 
 def test_no_forbidden_installs() -> None:
     bad = []
-    for p, n, line in _code_lines():
+    for p, n, raw in _code_lines():
+        # setup-engine.sh calls uv through its pinned path variable; treat "$UV" / ${UV} as uv.
+        line = re.sub(r'"?\$\{?UV\}?"?(?![A-Za-z0-9_])', "uv", raw)
         if re.search(r"\bpip3?\s+install\b", line) and "uv pip install" not in line:
             bad.append((p.name, n, line))
         if re.search(r"\buv\s+(add|lock)\b", line):

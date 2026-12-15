@@ -127,7 +127,7 @@ interface NumberFieldProps {
 
 /**
  * Number input that keeps its own text while typing and commits only valid
- * values, on blur or Enter (LyreBird controls.tsx behaviour).
+ * values, on blur or Enter.
  */
 export function NumberField({ value, onCommit, min, max, step = 1, label, id, placeholder, unit, disabled, className, error }: NumberFieldProps) {
   const [text, setText] = useState(value === null ? '' : String(value));

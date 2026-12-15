@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "version": "v1",
+  "language": "en-GB",
+  "source": "SPEC §17.3: written for VoxPop (no third-party rights), in spoken form with no digits, because M0 has no text preparation. r01 is the reference; g01-g10 and p01 are the human-read set the owner records for the kit (<library>/Lab/m0-owner-kit/).",
+  "texts": [
+    {
+      "key": "r01",
+      "role": "reference",
+      "text": "I'd like to start with a short reading. Last Thursday afternoon, I walked along the river path. Afterwards I stopped at a little bakery for a cup of tea and a slice of cake. The baker laughed and said the rain would pass by half past four. It didn't, of course, but nobody seemed to mind very much.",
+      "purpose": "the reference: about 22 s, with British anchors (BATH: afternoon, path, laughed, pass, half, past; non-rhotic endings). Its first two sentences, about 6–7 s, are Qwen3-TTS's clone prompt",
+      "prompt_text": "I'd like to start with a short reading. Last Thursday afternoon, I walked along the river path."
+    },
+    {
+      "key": "g01",
+      "role": "golden",
+      "text": "The kettle had boiled twice before anyone noticed.",
+      "purpose": "a short sentence"
+    },
+    {
+      "key": "g02",
+      "role": "golden",
+      "text": "\"Are you coming to the station?\" asked Margaret. \"Only if the rain stops,\" Tom replied, without looking up.",
+      "purpose": "dialogue and quotes"
+    },
+    {
+      "key": "g03",
+      "role": "golden",
+      "text": "On the fourth of March, nineteen sixty-eight, the ferry left Dover at a quarter past nine, carrying two hundred and twelve passengers.",
+      "purpose": "dates and numbers, spoken"
+    },
+    {
+      "key": "g04",
+      "role": "golden",
+      "text": "Siobhan met Aoife outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+      "purpose": "names and places"
+    },
+    {
+      "key": "g05",
+      "role": "golden",
+      "text": "By the time the lamps were lit along the harbour wall, the fishing boats had all come in, and the smell of tar and salt hung over the narrow streets. Mrs Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+      "purpose": "near the 350-character limit"
+    },
+    {
+      "key": "g06",
+      "role": "golden",
+      "text": "Stop! Don't touch that wire, it's still live!",
+      "purpose": "exclamation"
+    },
+    {
+      "key": "g07",
+      "role": "golden",
+      "text": "She packed only three things: a torch, a map and a flask of tea; nothing else would fit in the bag.",
+      "purpose": "colon and semicolon"
+    },
+    {
+      "key": "g08",
+      "role": "golden",
+      "text": "He searched the drawer twice, sifting through string, old receipts, spare keys and a watch that had stopped years ago. Nothing.",
+      "purpose": "a short last sentence, which Chatterbox has dropped (narration audit :415-416)"
+    },
+    {
+      "key": "g09",
+      "role": "golden",
+      "text": "The house — if you could call it that — stood alone at the end of the lane, its windows dark and its garden gone wild.",
+      "purpose": "dashes"
+    },
+    {
+      "key": "g10",
+      "role": "golden",
+      "text": "Forty-two pounds and fifty pence for a bowl of soup? Surely there must be some mistake, she said, reaching for her glasses.",
+      "purpose": "money and a question"
+    },
+    {
+      "key": "p01",
+      "role": "passage",
+      "text": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring. Eleanor walked slowly between the shelves, reading the familiar titles under her breath: atlases, cookery books, a row of faded detective stories that her father had borrowed every summer. She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+      "purpose": "the fixed passage of about 200 words for spike speed (PLAN §15), and the safe-length items"
+    }
+  ]
+}

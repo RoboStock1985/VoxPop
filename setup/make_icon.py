@@ -308,7 +308,7 @@ def svg_files() -> dict[str, bytes]:
 
 
 # ---------------------------------------------------------------------------
-# Encoders (LyreBird setup/make_icon.py:289-363)
+# Encoders (adapted from the sister app's icon script)
 # ---------------------------------------------------------------------------
 
 def _png_chunk(kind: bytes, data: bytes) -> bytes:

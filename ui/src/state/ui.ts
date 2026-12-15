@@ -7,8 +7,13 @@
  */
 import { create } from 'zustand';
 import { setReduceMotionSetting } from '../lib/motion';
+import { DEFAULT_ROOM, hashForRoom, type RoomId } from '../shell/title';
 
 interface UiState {
+  /** The visible room (a hash route, SPEC 18.6.2). */
+  room: RoomId;
+  /** Switch room; `replaceState` keeps the history from piling up. */
+  setRoom: (room: RoomId) => void;
   logOpen: boolean;
   settingsOpen: boolean;
   /** The Settings "reduce motion" switch (the OS preference is read separately). */
@@ -27,7 +32,14 @@ export function applyMotion(on: boolean): void {
   else root.removeAttribute('data-motion');
 }
 
-export const useUi = create<UiState>()((set) => ({
+export const useUi = create<UiState>()((set, get) => ({
+  room: DEFAULT_ROOM,
+  setRoom: (room) => {
+    const hash = hashForRoom(room);
+    const w = (globalThis as { window?: Window }).window;
+    if (w && w.location.hash !== hash) w.history.replaceState(w.history.state, '', `${w.location.pathname}${w.location.search}${hash}`);
+    if (get().room !== room) set({ room });
+  },
   logOpen: false,
   settingsOpen: false,
   reduceMotion: false,

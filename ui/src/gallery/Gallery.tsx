@@ -1,9 +1,11 @@
 /**
- * The gallery page (SPEC 18.11): sections 01-12, rendered from fixtures. It calls no API and
- * touches no store. Sections 13-20 are added by the units that own those parts.
+ * The gallery page (SPEC 18.11): sections 01-20, rendered from fixtures. Sections 01-12 are plain
+ * primitives. Sections 13-20 mount the real shell components (StatusChip, SettingsDrawer, BoothPreview
+ * ...); their stores are seeded from fixtures and `fetch` for `/api/` is answered from fixtures (see
+ * installFixtureApi), so no request ever reaches an engine.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Badge, FakeModeBadge, Kbd, LicenceBadge, PilotBadge, VerdictBadge } from '../kit/Badge';
 import { Button, IconButton } from '../kit/Button';
 import type { ButtonSize, ButtonVariant } from '../kit/Button';
@@ -11,7 +13,10 @@ import { Checkbox } from '../kit/Checkbox';
 import { Field } from '../kit/Field';
 import { NumberField, SearchField, Select, TextArea, TextInput } from '../kit/fields';
 import { Icon } from '../kit/Icon';
+import { EmptyState } from '../kit/EmptyState';
 import { Meter } from '../kit/Meter';
+import { OnAirTally } from '../kit/OnAirTally';
+import { Modal, PopoverButton, confirm } from '../kit/Overlay';
 import { PlayButton } from '../kit/PlayButton';
 import { ProgressBar, Spinner } from '../kit/Progress';
 import { Segmented } from '../kit/Segmented';
@@ -19,10 +24,23 @@ import { Slider } from '../kit/Slider';
 import { Switch } from '../kit/Switch';
 import { Timecode } from '../kit/Timecode';
 import { cssVar } from '../lib/tokens';
+import { BoothPreview } from '../screens/booth/BoothPreview';
+import { ChipPopover } from '../shell/ChipPopover';
+import { LoadFailed } from '../shell/LoadFailed';
+import { MessageLog } from '../shell/MessageLog';
+import { SessionScreen } from '../shell/SessionScreen';
+import { SettingsDrawer } from '../shell/SettingsDrawer';
+import { StatusChip } from '../shell/StatusChip';
+import { Toasts } from '../shell/Toasts';
+import { useBooth } from '../state/booth';
+import { useServer } from '../state/server';
+import { useToasts } from '../state/toasts';
+import type { Toast } from '../state/toasts';
 import {
-  APP_ICONS, BOOK_TITLE, COLOUR_TOKENS, CONTROL_HEIGHTS, EASINGS, ENGINES, FIXTURE_PATHS, ICON_NAMES,
+  APP_ICONS, BOOTH_ITEMS, BOOK_TITLE, COLOUR_TOKENS, CONTROL_HEIGHTS, EASINGS, ENGINES, FIXTURE_PATHS, ICON_NAMES,
   ICON_SIZES, LICENCES, MEMORY_METER, MOTION_TOKENS, NOTE_AT_LIMIT, NOTE_LIMIT, NOTE_OVER_LIMIT, RADII,
   READING_PARAGRAPH, SEGMENT_OPTIONS, SPACING_STEPS, SPEND_LEVELS, TYPE_SCALE, VERDICTS,
+  CHIP_FIXTURES, GALLERY_NOW, OLDER_MESSAGES, POPOVER_KEYS, SESSION_FRAMES, STATE_VIEW, TOAST_AT, TOAST_FIXTURES, fixtureApi,
 } from './fixtures';
 
 /* Gallery-only styles: the demo page's own layout, never used by the app. */
@@ -605,11 +623,257 @@ function ProgressSection() {
   );
 }
 
+/* ------------------------------------------------------------------ fixture engine */
+
+/**
+ * Answer `/api/` requests from fixtures. The stateful shell components (Settings drawer, Booth, chip
+ * popover) read the engine on mount; here they get fixtures, and anything else gets a 503. Other URLs
+ * (fonts, icons) go to the real `fetch`.
+ */
+function installFixtureApi(): void {
+  const real = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const raw = typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url;
+    const path = raw.startsWith('http') ? new URL(raw).pathname + new URL(raw).search : raw;
+    if (!path.startsWith('/api/')) return real(input, init);
+    const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
+    const { status, body } = fixtureApi(method, path);
+    return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+  };
+}
+
+/** Put fixtures into the stores the real components read (no events, no timers). */
+function seedStores(): void {
+  useServer.getState().applyState(STATE_VIEW);
+  for (const w of BOOTH_ITEMS) useBooth.getState().upsertWorkItem(w);
+  const toasts: Toast[] = TOAST_FIXTURES.map((t, i) => ({
+    id: 9001 + i,
+    level: t.level,
+    message: t.message,
+    actions: t.actions.map((label) => ({ label, run: () => undefined })),
+    at: TOAST_AT + i * 1000,
+  }));
+  const older: Toast[] = OLDER_MESSAGES.map((m, i) => ({ id: 9101 + i, level: m.level, message: m.message, actions: [], at: TOAST_AT - m.ago_s * 1000 }));
+  useToasts.setState({ toasts, log: [...toasts].reverse().concat(older), unseenErrors: 1 });
+}
+
+installFixtureApi();
+seedStores();
+
+/** A framed region. `transform` makes it the containing block of `position: fixed` children (drawer, toasts). */
+function Frame({ height, label, children, innerRef }: { height?: number; label: string; children: ReactNode; innerRef?: RefObject<HTMLDivElement | null> }) {
+  const style = { transform: 'translateZ(0)', '--vp-topbar-h': '0px', height } as CSSProperties;
+  return (
+    <div ref={innerRef} role="group" aria-label={label} style={style} className="relative overflow-hidden rounded-lg border border-line bg-bg">
+      {children}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ 13 overlays */
+
+function OverlaysSection() {
+  const [open, setOpen] = useState(false);
+  const [answer, setAnswer] = useState('Not asked yet');
+  return (
+    <Section n="13" id="overlays" title="Overlays">
+      <Row label="Modal (400, 560 and 720 px are the widths; this one is 560)">
+        <Button onClick={() => setOpen(true)}>Open the modal</Button>
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          title="Rename the voice"
+          icon="mic"
+          footer={
+            <>
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
+              <Button variant="primary" onClick={() => setOpen(false)}>
+                Save
+              </Button>
+            </>
+          }
+        >
+          <Field label="Name" hint="Shown in the Booth's voice list.">
+            <TextInput defaultValue="Narrator" />
+          </Field>
+        </Modal>
+      </Row>
+      <Row label="ConfirmDialog, danger">
+        <Button
+          variant="danger"
+          onClick={() =>
+            void confirm({
+              title: 'Delete this take?',
+              body: 'The audio file is removed from the Library. This cannot be undone.',
+              confirmLabel: 'Delete',
+              cancelLabel: 'Keep it',
+              tone: 'danger',
+            }).then((ok) => setAnswer(ok ? 'Confirmed' : 'Cancelled'))
+          }
+        >
+          Ask to delete
+        </Button>
+        <Caption>{answer}</Caption>
+      </Row>
+      <Row label="Popover menu">
+        <PopoverButton label="Take actions" icon="more">
+          {(close) => (
+            <div className="flex w-48 flex-col gap-1 p-1">
+              {['Copy the text', 'Show in Library', 'Export the take'].map((item) => (
+                <Button key={item} variant="quiet" size="sm" onClick={close}>
+                  {item}
+                </Button>
+              ))}
+            </div>
+          )}
+        </PopoverButton>
+      </Row>
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ 14 toasts */
+
+function ToastsSection() {
+  return (
+    <Section n="14" id="toasts" title="Toasts and the message log">
+      <Row label="The four levels (the second warning has two actions); dismiss with the close button">
+        <Caption>Framed here; in the app they stack at the bottom right of the window.</Caption>
+      </Row>
+      <Frame height={420} label="Toast stack">
+        <Toasts />
+      </Frame>
+      <Row label="Message log (opens from the button; one unseen error)">
+        <MessageLog />
+      </Row>
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ 15 chip, 16 chip-popover */
+
+function ChipSection() {
+  return (
+    <Section n="15" id="chip" title="Status chip">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(420px,1fr))] gap-x-4 gap-y-3" data-chip-grid="">
+        {CHIP_FIXTURES.map((f) => (
+          <div key={f.key} className="flex flex-col gap-1" data-chip-fixture={f.key}>
+            <Caption>
+              <span className="font-mono">{f.key}</span>
+              {` · row ${f.row}${f.preview ? ' · preview (later milestone)' : ''}`}
+            </Caption>
+            <div>
+              <StatusChip chip={f.chip} fake />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function ChipPopoverSection() {
+  const picks = POPOVER_KEYS.flatMap((k) => CHIP_FIXTURES.filter((f) => f.key === k));
+  return (
+    <Section n="16" id="chip-popover" title="Chip popover">
+      <div className="flex flex-wrap items-start gap-6">
+        {picks.map((f) => (
+          <div key={f.key} className="flex flex-col gap-1" data-popover-fixture={f.key}>
+            <Caption>
+              <span className="font-mono">{`${f.chip.state}/${f.chip.reason ?? 'none'}`}</span>
+            </Caption>
+            <div className="rounded-lg border border-line bg-raised shadow-raised">
+              <ChipPopover chip={f.chip} now={GALLERY_NOW} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ 17 drawer */
+
+function DrawerSection() {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Advanced starts closed inside the drawer; the gallery shows it open (SPEC 18.11.2).
+    const toggle = frame.current?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]');
+    toggle?.click();
+  }, []);
+  return (
+    <Section n="17" id="drawer" title="Settings drawer">
+      <Frame height={760} label="Settings drawer" innerRef={frame}>
+        <SettingsDrawer open onClose={() => undefined} />
+      </Frame>
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------------ 18 on-air, 19 states, 20 booth */
+
+function OnAirSection() {
+  return (
+    <Section n="18" id="on-air" title="ON AIR tally">
+      <Row label="Unlit and lit">
+        <OnAirTally live={false} />
+        <OnAirTally live />
+      </Row>
+    </Section>
+  );
+}
+
+function StatesSection() {
+  return (
+    <Section n="19" id="states" title="Empty, failed and session states">
+      <Row label="EmptyState">
+        <div className="w-full rounded-lg border border-line bg-surface">
+          <EmptyState icon="mic" title="No voices yet" line="The first voice can be added in M1." action={<Button size="sm">Open Settings</Button>} />
+        </div>
+      </Row>
+      <Row label="LoadFailed">
+        <div className="w-full rounded-lg border border-line bg-surface p-4">
+          <LoadFailed what="the Booth" message="The engine did not answer within 10 s." retry={() => Promise.resolve()} />
+        </div>
+      </Row>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {SESSION_FRAMES.map((f) => (
+          <div key={f.status} className="flex flex-col gap-1" data-session-frame={f.status}>
+            <Caption>{f.label}</Caption>
+            <Frame height={400} label={`Session screen: ${f.label}`}>
+              <SessionScreen status={f.status} />
+            </Frame>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function BoothSection() {
+  return (
+    <Section n="20" id="booth" title="Booth rows">
+      <Caption>Waiting, performing, checking, each verdict (pass, listen, retry, not run, not measurable) and failed. Open Details on a take.</Caption>
+      <Frame label="Booth">
+        <div className="p-4">
+          <BoothPreview />
+        </div>
+      </Frame>
+    </Section>
+  );
+}
+
 /* ------------------------------------------------------------------ page */
 
 const FONT_FACES = ['400 14px Inter', 'italic 400 14px Inter', '500 14px Inter', '600 14px Inter', '400 14px "JetBrains Mono"', '500 14px "JetBrains Mono"'];
 
 export function Gallery() {
+  useEffect(() => {
+    // Mounted drawers focus their heading, which scrolls the page; start where the URL says.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const root = document.documentElement;
@@ -631,7 +895,8 @@ export function Gallery() {
   const toc: [string, string][] = [
     ['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['motion', 'Motion'], ['icon', 'App icon'],
     ['icons', 'Icons'], ['buttons', 'Buttons'], ['fields', 'Fields'], ['choices', 'Choices'],
-    ['slider', 'Slider'], ['badges', 'Badges'], ['progress', 'Progress'],
+    ['slider', 'Slider'], ['badges', 'Badges'], ['progress', 'Progress'], ['overlays', 'Overlays'], ['toasts', 'Toasts'],
+    ['chip', 'Chip'], ['chip-popover', 'Chip popover'], ['drawer', 'Drawer'], ['on-air', 'On air'], ['states', 'States'], ['booth', 'Booth'],
   ];
   const wrap: CSSProperties = { minHeight: '100%' };
   return (
@@ -660,6 +925,14 @@ export function Gallery() {
       <SliderSection />
       <BadgesSection />
       <ProgressSection />
+      <OverlaysSection />
+      <ToastsSection />
+      <ChipSection />
+      <ChipPopoverSection />
+      <DrawerSection />
+      <OnAirSection />
+      <StatesSection />
+      <BoothSection />
     </div>
   );
 }

@@ -1,0 +1,7 @@
+# Errata: env-parity
+
+1. **§14.6 step 8 / §14.7 `no_cuda_context` (libcuda.so mapped, /dev/dxg open).** In the real cu13 clone, plain `import torch` maps `/usr/lib/wsl/lib/libcuda.so.1`, and `import chatterbox.tts` opens `/dev/dxg` (transformers' `integrations/flash_attention.py` probes the device at import). `torch.cuda.is_initialized()` stays false and `nvidia-smi.exe` memory does not move (3278 MiB before and after), so there is no CUDA context. The SPEC's "libcuda isn't mapped, /dev/dxg isn't open" test fails for the real env. *Decision:* when torch is loaded and `torch.cuda.is_initialized()` is false, the mapping and the dxg fd are a note, not a failure (`envcheck.check_no_cuda_context`, `gpu_worker` selfcheck row `no_cuda_context`). Without torch loaded (control, nq, fake) the strict test stays. Edited files belong to other units. Owner: amend §14.7/§9.7.2.
+2. **§14.6 / §14.5 `--full-check` for clone envs.** `setup-engine.sh chatterbox --full-check` was rejected. *Decision:* added: clone, then run the full check with `--update-stamp`.
+3. **§14.6 table numbers.** Measured: 44,580 files, 7,577,141,925 bytes, 39,189 source-linked files (as SPEC); `cloned_at` is from the first attempt (rolled back by the failing check, then redone from the same manifest).
+4. **Library path.** Archive needs `VOXPOP_LIBRARY`; used `/mnt/c/Users/david/Music/VoxPop` (STATUS). The setup script only archives when the variable is set.
+5. Leftover cu12 wheels also map `libcudart.so.12` after `import torch`; harmless, noted.

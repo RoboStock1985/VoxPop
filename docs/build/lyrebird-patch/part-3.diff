@@ -1,0 +1,207 @@
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 2c42fba..8df81b4 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -11,8 +11,13 @@ them deliberately — never silently drift. Product scope and roadmap live in [P
+    local services (ports 8765–8799 belong to other GPU apps on this machine). Never kill a process
+    LyreBird did not start; match our own processes by our own module path only.
+ 2. **Write only inside:** `c:\repos\LyreBird`, `~/.local/share/lyrebird` (WSL),
+-   `%LOCALAPPDATA%\LyreBird` (Windows), `<Music>\LyreBird` (the library) and the Desktop
+-   shortcut. Never modify `~/audiogen-env`, any conda env, or the shared HF cache (read-only, offline).
++   `%LOCALAPPDATA%\LyreBird` (Windows), `<Music>\LyreBird` (the library), the Desktop
++   shortcut, and the GPU lease directory `~/.local/state/gpu-lease/` (WSL), which LyreBird shares
++   with VoxPop (§7.1). There LyreBird creates the directory and `nvidia0.lock` when they are
++   missing (it never truncates, writes, renames or deletes the lock file), writes the holder note
++   only while it holds the lease and its own waiter note only while it waits, and removes stale
++   `.part` files. Never modify `~/audiogen-env`, any conda env, or the shared HF cache (read-only,
++   offline).
+ 3. **Only `gpu_worker.py` in real mode imports torch/audiocraft.** Every other module must import
+    cleanly without torch (the engine starts in ~1 s and never holds a CUDA context).
+ 4. **Never run a dependency-resolving `pip install`** in the venv: audiocraft 1.3.0's metadata pins
+@@ -21,7 +26,8 @@ them deliberately — never silently drift. Product scope and roadmap live in [P
+    UI. Nothing is ever silently substituted, skipped or retried forever.
+ 6. **Preview == export.** What the user hears in the app is what the default export preset produces.
+ 7. **Be a good GPU citizen.** Load models lazily, check VRAM before loading, unload when idle, release
+-   the CUDA context (worker process exit) when nothing is loaded.
++   the CUDA context (worker process exit) when nothing is loaded. Take turns on the GPU with VoxPop
++   through the GPU lease (§7.1).
+ 8. **Agents/devs: never load a real model** unless explicitly told to. Use the fake worker (`--fake`).
+ 
+ ---
+@@ -62,6 +68,7 @@ LyreBird/
+ | Python, venv | `~/.local/share/lyrebird/{python,venv}` (WSL ext4) |
+ | Database | `~/.local/share/lyrebird/db/lyrebird.db` (SQLite WAL — must stay on ext4) |
+ | Worker temp files | `~/.local/share/lyrebird/tmp/` |
++| GPU lease (shared with VoxPop, §7.1) | `~/.local/state/gpu-lease/`, with the home from the password database (never `$HOME`); `--fake`: `~/.local/share/lyrebird/tmp/fake-gpu-lease/` |
+ | Engine logs | `~/.local/share/lyrebird/logs/engine.log` (+ launcher copies stdout to Windows log) |
+ | Library root | `C:\Users\<you>\Music\LyreBird` = `/mnt/c/Users/<you>/Music/LyreBird` (not OneDrive) |
+ | Masters + sidecars | `<root>\Library\<YYYY-MM>\` |
+@@ -115,6 +122,10 @@ is gone; never self, never another home, so a test or self-test engine never tou
+ running generation, stop the worker (graceful, then kill after 10 s), checkpoint DB, remove pidfile,
+ print `LB_EXIT`, exit 0.
+ 
++`LYREBIRD_GPU_LEASE_DIR` (an absolute path, never the real lease directory) is honoured only with
++`--fake` and in tests. A real engine started with it exits with `LB_ERROR` code `startup` right
++after parsing its arguments, before any folder, sweep or pidfile (§7.1).
++
+ ---
+ 
+ ## 5. Auth (localhost hardening)
+@@ -204,6 +215,8 @@ Spawn: `python -m lyrebird_engine.gpu_worker [--fake]` with `config.WORKER_ENV`
+ **event-loop thread** (`asyncio.create_subprocess_exec`). stdin = commands (JSON lines), stdout =
+ events (JSON lines only), stderr = log text (engine appends it to its log). The worker exits on stdin
+ EOF, and at start-up calls `prctl(PR_SET_PDEATHSIG, SIGKILL)` itself and exits if `getppid()` is 1.
++Each worker process also gets its own open file description (OFD) on the GPU lease file, passed with
++`pass_fds` and named by `LB_LEASE_FD` (§7.1).
+ 
+ Commands:
+ ```json
+@@ -242,6 +255,11 @@ Rules:
+   of the int16 token array, or `out_codes:null` if not requested/available.
+ * `torch.cuda.OutOfMemoryError` -> `error code=oom fatal=false` (worker frees memory, stays up).
+   Any other CUDA error -> `error code=cuda fatal=true`, then exit(2). Load failure -> `code=load`.
++* **GPU lease** (§7.1): the engine sends `load`, `generate` and `unload` only while it holds the
++  lease, and releases it after the answer; `ping` and `cancel` never wait for it, and `stop()` takes
++  it before sending `shutdown`. In real mode the worker calls `torch.cuda.synchronize()` before it
++  answers `loaded`, `result`, `cancelled`, `unloaded` or a non-fatal `error`; if that fails, the
++  answer becomes `error code=cuda fatal=true`, then exit(2).
+ * **Fake mode** (`--fake`): never imports torch. `load` sleeps ~0.5 s and reports the model's budget
+   as `vram_reserved_mb`. `generate` synthesises deterministic audio from (prompt, seed) at the model's
+   sample rate — music: a few sine/square chords with a beat; sfx: an enveloped filtered-noise event —
+@@ -249,6 +267,76 @@ Rules:
+   test tokens: `#oom` -> oom error, `#cuda` -> fatal cuda error + exit(2), `#loadfail` -> load error,
+   `#silent` -> all-zero audio, `#clip` -> heavily clipped audio, `#slow` -> 20x slower.
+ 
++### 7.1 GPU lease v1 (shared with VoxPop)
++
++LyreBird and VoxPop take turns on the one GPU through **GPU lease v1**. The shared contract is
++VoxPop's SPEC §10.2–§10.3 (files, formats and locking; the settle in §10.9.5, the constants in
++§10.12, the conformance tests C1–C10 in §11.3); this section says how it applies to LyreBird (app id
++`lyrebird`). A change to the shared contract is lease v2: a new patch to both apps, with the owner's
++approval. `gpu_lease.py` is LyreBird's side, standard library only. LyreBird never imports or calls
++VoxPop and works the same whether or not VoxPop is installed.
++
++* **Files.** The lease is an exclusive `flock` on `<L>/nvidia0.lock`, where `<L>` is
++  `~/.local/state/gpu-lease/` with the home from the password database. The first `open()` runs the
++  start-up checks: not under `/mnt/` and on ext4, xfs, btrfs or tmpfs; the directory is the user's
++  own, not a symlink, mode 0700; the lock file is a regular file of the user's, created 0600 with
++  `O_CREAT|O_CLOEXEC|O_NOFOLLOW`, whose `(st_dev, st_ino)` is the lease identity. A replaced lock
++  file is refused ("quit both apps, then start them again"). The lock is the truth and the notes
++  are advisory: the holder writes `nvidia0.holder.json` right after acquiring and deletes it right
++  before releasing, and a waiting app writes `nvidia0.wait.<app>.json`. Notes are compact JSON
++  (`v` 1, `app`, `pid`, `pid_start_ticks`, `purpose`, `since`, and `host` in the holder note),
++  written atomically (`.part`, fsync, rename). A note whose process isn't alive, or a holder note
++  whose process doesn't hold the lock (`/proc/locks`, fdinfo), is ignored.
++* **Isolation.** Tests and `--fake` never use the real directory. `Paths.gpu_lease_dir` defaults to
++  `<app home>/tmp/fake-gpu-lease/`; `--fake` uses `LYREBIRD_GPU_LEASE_DIR` or that default; only a
++  real engine's `default_paths()` names the real directory, and a real engine refuses the override
++  (§4). `GpuLease(directory, fake=True)` refuses the real directory, and `fake=False` accepts only it.
++* **Sections.** The engine opens one OFD per worker process (`GpuLease.open()`), passes it with
++  `pass_fds` and `LB_LEASE_FD`, and while it lives is the only one to `flock` it. `load`, `generate`
++  and `unload` each run in a section: the lease is taken through the worker's OFD (holder purpose
++  `load`, `generate` or `unload`, host `gpu-worker-<backend>`) before the command is sent, and
++  released after its answer, a late answer the caller gave up on included. The wait runs on an
++  `lb-lease-<pid>` thread before the command lock, so it never holds up `ping`. A command's existing
++  timeout starts when it is sent, so after the lease was acquired; the values don't change.
++* **Waits.** A wait tries `LOCK_EX|LOCK_NB`, sleeping 0.1 s after the first failure, x1.5 after each
++  further one, at most 1.0 s; the first failure writes the waiter note, and the holder is re-read
++  every 1.0 s. There is no timeout. Turn-taking: within 2.0 s after releasing, LyreBird yields while
++  VoxPop has a live waiter note, unless VoxPop's live holder note already names it, so the two apps
++  alternate while both have work. While a job waits, its phase reads "Waiting for the GPU: VoxPop is
++  using it" (the holder from its note; "another app" when there is none), and every wait is logged.
++  A wait ends at once on the job's cancel, Stop now and shutdown (`cancel_lease_waits()`) and when
++  the worker is stopped: a waiting `generate` raises `GenerationCancelled`, a waiting `load` or
++  `unload` `LeaseWaitCancelled`.
++* **Teardown and crashes.** `stop()` takes the lease (`teardown`) before sending `shutdown`, or keeps
++  the running command's section, and holds it until the worker has been reaped and the card's memory
++  has settled (`settle`); then it releases the lease and closes the OFD. After any exit of a worker
++  that used the GPU (a crash, a fatal error, a kill), the lease is kept, or taken at once without
++  turn-taking, until the same point: a fatal error or a worker's death never releases it. `stop()`,
++  `kill()` and the next spawn wait for that hold. A worker that never had a section takes no lease
++  when it stops or exits.
++* **Settle** (VoxPop's §10.9.5) reads `gpu.query_gpu()` every 0.5 s. It ends once the last 4
++  readings lie within 16 MiB of each other, at least 2 s after the reap, and at least half of the
++  worker's memory came back (or the worker used under 256 MiB, or there was no earlier reading).
++  LyreBird has no wedged state: at 120 s it logs a warning and releases, and VoxPop's guard judges
++  what is left on the card. Fake mode simulates the card, with timings 10x shorter.
++* **Worker rules.** At start-up, after parsing its arguments and before torch, the worker checks
++  `LB_LEASE_FD`: open, a regular file named `nvidia0.lock`, in the real directory for a real worker
++  (a fake worker refuses the real one). A real worker refuses to start without it (`error`
++  `internal`, fatal, exit 1). It makes the fd non-inheritable, closes it in forked children and sets
++  `multiprocessing` to `spawn`, so no child of the worker keeps the lease's OFD alive. On `shutdown`
++  or stdin EOF, a worker with a CUDA context (fake: after its first `load`) takes `LOCK_EX` on its
++  fd, never `LOCK_UN`, before it exits; when its engine is gone, it writes and deletes its own holder
++  note.
++* **Errors.** A lease that can't be used (a failed start-up check, a replaced lock file) is
++  `WorkerError("lease")`: the job fails and the queue pauses (§12). A teardown that can't get the
++  lease is logged, and the stop goes on.
++* **Unchanged.** LyreBird's kill paths (the command-timeout kill, stop then kill, the retiring-worker
++  kill, the cancel watchdog, `PR_SET_PDEATHSIG`, the sweep's `SIGKILL`, the launcher's last-resort
++  kill), its GPU modes and its idle unload are as before. When the engine dies, PDEATHSIG kills the
++  worker at once and the lease is released without the settle. A quit or an unload may now also
++  wait for VoxPop's current section and the settle (typically 2–3 s, at most 120 s), which the
++  launcher's `ShutdownGrace` (20 s, plus `StdinGrace` 10 s) and `Unload` (30 s) can cut short.
++
+ ---
+ 
+ ## 8. Python module interfaces
+@@ -370,6 +458,17 @@ vram_check(need_mb: int, free_mb: int, worker_reserved_mb: int, exclusive: bool,
+ # -> {"ok": bool, "need_mb", "effective_free_mb", "message"}   effective_free = free + (worker_reserved if exclusive else 0)
+ ```
+ 
++### `gpu_lease.py` — `class GpuLease`  (GPU lease v1, §7.1; standard library only)
++```python
++GpuLease(directory: Path, *, fake: bool, app: str = "lyrebird")
++check() -> tuple[int, int]      # the start-up checks; the lease identity (st_dev, st_ino)
++open() -> int ; close(fd) -> None                 # one OFD per worker process
++acquire(fd, *, host, purpose, cancel=None, on_wait=None, yield_turn=True) -> bool  # blocking; False if cancelled
++set_purpose(purpose) -> None ; release(fd) -> float ; holder() -> Note | None
++settle(query, *, before_mb, worker_mb, ...) -> Settle   # VoxPop SPEC §10.9.5's flat and released rules
++real_dir() -> Path ; fake_dir(app_home) -> Path ; waiting_phase(holder) -> str
++```
++
+ ### `worker_client.py` — `class WorkerClient`, `class WorkerPool`
+ ```python
+ WorkerClient(paths: Paths, *, fake: bool, log: Callable[[str], None], backend: str = "audiocraft")
+@@ -384,9 +483,14 @@ async cancel(req_id: str) -> None
+ async unload_all() -> None
+ async stop(timeout: float = 10.0) -> None   # 'shutdown' -> wait -> kill
+ async kill() -> None
+-class WorkerError(Exception): code: str; fatal: bool
++cancel_lease_waits() -> None   # end every wait for the GPU lease now (§7.1); WorkerPool too
++set_lease_listener(listener: Callable[[str | None], None] | None) -> None  # waiting text, then None
++class WorkerError(Exception): code: str; fatal: bool     # code "lease": the lease can't be used
+ class GenerationCancelled(Exception)
++class LeaseWaitCancelled(Exception)   # a load or unload whose wait for the GPU lease was ended
+ ```
++`WorkerClient` also takes `lease` (`WorkerPool` shares one `GpuLease` among its clients), and
++`gpu_query` and `settle_timing` for tests.
+ If the process dies unexpectedly, pending calls raise `WorkerError(code="cuda", fatal=True)` and
+ `state` becomes `stopped`; the next call restarts it.
+ 
+@@ -589,11 +693,17 @@ Connecting increments `ui_clients`.
+   * fatal/`cuda`/worker died -> restart worker; retry the job once automatically (`attempts < 2`),
+     else `failed`.
+   * `load` failure -> job `failed`, queue paused with the message.
++  * `lease` (the GPU lease can't be used, §7.1) -> job `failed`, queue paused ("The GPU lease
++    shared with VoxPop can't be used: … Queue paused.").
+   * QC: a take whose QC says `silent` is still saved (flagged); if **every** take of a job is silent the
+     job is `failed` ("Model produced silence").
+ * **Cancel** (job running): cancel the in-flight take; takes already saved are kept; job `cancelled`.
+   If the worker does not acknowledge within 10 s, kill it.
+ * **Pause** = start no new jobs (the running job finishes). **Stop now** = pause + cancel running job.
++* **Waiting for the GPU** (§7.1): while the running job's command waits for the GPU lease, its phase
++  reads "Waiting for the GPU: VoxPop is using it", then the phase it had before; its status doesn't
++  change. Cancel, Stop now and shutdown end the wait (`cancel_lease_waits()`), and a wait ended so
++  counts as interrupted: the job is cancelled, or queued again at shutdown.
+ * **Idle unload** (nothing running, nothing runnable or queue paused): `polite` -> after
+   `polite_unload_s`; `balanced` -> after `idle_unload_min`; `performance` -> never. Unload = `unload`
+   then stop the worker process (frees the CUDA context). `idle_unload_at` is published.
+@@ -843,3 +953,7 @@ MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/LyreBird/engine/p
+ * UI: `npm run typecheck`, `npm run build`; E2E with `playwright-core` driving the installed Chrome
+   (`executablePath`) against a fake engine.
+ * Real-GPU smoke tests are run deliberately by the orchestrator only, after checking free VRAM.
++* GPU lease (§7.1): `test_gpu_lease.py` and the lease tests in `test_worker_fake.py` are lease v1's
++  conformance tests (C1–C10 of VoxPop's SPEC §11.3). No test opens the real lease directory: `paths`
++  uses `<tmp>/lease`, `LYREBIRD_GPU_LEASE_DIR` can point a whole run at a temporary directory, and
++  conftest's audit hook fails a test that touches the real one.

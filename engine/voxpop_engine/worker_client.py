@@ -350,6 +350,9 @@ class WorkerClient:
     the event), ``lease_wait_s``, ``fault`` (fake mode only), ``req_id`` (minted when absent),
     ``max_hold_s`` (§10's cap on a section's bound) and ``audio_s`` (an ``asr.transcribe``
     input's length, for its unleased bound; read from the file's header when absent).
+    ``on_late`` gets the terminal event of a command that made the host hung or whose caller
+    gave up, or ``{"ev": "exited", "req_id", "cmd", "returncode", "exit", "signal", "stderr",
+    "in_section"}`` when the process ends first.
     """
 
     def __init__(self, paths: Paths, *, host: str, fake: bool, device: Literal["cuda", "cpu"],
@@ -537,6 +540,18 @@ class WorkerClient:
             raise self._hang(proc, None, "shutdown", bound)
         return proc.returncode
 
+    async def wait_exit(self, timeout: float | None = None) -> int | None:
+        """Wait for the live process to exit and return its exit code; sends nothing. With no
+        live process, the last one's code (None if there was none). None after ``timeout``."""
+        proc = self._proc or self._last
+        if proc is None:
+            return None
+        if timeout is None:
+            await proc.exited.wait()
+        elif not await self._exit_within(proc, timeout):
+            return None
+        return proc.returncode
+
     def request_drain(self) -> None:
         """Ask the live process to drain (§8.11.4) with SIGTERM. Never a kill."""
         proc = self._proc
@@ -627,6 +642,9 @@ class WorkerClient:
             try:
                 if command.cancel_requested:
                     raise Cancelled(req_id, "queued")
+                live = self._proc
+                if live is not None and live.hung is not None:
+                    raise self._hung_refusal(live, req_id, f"{cmd} {req_id}")
                 proc = await self._ensure_started()
                 if command.cancel_requested:
                     raise Cancelled(req_id, "queued")
@@ -888,6 +906,11 @@ class WorkerClient:
             # Nobody can talk to it: close its stdin, so it drains (it has no CUDA context
             # before ready); its exit is still watched. Never a kill.
             proc.stopping = "drain"
+            for transport in proc.transports:       # those made so far leave the selector first
+                try:
+                    transport.close()
+                except Exception:  # noqa: BLE001
+                    pass
             for pipe in (popen.stdin, popen.stdout, popen.stderr):
                 try:
                     if pipe is not None:
@@ -1117,9 +1140,13 @@ class WorkerClient:
         for command in list(proc.outstanding):
             if command.internal:
                 continue
-            if not command.waited_for:
+            if not command.waited_for:      # hung, or its caller gave up: tell on_late
                 self._log(f"exited without answering {command.cmd} {command.req_id}, whose "
                           "caller had stopped waiting", proc)
+                if command.on_late is not None:
+                    self._call(command.on_late, {
+                        "ev": "exited", "req_id": command.req_id, "cmd": command.cmd,
+                        **details, "in_section": command.in_section}, "on_late", proc)
                 continue
             _fail(command.future, WorkerError(
                 "exited", f"The {self.host} host exited without answering {command.cmd} "

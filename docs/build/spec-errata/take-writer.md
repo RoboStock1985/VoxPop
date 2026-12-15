@@ -1,0 +1,12 @@
+# Spec errata: take-writer
+
+- **§9.6.6 `take.part_written`**: ambiguous whether the intent exists yet. Decided: reached after step 4 (FLAC `.part` written, fsynced, hashed) and before step 5, so a crash leaves a `.part` with no intent (maintenance sweeps it). `take.file_placed` leaves a complete file plus its intent and no row; `take.in_transaction` rolls back to the same; `take.committed` leaves row, file, no intent.
+- **§12.5.2 `host_version`**: the `ready` event (§8.5) has no `host_version` field. Decided: use `ready.host_version` if present, else `<app_version>+<host>.<adapter_version or 1>`.
+- **§12.5.2 `device`**: the fake host reports `fake`, and `cuda:0` for real ones, but the recipe allows only `cuda`/`cpu`/`cloud`. Decided: `cuda:0` becomes `cuda`; `fake` becomes the `ready` event's `device`.
+- **§12.5.2 `runtime`**: built from the caller's `runtime` mapping (§10's start-up record), with `python` and `torch` defaulting from `ready`; the other keys default to null.
+- **§12.5.2 mismatch**: only fields in the caller's `expected` mapping are compared (the writer does not know the pins). Also a `provenance_mismatch` when the result's `sample_rate` differs from the FLAC's own rate; a result `frames` that differs from the file's gives `bad_audio`.
+- **§13.5.1 step 2**: the host's output is kept (not deleted) after `bad_audio` and `provenance_mismatch`, for evidence; maintenance sweeps it. It is deleted on a late result and after a successful commit. An `out_wav` outside `tmp/` is refused with `bad_audio` and left alone.
+- **§13.5.1 step 7 and §12.7**: `states.complete_generate` is run inside the writer's own `db.write()` (re-entrant) so `take.in_transaction` can fire after its writes and before COMMIT. A DB error there removes the file and intent and fails the item with `internal_error` (no spec code covers it).
+- **§13.10 floor**: a full disk "holds writing items back"; the item has already run, so the writer waits (default 600 s, polling each second) while `DiskMonitor.status().writes_wait`, then fails with `write_failed`. The `stop` level does not affect the writer (it only stops admission).
+- **§13.4.4**: `apply_json` holds the take columns (minus `peaks`), the recipe, the item id and the dispatch number. Recovery (§13.5.2) must rebuild peaks from the file.
+- **§13.4.3**: `library.place` writes and renames in one call, but the intent must sit between the two. The writer uses `library._fsync_file`, `_fsync_dir` and `_link_no_clobber` directly (same atomic-no-clobber rename).

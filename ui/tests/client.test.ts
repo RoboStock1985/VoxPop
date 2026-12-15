@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, it } from 'node:test';
 import { api, ApiError, enc, openEventStream, optionalRecord, pick, query, request, setUnauthorizedHandler } from '../src/api/client.ts';
 import type { LiveEvent } from '../src/api/types.ts';
@@ -144,5 +145,133 @@ describe('event stream decoding', () => {
     assert.deepEqual(errors, [true]);
     close();
     assert.equal(es.closed, true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Every M0 route the UI uses: recorded-shape replies (SPEC §6), and a check
+// that each call (method + path) exists in docs/api/openapi-v1.json.
+// ---------------------------------------------------------------------------
+
+const OPENAPI = JSON.parse(readFileSync(new URL('../../docs/api/openapi-v1.json', import.meta.url), 'utf8')) as { paths: Record<string, Record<string, unknown>> };
+
+function inOpenapi(method: string, rawPath: string): boolean {
+  const path = rawPath.split('?')[0]!;
+  return Object.entries(OPENAPI.paths).some(([tpl, ops]) => {
+    const re = new RegExp(`^${tpl.replace(/\{[^}]+\}/g, '[^/]+')}$`);
+    return re.test(path) && method.toLowerCase() in ops;
+  });
+}
+
+const SEG = { id: 's_0123456789abcdef', space: 'booth', text: 'Hello', state: 'queued', engine_key: 'chatterbox', model_key: 'chatterbox-en', voice: { preset: 'default' }, circled_take_id: null, take_count: 0, attempts: 0, nq_verdict: 'not_run', last_error: null, text_rev: 1, created_at: '2026-12-10T10:00:00Z', updated_at: '2026-12-10T10:00:00Z' };
+const WI = { id: 'w_0123456789abcdef', kind: 'generate', lane: 'gpu', priority: 'interactive', state: 'queued', segment_id: SEG.id, take_id: null, progress: null, eta_s: null, wait: null, error: null };
+const TAKE = { id: 't_0123456789abcdef', segment_id: SEG.id, nq: { verdict: 'not_run', check_state: 'queued' }, fake: true, created_at: '2026-12-10T10:00:05Z' };
+const WORK = { paused: false, paused_reason: null, lanes: [], counts: { queued: 0, running: 0, waiting: 0, attention: 0 }, eta_s: null, updated_at: '2026-12-10T10:00:00Z' };
+const GPU = { device: null, lane: { lane: 'gpu' }, hosts: [], tier: 'tier1' };
+const ENGINE = { key: 'chatterbox', label: 'Chatterbox', installed: true, models: [], presets: [] };
+const INCIDENT = { id: 'i_0123456789abcdef', state: 'open' };
+
+describe('M0 routes the UI uses', () => {
+  it('reads every documented reply and calls only routes that exist in the OpenAPI file', async () => {
+    const replies: Record<string, unknown> = {
+      'GET /api/v1/state': { state: { version: '0.1.0', settings: {}, work: WORK, gpu: GPU, engines: [ENGINE] } },
+      'GET /api/v1/settings': { settings: { idle_unload_s: 600 } },
+      'PATCH /api/v1/settings': { settings: { idle_unload_s: 900 } },
+      'GET /api/v1/engines': { engines: [ENGINE] },
+      'GET /api/v1/engines/chatterbox': { engine: ENGINE },
+      'POST /api/v1/engines/chatterbox/check': { engine: ENGINE },
+      'POST /api/v1/booth/segments': { segment: SEG, work_item: WI },
+      'GET /api/v1/booth/segments': { segments: [SEG], next_cursor: 'c1', total: 3 },
+      [`GET /api/v1/segments/${SEG.id}`]: { segment: SEG },
+      [`GET /api/v1/segments/${SEG.id}/takes`]: { takes: [TAKE], next_cursor: null, total: 1 },
+      [`GET /api/v1/takes/${TAKE.id}`]: { take: TAKE },
+      'GET /api/v1/queue': { work: WORK },
+      'POST /api/v1/queue/pause': { work: { ...WORK, paused: true } },
+      'POST /api/v1/queue/resume': { work: WORK },
+      [`GET /api/v1/work-items/${WI.id}`]: { work_item: WI },
+      [`POST /api/v1/work-items/${WI.id}/cancel`]: { work_item: WI },
+      'GET /api/v1/gpu': { gpu: GPU },
+      'POST /api/v1/gpu/unload': { gpu: GPU },
+      'POST /api/v1/gpu/lane/resume': { gpu: GPU },
+      'POST /api/v1/gpu/guard/check': { gpu: GPU },
+      'POST /api/v1/gpu/guard/decisions': { gpu: GPU },
+      'POST /api/v1/hosts/chatterbox/decision': { gpu: GPU },
+      'GET /api/v1/incidents': { incidents: [INCIDENT], next_cursor: null, total: 1 },
+      [`GET /api/v1/incidents/${INCIDENT.id}`]: { incident: INCIDENT },
+      [`POST /api/v1/incidents/${INCIDENT.id}/reveal`]: { ok: true, path_win: '\\\\wsl.localhost\\Ubuntu\\x' },
+      'PUT /api/v1/events/streams/abc/topics': { stream: { id: 'abc', topics: ['booth'] } },
+    };
+    stubFetch((url, init) => {
+      const key = `${init.method} ${url.split('?')[0]}`;
+      const body = replies[key];
+      return body === undefined ? json(404, { error: 'not_found', message: key }) : json(200, body);
+    });
+
+    assert.equal((await api.state()).engines[0]?.key, 'chatterbox');
+    assert.equal((await api.settings()).idle_unload_s, 600);
+    assert.equal((await api.patchSettings({ idle_unload_s: 900 })).idle_unload_s, 900);
+    assert.equal((await api.engines()).length, 1);
+    assert.equal((await api.engine('chatterbox')).label, 'Chatterbox');
+    assert.equal((await api.checkEngine('chatterbox')).key, 'chatterbox');
+    const performed = await api.perform({ text: 'Hello', engine_key: 'chatterbox', voice: { preset: 'default' } });
+    assert.equal(performed.segment.id, SEG.id);
+    assert.equal(performed.work_item.id, WI.id);
+    const page = await api.boothSegments({ limit: 50, cursor: null });
+    assert.deepEqual([page.items.length, page.next_cursor, page.total], [1, 'c1', 3]);
+    assert.equal((await api.segment(SEG.id)).id, SEG.id);
+    assert.equal((await api.segmentTakes(SEG.id, { limit: 10 })).items[0]?.id, TAKE.id);
+    assert.equal((await api.take(TAKE.id)).id, TAKE.id);
+    assert.equal(api.takeAudioUrl(TAKE.id), `/api/v1/takes/${TAKE.id}/audio`);
+    assert.equal((await api.queue()).paused, false);
+    assert.equal((await api.pauseQueue()).paused, true);
+    assert.equal((await api.resumeQueue()).paused, false);
+    assert.equal((await api.workItem(WI.id)).id, WI.id);
+    assert.equal((await api.cancelWorkItem(WI.id)).id, WI.id);
+    assert.equal((await api.gpu()).tier, 'tier1');
+    await api.unloadGpu();
+    await api.resumeGpuLane();
+    await api.checkGuard();
+    await api.decideGuard('chapterstream', 'wait');
+    await api.decideHost('chatterbox', 'stop');
+    assert.equal((await api.incidents({ state: 'open' })).items[0]?.id, INCIDENT.id);
+    assert.equal((await api.incident(INCIDENT.id)).id, INCIDENT.id);
+    assert.match(await api.revealIncident(INCIDENT.id), /wsl\.localhost/);
+    assert.deepEqual(await api.setTopics('abc', ['booth']), ['booth']);
+
+    assert.equal(calls.length, Object.keys(replies).length);
+    for (const c of calls) {
+      const path = c.url.split('?')[0]!;
+      assert.ok(inOpenapi(String(c.init.method), path), `${c.init.method} ${path} is not in docs/api/openapi-v1.json`);
+    }
+    // Bodies and queries match the contract.
+    const byKey = (m: string, p: string) => calls.find((c) => c.init.method === m && c.url.startsWith(p))!;
+    assert.deepEqual(JSON.parse(String(byKey('POST', '/api/v1/gpu/guard/decisions').init.body)), { app: 'chapterstream', decision: 'wait' });
+    assert.deepEqual(JSON.parse(String(byKey('PUT', '/api/v1/events/streams/abc/topics').init.body)), { topics: ['booth'] });
+    assert.equal(byKey('GET', '/api/v1/booth/segments').url, '/api/v1/booth/segments?limit=50');
+    assert.equal(byKey('GET', '/api/v1/incidents').url, '/api/v1/incidents?state=open');
+  });
+
+  it('turns an error body into an ApiError and reports a missing wrapper key', async () => {
+    stubFetch(() => json(409, { error: 'engine_unavailable', message: 'Chatterbox is not installed.' }));
+    await assert.rejects(api.perform({ text: 'x', engine_key: 'e', voice: { preset: 'p' } }), (e: unknown) => e instanceof ApiError && e.status === 409 && e.code === 'engine_unavailable');
+    stubFetch(() => json(200, { segment: SEG }));
+    await assert.rejects(api.perform({ text: 'x', engine_key: 'e', voice: { preset: 'p' } }), (e: unknown) => e instanceof ApiError && e.code === 'bad_response');
+    stubFetch(() => json(200, { takes: 'nope' }));
+    await assert.rejects(api.segmentTakes(SEG.id), (e: unknown) => e instanceof ApiError && e.code === 'bad_response');
+  });
+
+  it('puts the wanted topics on the stream URL', () => {
+    const g = globalThis as unknown as { EventSource?: unknown };
+    let url = '';
+    g.EventSource = class {
+      static readonly CLOSED = 2;
+      constructor(u: string) {
+        url = u;
+      }
+      addEventListener(): void {}
+      close(): void {}
+    };
+    openEventStream({ onEvent() {}, onError() {}, onBadEvent() {} }, ['booth', 'segment:s_0123456789abcdef'])();
+    assert.equal(url, '/api/v1/events?topics=booth,segment%3As_0123456789abcdef');
   });
 });

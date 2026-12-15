@@ -11,9 +11,9 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import type { Browser } from 'playwright-core';
-import { ApiFailure, Engine, launchChrome, openPage, rawRequest, until } from './harness.ts';
+import { ApiFailure, Engine, e2ePort, launchChrome, openPage, rawRequest, until, untrackedInRepo } from './harness.ts';
 
-const PORT = Number(process.env['VOXPOP_E2E_AUTH_PORT'] ?? 8694);
+const PORT = e2ePort('VOXPOP_E2E_AUTH_PORT');
 
 let engine: Engine;
 let browser: Browser;
@@ -22,17 +22,19 @@ interface AdminStatus {
   ui_clients: number;
   busy: boolean;
   close_behaviour: string;
-  queue: { paused: boolean; paused_reason: string | null; counts: Record<string, number> };
-  gpu: { worker: { vram_reserved_mb: number | null } };
+  work: { paused: boolean; paused_reason: string | null; left: number };
+  gpu: { lane_state: string };
+  drain: { leased_sections: number };
 }
 
 async function adminStatus(): Promise<AdminStatus> {
-  return engine.api<AdminStatus>('GET', '/api/admin/status');
+  return (await engine.api<{ status: AdminStatus }>('GET', '/api/v1/admin/status')).status;
 }
 
 async function newNonce(): Promise<string> {
   const nonce = randomBytes(16).toString('hex');
-  assert.deepEqual(await engine.api('POST', '/api/admin/nonce', { nonce }), { ok: true });
+  const reg = await engine.api<{ ok: boolean }>('POST', '/api/v1/admin/nonces', { nonce });
+  assert.equal(reg.ok, true);
   return nonce;
 }
 
@@ -57,13 +59,13 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
     assert.equal(health.status, 200);
     assert.equal((JSON.parse(health.body) as { app: string }).app, 'voxpop');
 
-    const state = await rawRequest(PORT, 'GET', '/api/state', { host: `127.0.0.1:${PORT}` });
+    const state = await rawRequest(PORT, 'GET', '/api/v1/state', { host: `127.0.0.1:${PORT}` });
     assert.equal(state.status, 401);
     assert.equal((JSON.parse(state.body) as { error: string }).error, 'unauthorized');
 
-    const anon = await rawRequest(PORT, 'POST', '/api/admin/nonce', { host: `127.0.0.1:${PORT}`, 'content-type': 'application/json' }, '{"nonce":"abcdefabcdefabcdef"}');
+    const anon = await rawRequest(PORT, 'POST', '/api/v1/admin/nonces', { host: `127.0.0.1:${PORT}`, 'content-type': 'application/json' }, '{"nonce":"abcdefabcdefabcdef"}');
     assert.equal(anon.status, 401, 'registering a nonce needs the launcher secret');
-    const wrong = await rawRequest(PORT, 'GET', '/api/admin/status', { host: `127.0.0.1:${PORT}`, 'x-lb-launcher': 'not-the-secret' });
+    const wrong = await rawRequest(PORT, 'GET', '/api/v1/admin/status', { host: `127.0.0.1:${PORT}`, 'x-vp-launcher': 'not-the-secret' });
     assert.equal(wrong.status, 401);
 
     // The fields the launcher parses (SPEC §10, launcher notes).
@@ -71,10 +73,11 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
     assert.equal(typeof status.ui_clients, 'number');
     assert.equal(typeof status.busy, 'boolean');
     assert.ok(['keep_running', 'pause_quit', 'ask'].includes(status.close_behaviour));
-    for (const key of ['queued', 'waiting_vram', 'running']) assert.equal(typeof status.queue.counts[key], 'number', key);
-    assert.equal(typeof status.queue.paused, 'boolean');
-    assert.deepEqual(await engine.api('POST', '/api/admin/host', { win_free_ram_mb: 40_000, win_total_ram_mb: 65_000 }), { ok: true });
-    await assert.rejects(engine.api('POST', '/api/admin/nonce', { nonce: 'short' }), (err: unknown) => err instanceof ApiFailure && err.status === 400);
+    assert.equal(typeof status.work.left, 'number');
+    assert.equal(typeof status.work.paused, 'boolean');
+    assert.equal(typeof status.drain.leased_sections, 'number');
+    assert.deepEqual(await engine.api('POST', '/api/v1/admin/host', { win_free_ram_mb: 40_000, win_total_ram_mb: 65_000 }), { ok: true });
+    await assert.rejects(engine.api('POST', '/api/v1/admin/nonces', { nonce: 'short' }), (err: unknown) => err instanceof ApiFailure && err.status === 400);
   });
 
   it('a nonce link signs Chrome in, drops the fragment and the cookie survives a reload', async () => {
@@ -82,7 +85,7 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       const { page, problems } = await openPage(context, `${engine.url}/#k=${nonce}`);
-      await page.getByRole('tablist', { name: 'Screens' }).waitFor();
+      await page.getByRole('tablist', { name: 'Rooms' }).waitFor();
       assert.ok(!page.url().includes('k='), `the nonce left the URL: ${page.url()}`);
       assert.ok(!(await page.evaluate(() => window.location.hash)).includes('k='));
       const cookie = (await context.cookies()).find((c) => c.name === 'vp_session');
@@ -96,10 +99,10 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
       await until('one UI client', async () => (await adminStatus()).ui_clients === 1);
 
       await page.reload();
-      await page.getByRole('tablist', { name: 'Screens' }).waitFor();
+      await page.getByRole('tablist', { name: 'Rooms' }).waitFor();
       assert.equal(await page.getByRole('heading', { name: 'Open VoxPop from its desktop icon' }).count(), 0);
-      // Cookies authenticate fetch, <audio> and EventSource alike: the live link comes up.
-      await page.getByRole('status', { name: 'Live link to the engine is up.' }).waitFor();
+      // Cookies authenticate fetch, <audio> and EventSource alike: the live stream reconnects.
+      await until('one UI client again after the reload', async () => (await adminStatus()).ui_clients === 1);
       assert.deepEqual(problems.filter((p) => p.startsWith('uncaught:')), []);
 
       // The nonce was single use: a second window with the same link is refused.
@@ -108,7 +111,7 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
         const second = await openPage(other, `${engine.url}/#k=${nonce}`);
         await second.page.getByRole('heading', { name: 'Open VoxPop from its desktop icon' }).waitFor();
         await second.page.getByText(/sign-in link was not accepted/i).waitFor();
-        assert.equal(await second.page.getByRole('tablist', { name: 'Screens' }).count(), 0);
+        assert.equal(await second.page.getByRole('tablist', { name: 'Rooms' }).count(), 0);
       } finally {
         await other.close();
       }
@@ -123,7 +126,7 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
     try {
       const { page } = await openPage(context, `${engine.url}/`);
       await page.getByRole('heading', { name: 'Open VoxPop from its desktop icon' }).waitFor();
-      assert.equal(await page.getByRole('tablist', { name: 'Screens' }).count(), 0);
+      assert.equal(await page.getByRole('tablist', { name: 'Rooms' }).count(), 0);
       assert.equal((await context.cookies()).length, 0);
     } finally {
       await context.close();
@@ -131,7 +134,7 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
   });
 
   it('Host and Origin must be this engine on 127.0.0.1 or localhost; no CORS headers', async () => {
-    const get = (headers: Record<string, string>) => rawRequest(PORT, 'GET', '/api/admin/status', { 'x-lb-launcher': engine.secret ?? '', ...headers });
+    const get = (headers: Record<string, string>) => rawRequest(PORT, 'GET', '/api/v1/admin/status', { 'x-vp-launcher': engine.secret ?? '', ...headers });
     const good = [`127.0.0.1:${PORT}`, `localhost:${PORT}`];
     for (const host of good) assert.equal((await get({ host })).status, 200, host);
     for (const host of ['evil.example', `evil.example:${PORT}`, `127.0.0.1:${PORT + 1}`, `192.168.1.10:${PORT}`]) {
@@ -149,5 +152,31 @@ describe('auth: launcher secret, nonce -> cookie, Host/Origin checks', () => {
     assert.equal((await rawRequest(PORT, 'GET', '/api/health', { host: 'evil.example' })).status, 403);
     const res = await get({ host: `127.0.0.1:${PORT}`, origin: `http://localhost:${PORT}` });
     assert.equal(res.headers['access-control-allow-origin'], undefined, 'no CORS headers');
+  });
+});
+
+describe('auth: --dev-no-auth keeps the Host and Origin checks', () => {
+  let dev: Engine;
+  let before_: string[];
+
+  before(async () => {
+    before_ = await untrackedInRepo();
+    dev = await Engine.start({ port: PORT, auth: 'dev' });
+  });
+
+  after(async () => {
+    if (!dev) return;
+    const stopped = await dev.stop('admin');
+    assert.deepEqual(stopped.leftovers, []);
+    assert.ok(stopped.graceful);
+    assert.deepEqual(await untrackedInRepo(), before_, 'nothing was written into the repo (SPEC §2.6)');
+  });
+
+  it('answers without a session, but still refuses a foreign Host or Origin', async () => {
+    const own = { host: `127.0.0.1:${PORT}` };
+    assert.equal((await rawRequest(PORT, 'GET', '/api/v1/state', own)).status, 200);
+    assert.equal((await rawRequest(PORT, 'GET', '/api/v1/state', { host: 'evil.example' })).status, 403);
+    assert.equal((await rawRequest(PORT, 'GET', '/api/v1/state', { ...own, origin: 'http://evil.example' })).status, 403);
+    assert.equal((await rawRequest(PORT, 'GET', '/api/health', { host: 'evil.example' })).status, 403);
   });
 });

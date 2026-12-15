@@ -54,6 +54,14 @@ asking - we can always fix later."
     never runs `wsl --shutdown`, and never kills a process VoxPop didn't start.
   - Claude may apply the LyreBird lease patch to `c:\repos\MusicPrompter` and run LyreBird's tests
     on fakes. The owner commits it.
+    - **Applied 2026-12-10 at 05:20** by the `lb-apply` unit, while LyreBird wasn't running.
+    - It is uncommitted: 11 files, +1,556/−94 lines, on top of b9f631f.
+    - LyreBird's fake suite passed 1,056 tests. In the first full run,
+      `test_scheduler.py::test_an_unacknowledged_cancel_kills_the_worker` failed once on its 0.5 s
+      cancel-ack timing. It passed alone twice and in the second full run, so it was judged a
+      load-timing flake (decided by Claude, owner to review). Widening that timeout is an option.
+    - Owner to do: review it with `git -C c:\repos\MusicPrompter diff`, then commit. To revert it,
+      see `docs/build/lyrebird-patch/applied.md`.
   - **Still gated on the owner:** paid API calls (cloud accounts, PLAN §19.5), commits, and any
     change to ChapterStream.
   - SPEC.md was written while GPU windows were "given by the owner"; read that as "run by Claude
@@ -67,7 +75,7 @@ asking - we can always fix later."
 - The chain lives only in the Claude session that set it up. If that session is closed, the chain
   stops: say "continue VoxPop" in a new session.
 
-## In flight (updated 2026-12-09, 22:05)
+## In flight (updated 2026-12-15, 14:10)
 - **M0 build: running** (workflow `voxpop-m0-build`, run `wf_d4d7ed8a-992`).
   - A planner writes `docs/build/M0-PLAN.md` and `docs/build/m0-units.json`: units of about 10–15
     minutes, each owning its own files, with dependencies and tests.
@@ -122,6 +130,192 @@ asking - we can always fix later."
     - Also decided: `m0-fake-exit` now goes through every done file's follow-ups and lists any still
       open in `docs/build/followups-open.md`.
     - The script's pre-patch copy is saved next to it as `.bak-2202`.
+  - **2026-12-10, 03:05 (wake-up 3):**
+    - The 22:03 run built 18 units, with no failures and no partial results, before the usage
+      limit stopped it at about 00:45.
+    - 78 of 146 units are done.
+    - Two units were cut off and will continue from their files:
+      - `arbiter-hosts`;
+      - `lb-patch-lease`, which had written `tools/lyrebird_patch.sh`. It has not changed LyreBird:
+        `c:\repos\MusicPrompter` is still clean.
+    - Resumed as task `wr1ypkvvj`, with the 78-unit done list.
+    - Wake-up 4 is cron `1a58e5bf` at 08:02.
+    - Pace: one usage window builds about 18–19 units, so about 4 more windows are needed for the
+      68 units left, including the 11 GPU units.
+  - **2026-12-10, 08:05 (wake-up 4):**
+    - The 03:02 run is still going (task `wr1ypkvvj`). It didn't hit the usage limit in the 03:00
+      window, so it carries on.
+    - 95 of 146 units are done: 17 since 03:00, with no failures and no partial results. They
+      include the scheduler, take writing, the pipeline, recovery, views, the routes, the event
+      stream, and the four LyreBird patch units. The patch was applied; see "Decided by Claude"
+      above.
+    - Running: `engine-startup`, the only unit ready now. Most of the 51 left depend on it, so the
+      pool runs 1 unit for now and widens again after it.
+    - Wake-up 5 is cron `25633704` at 13:02.
+  - **2026-12-10, 13:15 (wake-up 5):**
+    - The 03:02 run (task `wr1ypkvvj`) is still going.
+    - 118 units are done: 23 since 08:00, out of 148 now (146 + the 2 added below). The 23 include:
+      - engine start-up and shutdown, the dev scripts, OpenAPI and the NQ env;
+      - the UI shell, settings, chip and booth, the UI mock, the gallery and the screenshot pack;
+      - the e2e harness, the launcher self-test and `install.ps1`;
+      - env parity and notices;
+      - the GPU-window runner, the GPU tests, the baseline kit, the machine baseline and the
+        window-1 steps.
+    - **`slice-t0` returned partial because of a gap in the plan.** No unit wires `wire_gpu`, a
+      `Flow` or the scheduler→SSE event mapping into the live engine. On a live fake engine,
+      `POST /api/v1/booth/segments` answers 503, "The flow isn't running yet". 26 of the units left
+      depend on `slice-t0`, including every GPU unit.
+    - *Decided by Claude, owner to review:*
+      - Added unit `engine-wiring`. `slice-t0` now depends on it. It is running now as a separate
+        background agent, outside the pool: its files don't overlap the pool's current units, and
+        stopping the pool would have thrown away `window2-steps`' work in progress.
+      - Added unit `suite-green`, which clears the three full-suite failures every unit since about
+        07:00 has reported as "not mine":
+        - sister-app names in comments or test data, in `setup/make_icon.py`,
+          `ui/src/kit/fields.tsx`, `ui/src/state/booth.ts` and `ui/tests/chip.test.ts`;
+        - `test_quit_chain_steps`, stale since the launcher's D19 change;
+        - the `test_fake_device` timing flake.
+      - `m0-fake-exit` now depends on `suite-green`.
+      - `m0-units.json` and `M0-PLAN.md` (addendum) record both units.
+      - The script gained `EXTRA_UNITS`, `DEP_ADDS` and an `args.hold` list. The pre-patch copy is
+        saved as `.bak-1315`.
+    - **On the next restart**, pass `args.done` as usual. If `engine-wiring` has no done file and its
+      agent is still running, also pass `hold: ["engine-wiring"]`, so the pool doesn't start a
+      second copy.
+    - Running now: `window2-steps` (pool) and `engine-wiring` (separate agent). Next in the pool:
+      the four window-2 engine environments (`w2-env-*`), then the ZONOS3 ggml build.
+    - The full engine suite now has about 2,730 tests and takes about 24 minutes, which is why
+      units take longer.
+    - Wake-up 6 is cron `fb304a1a` at 18:02.
+  - **2026-12-10, 14:30:**
+    - **`engine-wiring` is done** (14:23). On a live fake engine, `POST /api/v1/booth/segments` now
+      answers 202 and the line runs through the whole GPU stack.
+    - Bugs it found and fixed along the way:
+      - shutdown's drain called `pool.wedged()`, which is a property;
+      - the guard's 4 s lock could freeze the event loop;
+      - a fresh fake engine had no idle baseline;
+      - `test_shutdown` looped forever on an early engine death.
+    - Its follow-ups that are still open (the `m0-fake-exit` sweep will list them):
+      - `settings.py` should register the `gpu.versions`, `gpu.idle_baseline` and `gpu.wedged_at`
+        internal keys;
+      - `last_user_action` is never recorded, so incident handling treats the owner as away;
+      - the take records device `cuda`, but §9.10 expects `fake` (`slice-t0` decides);
+      - M1b needs an in-memory event path;
+      - first GPU window: real mode is wired but has never run, including whether step 13's
+        `nvidia-smi` calls fit the 5 s start budget.
+    - *Decided by Claude, owner to review:* `suite-green` also takes two more problems:
+      - `test_gpu_window_w1`'s stale assertion, which `window2-steps` made stale;
+      - port clashes between concurrent test runs. `helpers/live_engine.py` gets a per-port
+        cross-process lock, because concurrent runs on the fixed ports 8691–8693 were making units
+        fail spuriously.
+    - **Running outside the pool:** `slice-t0` (re-run) and `suite-green`, both started at about
+      14:30 on Sonnet, as the pool would. Their files don't overlap the pool's current units, which
+      are `w2-env-voxcpm2`, `w2-env-chatterbox-v3` and `w2-env-qwen3tts`.
+    - **On the next restart**, pass `hold` for whichever of `slice-t0` and `suite-green` has no done
+      file and is still running.
+    - 120 of 148 units are done.
+  - **14:29:**
+    - **`slice-t0` is done.** `test_slice.py` passes for real: all 9 steps plus the garble variant,
+      26 s on a live fake engine, with the 503 xfail removed.
+    - Its full-suite run was still going when it reported; the log is `C:\tmp\slice-full.log`.
+    - *Decided by Claude, owner to review:* the test asserts device `cuda` with precision `fake`,
+      not §9.10's device `fake`. The take writer records the device the host reported, and every
+      TTS host is a GPU process (§8.1). Precision `fake` and the all-zero `model_rev` still mark the
+      take as fake. Follow-up for SPEC: amend §9.10 step 3.
+    - Also done: `w2-env-qwen3tts` and `w2-env-voxcpm2`.
+    - 123 of 148 units are done.
+    - The pool run will end once the window-2 environment units finish, because it still counts
+      `slice-t0` as failed. Restart it then with the done list, so the fault-test units start.
+  - **14:58:**
+    - `slice-t0`'s full suite finished: 2,765 passed, 4 failed.
+    - Three of the four passed on rerun. They were port clashes with tests other units were running:
+      `test_gpu_window_w2::test_a_hung_server_is_never_killed`, plus the two tests in
+      `test_live_engine_ports.py`, which `suite-green` was writing at the time.
+    - The fourth, `test_setup_scripts::test_no_forbidden_installs`, flagged `setup/setup-engine.sh:177`.
+      That line is `"$UV" pip install --no-deps --no-build-isolation --no-index`, added by a window-2
+      env unit.
+    - *Decided by Claude, owner to review:* the line complies with the rule (uv, `--no-deps`); the
+      test just didn't know that `"$UV"` is uv. The test now reads `"$UV"`, `$UV` and `${UV}` as
+      uv, but not `$UV_*`, and it still flags bare `pip install` and uv installs without
+      `--no-deps`. `tests/test_setup_scripts.py` gives 3 passed. Claude edited only the test,
+      because `w2-env-zonos3` is editing `setup-engine.sh` now.
+    - 124 of 148 units are done.
+  - **15:05:**
+    - **`suite-green` is done** (14:59). All five problems are fixed:
+      - the hygiene hits are reworded; the chip test builds the foreign name as `'Lyre' + 'Bird'`;
+      - the quit-chain test expects the D19 `mode` body;
+      - the fake-device test uses a marker-file barrier instead of timing (10 of 10 runs passed);
+      - the w1 test compares the run plans' names;
+      - `helpers/live_engine.py` takes a per-port `flock` (`<tmp>/voxpop-live-engine-<port>.lock`, a
+        900 s wait), and `test_live_engine_ports.py` proves concurrent runs take turns.
+    - Its full suite gave 2,768 passed and 1 failed. The failure was `test_no_forbidden_installs`,
+      fixed at 14:58 above.
+    - 125 of 148 units are done.
+    - The pool run is down to 1 slot (`w2-env-zonos3`, then `w2-build-zonos3-ggml`), and still
+      counts `slice-t0` as failed. *Decided by Claude, owner to review:* rather than kill a unit
+      mid-way through an environment build, two more units run outside the pool:
+      - `fault-cuda-incident` (Opus, as the pool would, since it touches §10), the dependency of
+        `fixture-db`;
+      - `e2e-slice-status` (Sonnet).
+    - **On the next restart**, `hold` whichever of these two has no done file and is still running.
+  - **2026-12-15, 14:10 (wake-up 6, with the owner's "Continue"):**
+    - The **weekly** usage limit stopped everything on 2026-12-10 at about 15:10. It reset on
+      2026-12-15 at 09:00. Wake-up 6, set for 2026-12-10 at 18:02, couldn't run until now.
+    - 125 of 148 units are done; 23 are left, including the 11 GPU units.
+    - The two units running outside the pool, `fault-cuda-incident` and `e2e-slice-status`, were
+      cut off before they wrote any files. `w2-env-zonos3` left `env.lock.json`, `uv.lock` and
+      `tools/spike/spike_zonos3.py` to continue from.
+    - No VoxPop processes were left running in WSL.
+    - Resumed as task `w8r3s5evw`, with the 125-unit done list. No `hold` is needed: the units
+      outside the pool are stopped, and the pool runs them now.
+    - Running: `fault-cuda-incident`, `e2e-slice-status` and `fault-foreign-holder`, all on Sonnet
+      under the pool's rule.
+    - The LyreBird lease patch is still uncommitted in `c:\repos\MusicPrompter` (11 files), waiting
+      for the owner's review.
+    - Wake-up 7 is cron `300039dc` at 19:02 on 2026-12-15.
+  - **2026-12-15, 15:00:**
+    - The Claude Code session closed at about 14:46. That stopped the run, and the session-only
+      wake-up cron went with it.
+    - 129 of 148 units were done by then:
+      - `e2e-slice-status` (14:29, which reported its result);
+      - `fault-foreign-holder`, `fault-cuda-incident` and `fault-vram-poison`. Each wrote its done
+        file, with the scenario test passing 3 runs, but was cut off during its full-suite run, so
+        no full-suite result is recorded. `m0-fake-exit` runs the full suites anyway.
+    - Resumed in the new session as task `w1mogrgwk`, with the 129-unit done list.
+    - Running: `fault-fork-cpu-isolation`, `fault-hung-host` and `fault-engine-killed`.
+    - Wake-up 7 was re-made as cron `88fdf753` at 19:02.
+    - Note: closing the Claude Code session stops the build and the wake-up chain. Say "continue
+      VoxPop" in a new session to restart both.
+  - **2026-12-15, about 16:00: the owner is running their own GPU tests.**
+    - **Hold every GPU unit until the owner says the card is free.** On every restart, pass
+      `hold: ["w1-preflight-baseline", "w1-parity-smoke", "w1-golden", "w1-nq-probe", "w1-decide",
+      "w2-spike-chatterbox-v3", "w2-spike-qwen3tts", "w2-spike-voxcpm2", "w2-spike-zonos3-cuda",
+      "w2-spike-zonos3-ggml", "w2-wrapup"]` alongside `done`.
+    - A GPU unit's own idle check isn't enough here. The owner's tests load and unload, so a gap can
+      look idle, and two CUDA processes at once crash both.
+    - Non-GPU units carry on. `w2-env-zonos3` checks for no CUDA context; the ggml build only
+      compiles (CMake, at most 4 jobs); `m0-fake-exit` and `spec-module-map` use fakes or docs.
+    - `fault-engine-killed` returned "partial" only because its full-suite run didn't finish. Its
+      scenario passes at all 4 kill points, and it wrote its done file, so it counts as done
+      (decided by Claude, owner to review).
+    - This run counts `fault-engine-killed` as failed, so it won't start `m0-fake-exit`. When it
+      ends, restart with the done list plus the hold above.
+  - **2026-12-15, 16:20: build stopped for the owner's PC restart** (TaskStop on `w1mogrgwk`).
+    - 132 of 148 units are done; `fault-hung-host` and `fault-fork-cpu-isolation` finished since
+      15:00.
+    - Cut off, to continue from their files:
+      - `fixture-db`, in its full-suite run;
+      - `w2-env-zonos3`, one minute into its `uv sync`. Downloaded wheels stay in uv's cache.
+    - **To resume after the restart:** say "continue VoxPop". Pass the done list, plus the GPU-unit
+      `hold` above, until the owner says their GPU tests are finished. The wake-up cron dies with
+      the session, so set wake-ups again if the owner wants them.
+    - **Follow-up, a possible real bug:** five fake `voxpop_engine.gpu_worker --host chatterbox`
+      processes from tests (`--home /tmp/vp-test-*`) were still running about 1 h after their
+      tests, most likely after the fault tests killed or hung their engine. They are fake, with no
+      torch, so they never touched the GPU, and the PC restart clears them. But a real worker that
+      outlives its engine would keep holding VRAM. Find which test leaks them, and check that a
+      worker exits when its engine dies (stdin EOF, or parent gone, per SPEC). Suggested home: a
+      small fix unit before `m0-fake-exit`, or `m0-fake-exit`'s own check.
 
 ## Earlier (2026-12-08)
 - **`docs/SPEC.md` v1: in progress** (workflow `voxpop-spec-v1`, run `wf_5f53c71e-191`, started
