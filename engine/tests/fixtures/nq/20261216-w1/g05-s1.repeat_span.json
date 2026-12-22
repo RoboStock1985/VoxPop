@@ -1,0 +1,1658 @@
+{
+ "schema": 1,
+ "key": "g05-s1.repeat_span",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 3534853250,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g05-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g05-s1.flac"
+ },
+ "expected_text": "By the time the lamps were lit along the harbour wall, the fishing boats had all come in, and the smell of tar and salt hung over the narrow streets. Mrs Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+ "audio": {
+  "audio_sha256": "c90b2d1ee60fce17a11d6a742ee884d0e7bfc4a9db70854295ecb9f47c64f488",
+  "duration_s": 15.1155,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g05-s1.repeat_span.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "By the time the lamps were lit along the harbor wall, the fishing boats had all come in and the smell of tar and salt hung over the narrow streets. Mrs. Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+   "words": [
+    {
+     "end_s": 0.14,
+     "probability": 0.98193359375,
+     "start_s": 0.0,
+     "word": "By"
+    },
+    {
+     "end_s": 0.22,
+     "probability": 1.0,
+     "start_s": 0.14,
+     "word": "the"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 1.0,
+     "start_s": 0.22,
+     "word": "time"
+    },
+    {
+     "end_s": 0.56,
+     "probability": 1.0,
+     "start_s": 0.44,
+     "word": "the"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9990234375,
+     "start_s": 0.56,
+     "word": "lamps"
+    },
+    {
+     "end_s": 0.88,
+     "probability": 1.0,
+     "start_s": 0.76,
+     "word": "were"
+    },
+    {
+     "end_s": 1.0,
+     "probability": 1.0,
+     "start_s": 0.88,
+     "word": "lit"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 0.9990234375,
+     "start_s": 1.0,
+     "word": "along"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 1.0,
+     "start_s": 1.18,
+     "word": "the"
+    },
+    {
+     "end_s": 1.52,
+     "probability": 0.9130859375,
+     "start_s": 1.36,
+     "word": "harbor"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.99951171875,
+     "start_s": 1.52,
+     "word": "wall,"
+    },
+    {
+     "end_s": 2.08,
+     "probability": 0.99951171875,
+     "start_s": 1.9,
+     "word": "the"
+    },
+    {
+     "end_s": 2.26,
+     "probability": 1.0,
+     "start_s": 2.08,
+     "word": "fishing"
+    },
+    {
+     "end_s": 2.54,
+     "probability": 0.998046875,
+     "start_s": 2.26,
+     "word": "boats"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 1.0,
+     "start_s": 2.54,
+     "word": "had"
+    },
+    {
+     "end_s": 2.82,
+     "probability": 1.0,
+     "start_s": 2.68,
+     "word": "all"
+    },
+    {
+     "end_s": 3.02,
+     "probability": 1.0,
+     "start_s": 2.82,
+     "word": "come"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 1.0,
+     "start_s": 3.02,
+     "word": "in"
+    },
+    {
+     "end_s": 3.46,
+     "probability": 0.28125,
+     "start_s": 3.24,
+     "word": "and"
+    },
+    {
+     "end_s": 3.6,
+     "probability": 0.994140625,
+     "start_s": 3.46,
+     "word": "the"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.98828125,
+     "start_s": 3.6,
+     "word": "smell"
+    },
+    {
+     "end_s": 3.92,
+     "probability": 1.0,
+     "start_s": 3.74,
+     "word": "of"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.99951171875,
+     "start_s": 3.92,
+     "word": "tar"
+    },
+    {
+     "end_s": 4.32,
+     "probability": 1.0,
+     "start_s": 4.1,
+     "word": "and"
+    },
+    {
+     "end_s": 4.52,
+     "probability": 1.0,
+     "start_s": 4.32,
+     "word": "salt"
+    },
+    {
+     "end_s": 4.74,
+     "probability": 1.0,
+     "start_s": 4.52,
+     "word": "hung"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 1.0,
+     "start_s": 4.74,
+     "word": "over"
+    },
+    {
+     "end_s": 5.1,
+     "probability": 0.99951171875,
+     "start_s": 4.96,
+     "word": "the"
+    },
+    {
+     "end_s": 5.26,
+     "probability": 0.99951171875,
+     "start_s": 5.1,
+     "word": "narrow"
+    },
+    {
+     "end_s": 5.62,
+     "probability": 0.8388671875,
+     "start_s": 5.26,
+     "word": "streets."
+    },
+    {
+     "end_s": 7.7,
+     "probability": 0.99853515625,
+     "start_s": 7.3,
+     "word": "Mrs."
+    },
+    {
+     "end_s": 8.14,
+     "probability": 0.99951171875,
+     "start_s": 7.82,
+     "word": "Penrose"
+    },
+    {
+     "end_s": 8.36,
+     "probability": 1.0,
+     "start_s": 8.14,
+     "word": "stood"
+    },
+    {
+     "end_s": 8.48,
+     "probability": 1.0,
+     "start_s": 8.36,
+     "word": "at"
+    },
+    {
+     "end_s": 8.56,
+     "probability": 1.0,
+     "start_s": 8.48,
+     "word": "her"
+    },
+    {
+     "end_s": 8.84,
+     "probability": 1.0,
+     "start_s": 8.56,
+     "word": "window,"
+    },
+    {
+     "end_s": 9.2,
+     "probability": 1.0,
+     "start_s": 8.96,
+     "word": "counting"
+    },
+    {
+     "end_s": 9.42,
+     "probability": 1.0,
+     "start_s": 9.2,
+     "word": "the"
+    },
+    {
+     "end_s": 9.68,
+     "probability": 0.97998046875,
+     "start_s": 9.42,
+     "word": "masts"
+    },
+    {
+     "end_s": 9.82,
+     "probability": 0.998046875,
+     "start_s": 9.68,
+     "word": "as"
+    },
+    {
+     "end_s": 9.94,
+     "probability": 1.0,
+     "start_s": 9.82,
+     "word": "she"
+    },
+    {
+     "end_s": 10.18,
+     "probability": 1.0,
+     "start_s": 9.94,
+     "word": "always"
+    },
+    {
+     "end_s": 10.46,
+     "probability": 1.0,
+     "start_s": 10.18,
+     "word": "did,"
+    },
+    {
+     "end_s": 11.02,
+     "probability": 0.9990234375,
+     "start_s": 10.6,
+     "word": "though"
+    },
+    {
+     "end_s": 11.18,
+     "probability": 1.0,
+     "start_s": 11.02,
+     "word": "she"
+    },
+    {
+     "end_s": 11.3,
+     "probability": 0.99951171875,
+     "start_s": 11.18,
+     "word": "had"
+    },
+    {
+     "end_s": 11.5,
+     "probability": 0.99951171875,
+     "start_s": 11.3,
+     "word": "long"
+    },
+    {
+     "end_s": 11.7,
+     "probability": 0.99951171875,
+     "start_s": 11.5,
+     "word": "since"
+    },
+    {
+     "end_s": 11.94,
+     "probability": 0.99951171875,
+     "start_s": 11.7,
+     "word": "stopped"
+    },
+    {
+     "end_s": 12.34,
+     "probability": 0.99951171875,
+     "start_s": 11.94,
+     "word": "expecting"
+    },
+    {
+     "end_s": 12.56,
+     "probability": 1.0,
+     "start_s": 12.34,
+     "word": "the"
+    },
+    {
+     "end_s": 12.66,
+     "probability": 0.98974609375,
+     "start_s": 12.56,
+     "word": "one"
+    },
+    {
+     "end_s": 12.8,
+     "probability": 1.0,
+     "start_s": 12.66,
+     "word": "she"
+    },
+    {
+     "end_s": 12.94,
+     "probability": 1.0,
+     "start_s": 12.8,
+     "word": "was"
+    },
+    {
+     "end_s": 13.14,
+     "probability": 1.0,
+     "start_s": 12.94,
+     "word": "looking"
+    },
+    {
+     "end_s": 13.36,
+     "probability": 1.0,
+     "start_s": 13.14,
+     "word": "for"
+    },
+    {
+     "end_s": 13.48,
+     "probability": 1.0,
+     "start_s": 13.36,
+     "word": "to"
+    },
+    {
+     "end_s": 13.68,
+     "probability": 1.0,
+     "start_s": 13.48,
+     "word": "return"
+    },
+    {
+     "end_s": 13.94,
+     "probability": 1.0,
+     "start_s": 13.68,
+     "word": "before"
+    },
+    {
+     "end_s": 14.16,
+     "probability": 1.0,
+     "start_s": 13.94,
+     "word": "the"
+    },
+    {
+     "end_s": 14.3,
+     "probability": 0.99951171875,
+     "start_s": 14.16,
+     "word": "winter"
+    },
+    {
+     "end_s": 14.6,
+     "probability": 0.99951171875,
+     "start_s": 14.3,
+     "word": "storms."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 1.68,
+   "transcribe_s": 1.71
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "By the time the lamps were lit along the harbor wall, the fishing boats had all come in, and the smell of tar and salt hung over the narrow tar and salt hung over the narrow streets. Mrs. Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+   "words": [
+    {
+     "end_s": 0.18,
+     "probability": 0.9912109375,
+     "start_s": 0.0,
+     "word": "By"
+    },
+    {
+     "end_s": 0.3,
+     "probability": 1.0,
+     "start_s": 0.18,
+     "word": "the"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 1.0,
+     "start_s": 0.3,
+     "word": "time"
+    },
+    {
+     "end_s": 0.58,
+     "probability": 1.0,
+     "start_s": 0.44,
+     "word": "the"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 1.0,
+     "start_s": 0.58,
+     "word": "lamps"
+    },
+    {
+     "end_s": 0.94,
+     "probability": 1.0,
+     "start_s": 0.8,
+     "word": "were"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.99951171875,
+     "start_s": 0.94,
+     "word": "lit"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.99951171875,
+     "start_s": 1.08,
+     "word": "along"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 1.0,
+     "start_s": 1.26,
+     "word": "the"
+    },
+    {
+     "end_s": 1.6,
+     "probability": 0.8759765625,
+     "start_s": 1.4,
+     "word": "harbor"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.9990234375,
+     "start_s": 1.6,
+     "word": "wall,"
+    },
+    {
+     "end_s": 2.16,
+     "probability": 0.99951171875,
+     "start_s": 2.04,
+     "word": "the"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 1.0,
+     "start_s": 2.16,
+     "word": "fishing"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.99951171875,
+     "start_s": 2.38,
+     "word": "boats"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 1.0,
+     "start_s": 2.62,
+     "word": "had"
+    },
+    {
+     "end_s": 2.9,
+     "probability": 0.99951171875,
+     "start_s": 2.72,
+     "word": "all"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 1.0,
+     "start_s": 2.9,
+     "word": "come"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 1.0,
+     "start_s": 3.1,
+     "word": "in,"
+    },
+    {
+     "end_s": 3.54,
+     "probability": 0.99853515625,
+     "start_s": 3.48,
+     "word": "and"
+    },
+    {
+     "end_s": 3.64,
+     "probability": 0.99951171875,
+     "start_s": 3.54,
+     "word": "the"
+    },
+    {
+     "end_s": 3.82,
+     "probability": 0.99853515625,
+     "start_s": 3.64,
+     "word": "smell"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 1.0,
+     "start_s": 3.82,
+     "word": "of"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 0.99951171875,
+     "start_s": 3.96,
+     "word": "tar"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 1.0,
+     "start_s": 4.2,
+     "word": "and"
+    },
+    {
+     "end_s": 4.64,
+     "probability": 0.99951171875,
+     "start_s": 4.4,
+     "word": "salt"
+    },
+    {
+     "end_s": 4.84,
+     "probability": 1.0,
+     "start_s": 4.64,
+     "word": "hung"
+    },
+    {
+     "end_s": 5.02,
+     "probability": 0.99755859375,
+     "start_s": 4.84,
+     "word": "over"
+    },
+    {
+     "end_s": 5.14,
+     "probability": 0.9990234375,
+     "start_s": 5.02,
+     "word": "the"
+    },
+    {
+     "end_s": 5.32,
+     "probability": 0.99560546875,
+     "start_s": 5.14,
+     "word": "narrow"
+    },
+    {
+     "end_s": 5.54,
+     "probability": 0.763671875,
+     "start_s": 5.32,
+     "word": "tar"
+    },
+    {
+     "end_s": 5.76,
+     "probability": 0.998046875,
+     "start_s": 5.54,
+     "word": "and"
+    },
+    {
+     "end_s": 6.02,
+     "probability": 1.0,
+     "start_s": 5.76,
+     "word": "salt"
+    },
+    {
+     "end_s": 6.22,
+     "probability": 1.0,
+     "start_s": 6.02,
+     "word": "hung"
+    },
+    {
+     "end_s": 6.42,
+     "probability": 0.99853515625,
+     "start_s": 6.22,
+     "word": "over"
+    },
+    {
+     "end_s": 6.52,
+     "probability": 1.0,
+     "start_s": 6.42,
+     "word": "the"
+    },
+    {
+     "end_s": 6.72,
+     "probability": 0.99951171875,
+     "start_s": 6.52,
+     "word": "narrow"
+    },
+    {
+     "end_s": 7.12,
+     "probability": 0.9990234375,
+     "start_s": 6.72,
+     "word": "streets."
+    },
+    {
+     "end_s": 7.78,
+     "probability": 0.99853515625,
+     "start_s": 7.46,
+     "word": "Mrs."
+    },
+    {
+     "end_s": 8.2,
+     "probability": 0.999267578125,
+     "start_s": 7.94,
+     "word": "Penrose"
+    },
+    {
+     "end_s": 8.4,
+     "probability": 1.0,
+     "start_s": 8.2,
+     "word": "stood"
+    },
+    {
+     "end_s": 8.54,
+     "probability": 1.0,
+     "start_s": 8.4,
+     "word": "at"
+    },
+    {
+     "end_s": 8.64,
+     "probability": 1.0,
+     "start_s": 8.54,
+     "word": "her"
+    },
+    {
+     "end_s": 8.94,
+     "probability": 0.99951171875,
+     "start_s": 8.64,
+     "word": "window,"
+    },
+    {
+     "end_s": 9.3,
+     "probability": 0.99951171875,
+     "start_s": 9.1,
+     "word": "counting"
+    },
+    {
+     "end_s": 9.44,
+     "probability": 1.0,
+     "start_s": 9.3,
+     "word": "the"
+    },
+    {
+     "end_s": 9.74,
+     "probability": 0.996826171875,
+     "start_s": 9.44,
+     "word": "masts"
+    },
+    {
+     "end_s": 9.88,
+     "probability": 0.99072265625,
+     "start_s": 9.74,
+     "word": "as"
+    },
+    {
+     "end_s": 10.0,
+     "probability": 1.0,
+     "start_s": 9.88,
+     "word": "she"
+    },
+    {
+     "end_s": 10.28,
+     "probability": 1.0,
+     "start_s": 10.0,
+     "word": "always"
+    },
+    {
+     "end_s": 10.56,
+     "probability": 1.0,
+     "start_s": 10.28,
+     "word": "did,"
+    },
+    {
+     "end_s": 11.08,
+     "probability": 0.99853515625,
+     "start_s": 10.82,
+     "word": "though"
+    },
+    {
+     "end_s": 11.24,
+     "probability": 1.0,
+     "start_s": 11.08,
+     "word": "she"
+    },
+    {
+     "end_s": 11.36,
+     "probability": 1.0,
+     "start_s": 11.24,
+     "word": "had"
+    },
+    {
+     "end_s": 11.56,
+     "probability": 0.99951171875,
+     "start_s": 11.36,
+     "word": "long"
+    },
+    {
+     "end_s": 11.78,
+     "probability": 0.99951171875,
+     "start_s": 11.56,
+     "word": "since"
+    },
+    {
+     "end_s": 12.02,
+     "probability": 0.99951171875,
+     "start_s": 11.78,
+     "word": "stopped"
+    },
+    {
+     "end_s": 12.42,
+     "probability": 0.99951171875,
+     "start_s": 12.02,
+     "word": "expecting"
+    },
+    {
+     "end_s": 12.58,
+     "probability": 1.0,
+     "start_s": 12.42,
+     "word": "the"
+    },
+    {
+     "end_s": 12.7,
+     "probability": 0.9765625,
+     "start_s": 12.58,
+     "word": "one"
+    },
+    {
+     "end_s": 12.84,
+     "probability": 0.99951171875,
+     "start_s": 12.7,
+     "word": "she"
+    },
+    {
+     "end_s": 13.0,
+     "probability": 1.0,
+     "start_s": 12.84,
+     "word": "was"
+    },
+    {
+     "end_s": 13.2,
+     "probability": 0.99951171875,
+     "start_s": 13.0,
+     "word": "looking"
+    },
+    {
+     "end_s": 13.4,
+     "probability": 1.0,
+     "start_s": 13.2,
+     "word": "for"
+    },
+    {
+     "end_s": 13.52,
+     "probability": 0.99853515625,
+     "start_s": 13.4,
+     "word": "to"
+    },
+    {
+     "end_s": 13.78,
+     "probability": 1.0,
+     "start_s": 13.52,
+     "word": "return"
+    },
+    {
+     "end_s": 14.06,
+     "probability": 0.99951171875,
+     "start_s": 13.78,
+     "word": "before"
+    },
+    {
+     "end_s": 14.18,
+     "probability": 0.99951171875,
+     "start_s": 14.06,
+     "word": "the"
+    },
+    {
+     "end_s": 14.38,
+     "probability": 0.9990234375,
+     "start_s": 14.18,
+     "word": "winter"
+    },
+    {
+     "end_s": 14.78,
+     "probability": 0.9990234375,
+     "start_s": 14.38,
+     "word": "storms."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.11290322580645161,
+   "cer": 0.10493827160493827,
+   "max_gap_s": 0.34,
+   "transcribe_s": 0.668
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "By the time the lamps were lit along the harbor wall, the fishing boats had all come in and the smell of tar and salt hung over the narrow streets. Mrs. Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+   "words": [
+    {
+     "end_s": 0.14,
+     "probability": 0.9819820523262024,
+     "start_s": 0.0,
+     "word": "By"
+    },
+    {
+     "end_s": 0.22,
+     "probability": 0.9999504089355469,
+     "start_s": 0.14,
+     "word": "the"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 0.9999775886535645,
+     "start_s": 0.22,
+     "word": "time"
+    },
+    {
+     "end_s": 0.56,
+     "probability": 0.9997836947441101,
+     "start_s": 0.44,
+     "word": "the"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9988381266593933,
+     "start_s": 0.56,
+     "word": "lamps"
+    },
+    {
+     "end_s": 0.88,
+     "probability": 0.9997065663337708,
+     "start_s": 0.76,
+     "word": "were"
+    },
+    {
+     "end_s": 1.0,
+     "probability": 0.9998774528503418,
+     "start_s": 0.88,
+     "word": "lit"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 0.9989340901374817,
+     "start_s": 1.0,
+     "word": "along"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.9999276399612427,
+     "start_s": 1.18,
+     "word": "the"
+    },
+    {
+     "end_s": 1.52,
+     "probability": 0.9061927199363708,
+     "start_s": 1.36,
+     "word": "harbor"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.9993582367897034,
+     "start_s": 1.52,
+     "word": "wall,"
+    },
+    {
+     "end_s": 2.08,
+     "probability": 0.9994563460350037,
+     "start_s": 1.9,
+     "word": "the"
+    },
+    {
+     "end_s": 2.26,
+     "probability": 0.9999573230743408,
+     "start_s": 2.08,
+     "word": "fishing"
+    },
+    {
+     "end_s": 2.54,
+     "probability": 0.9969233870506287,
+     "start_s": 2.26,
+     "word": "boats"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.9999444484710693,
+     "start_s": 2.54,
+     "word": "had"
+    },
+    {
+     "end_s": 2.82,
+     "probability": 0.9998230338096619,
+     "start_s": 2.68,
+     "word": "all"
+    },
+    {
+     "end_s": 3.02,
+     "probability": 0.9999349117279053,
+     "start_s": 2.82,
+     "word": "come"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 0.9999113082885742,
+     "start_s": 3.02,
+     "word": "in"
+    },
+    {
+     "end_s": 3.48,
+     "probability": 0.2597138285636902,
+     "start_s": 3.24,
+     "word": "and"
+    },
+    {
+     "end_s": 3.6,
+     "probability": 0.9938848614692688,
+     "start_s": 3.48,
+     "word": "the"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.989120602607727,
+     "start_s": 3.6,
+     "word": "smell"
+    },
+    {
+     "end_s": 3.92,
+     "probability": 0.999896764755249,
+     "start_s": 3.74,
+     "word": "of"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.999642014503479,
+     "start_s": 3.92,
+     "word": "tar"
+    },
+    {
+     "end_s": 4.32,
+     "probability": 0.99979168176651,
+     "start_s": 4.1,
+     "word": "and"
+    },
+    {
+     "end_s": 4.52,
+     "probability": 0.9998860359191895,
+     "start_s": 4.32,
+     "word": "salt"
+    },
+    {
+     "end_s": 4.74,
+     "probability": 0.9998074173927307,
+     "start_s": 4.52,
+     "word": "hung"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 0.9997405409812927,
+     "start_s": 4.74,
+     "word": "over"
+    },
+    {
+     "end_s": 5.1,
+     "probability": 0.9997332692146301,
+     "start_s": 4.96,
+     "word": "the"
+    },
+    {
+     "end_s": 5.26,
+     "probability": 0.9995666146278381,
+     "start_s": 5.1,
+     "word": "narrow"
+    },
+    {
+     "end_s": 5.62,
+     "probability": 0.8414740562438965,
+     "start_s": 5.26,
+     "word": "streets."
+    },
+    {
+     "end_s": 7.7,
+     "probability": 0.998365581035614,
+     "start_s": 7.32,
+     "word": "Mrs."
+    },
+    {
+     "end_s": 8.14,
+     "probability": 0.9993843138217926,
+     "start_s": 7.82,
+     "word": "Penrose"
+    },
+    {
+     "end_s": 8.36,
+     "probability": 0.9998076558113098,
+     "start_s": 8.14,
+     "word": "stood"
+    },
+    {
+     "end_s": 8.48,
+     "probability": 0.9996609687805176,
+     "start_s": 8.36,
+     "word": "at"
+    },
+    {
+     "end_s": 8.56,
+     "probability": 0.9998769760131836,
+     "start_s": 8.48,
+     "word": "her"
+    },
+    {
+     "end_s": 8.84,
+     "probability": 0.9999130964279175,
+     "start_s": 8.56,
+     "word": "window,"
+    },
+    {
+     "end_s": 9.2,
+     "probability": 0.9997976422309875,
+     "start_s": 8.96,
+     "word": "counting"
+    },
+    {
+     "end_s": 9.42,
+     "probability": 0.999906063079834,
+     "start_s": 9.2,
+     "word": "the"
+    },
+    {
+     "end_s": 9.68,
+     "probability": 0.9793042838573456,
+     "start_s": 9.42,
+     "word": "masts"
+    },
+    {
+     "end_s": 9.82,
+     "probability": 0.9969823956489563,
+     "start_s": 9.68,
+     "word": "as"
+    },
+    {
+     "end_s": 9.94,
+     "probability": 0.9996345043182373,
+     "start_s": 9.82,
+     "word": "she"
+    },
+    {
+     "end_s": 10.18,
+     "probability": 0.9999293088912964,
+     "start_s": 9.94,
+     "word": "always"
+    },
+    {
+     "end_s": 10.46,
+     "probability": 0.9999196529388428,
+     "start_s": 10.18,
+     "word": "did,"
+    },
+    {
+     "end_s": 11.04,
+     "probability": 0.9990498423576355,
+     "start_s": 10.6,
+     "word": "though"
+    },
+    {
+     "end_s": 11.18,
+     "probability": 0.9998189806938171,
+     "start_s": 11.04,
+     "word": "she"
+    },
+    {
+     "end_s": 11.3,
+     "probability": 0.9997126460075378,
+     "start_s": 11.18,
+     "word": "had"
+    },
+    {
+     "end_s": 11.5,
+     "probability": 0.99932861328125,
+     "start_s": 11.3,
+     "word": "long"
+    },
+    {
+     "end_s": 11.68,
+     "probability": 0.9994988441467285,
+     "start_s": 11.5,
+     "word": "since"
+    },
+    {
+     "end_s": 11.94,
+     "probability": 0.9995519518852234,
+     "start_s": 11.68,
+     "word": "stopped"
+    },
+    {
+     "end_s": 12.34,
+     "probability": 0.9995018243789673,
+     "start_s": 11.94,
+     "word": "expecting"
+    },
+    {
+     "end_s": 12.56,
+     "probability": 0.9998531341552734,
+     "start_s": 12.34,
+     "word": "the"
+    },
+    {
+     "end_s": 12.66,
+     "probability": 0.9857855439186096,
+     "start_s": 12.56,
+     "word": "one"
+    },
+    {
+     "end_s": 12.8,
+     "probability": 0.999798595905304,
+     "start_s": 12.66,
+     "word": "she"
+    },
+    {
+     "end_s": 12.94,
+     "probability": 0.9999154806137085,
+     "start_s": 12.8,
+     "word": "was"
+    },
+    {
+     "end_s": 13.14,
+     "probability": 0.999861478805542,
+     "start_s": 12.94,
+     "word": "looking"
+    },
+    {
+     "end_s": 13.36,
+     "probability": 0.9998350143432617,
+     "start_s": 13.14,
+     "word": "for"
+    },
+    {
+     "end_s": 13.48,
+     "probability": 0.9997783303260803,
+     "start_s": 13.36,
+     "word": "to"
+    },
+    {
+     "end_s": 13.68,
+     "probability": 0.999885082244873,
+     "start_s": 13.48,
+     "word": "return"
+    },
+    {
+     "end_s": 13.94,
+     "probability": 0.9997861981391907,
+     "start_s": 13.68,
+     "word": "before"
+    },
+    {
+     "end_s": 14.16,
+     "probability": 0.9998084902763367,
+     "start_s": 13.94,
+     "word": "the"
+    },
+    {
+     "end_s": 14.3,
+     "probability": 0.999574601650238,
+     "start_s": 14.16,
+     "word": "winter"
+    },
+    {
+     "end_s": 14.6,
+     "probability": 0.9994264841079712,
+     "start_s": 14.3,
+     "word": "storms."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 1.7,
+   "transcribe_s": 6.937
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "By the time the lamps were lit along the harbor wall, the fishing boats had all come in, and the smell of tar and salt hung over the narrow tar and salt hung over the narrow streets. Mrs. Penrose stood at her window, counting the masts as she always did, though she had long since stopped expecting the one she was looking for to return before the winter storms.",
+   "words": [
+    {
+     "end_s": 0.18,
+     "probability": 0.9912624359130859,
+     "start_s": 0.0,
+     "word": "By"
+    },
+    {
+     "end_s": 0.3,
+     "probability": 0.9999879598617554,
+     "start_s": 0.18,
+     "word": "the"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.9999154806137085,
+     "start_s": 0.3,
+     "word": "time"
+    },
+    {
+     "end_s": 0.58,
+     "probability": 0.9999020099639893,
+     "start_s": 0.46,
+     "word": "the"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 0.9997833371162415,
+     "start_s": 0.58,
+     "word": "lamps"
+    },
+    {
+     "end_s": 0.94,
+     "probability": 0.9998358488082886,
+     "start_s": 0.8,
+     "word": "were"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.9992241859436035,
+     "start_s": 0.94,
+     "word": "lit"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.9995977282524109,
+     "start_s": 1.08,
+     "word": "along"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 0.9999009370803833,
+     "start_s": 1.26,
+     "word": "the"
+    },
+    {
+     "end_s": 1.6,
+     "probability": 0.8499021530151367,
+     "start_s": 1.4,
+     "word": "harbor"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.999167799949646,
+     "start_s": 1.6,
+     "word": "wall,"
+    },
+    {
+     "end_s": 2.16,
+     "probability": 0.9995916485786438,
+     "start_s": 2.04,
+     "word": "the"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 0.9999353885650635,
+     "start_s": 2.16,
+     "word": "fishing"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.999211311340332,
+     "start_s": 2.38,
+     "word": "boats"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 0.9998883008956909,
+     "start_s": 2.62,
+     "word": "had"
+    },
+    {
+     "end_s": 2.9,
+     "probability": 0.999392032623291,
+     "start_s": 2.72,
+     "word": "all"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 0.9997932314872742,
+     "start_s": 2.9,
+     "word": "come"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 0.9998196959495544,
+     "start_s": 3.1,
+     "word": "in,"
+    },
+    {
+     "end_s": 3.54,
+     "probability": 0.9985633492469788,
+     "start_s": 3.48,
+     "word": "and"
+    },
+    {
+     "end_s": 3.64,
+     "probability": 0.9996371269226074,
+     "start_s": 3.54,
+     "word": "the"
+    },
+    {
+     "end_s": 3.82,
+     "probability": 0.9986118078231812,
+     "start_s": 3.64,
+     "word": "smell"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 0.9999402761459351,
+     "start_s": 3.82,
+     "word": "of"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 0.9995666146278381,
+     "start_s": 3.96,
+     "word": "tar"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 0.9999150037765503,
+     "start_s": 4.2,
+     "word": "and"
+    },
+    {
+     "end_s": 4.64,
+     "probability": 0.999697208404541,
+     "start_s": 4.4,
+     "word": "salt"
+    },
+    {
+     "end_s": 4.84,
+     "probability": 0.9998409748077393,
+     "start_s": 4.64,
+     "word": "hung"
+    },
+    {
+     "end_s": 5.02,
+     "probability": 0.9978237152099609,
+     "start_s": 4.84,
+     "word": "over"
+    },
+    {
+     "end_s": 5.14,
+     "probability": 0.9990328550338745,
+     "start_s": 5.02,
+     "word": "the"
+    },
+    {
+     "end_s": 5.32,
+     "probability": 0.9952383041381836,
+     "start_s": 5.14,
+     "word": "narrow"
+    },
+    {
+     "end_s": 5.54,
+     "probability": 0.8172939419746399,
+     "start_s": 5.32,
+     "word": "tar"
+    },
+    {
+     "end_s": 5.76,
+     "probability": 0.9984651803970337,
+     "start_s": 5.54,
+     "word": "and"
+    },
+    {
+     "end_s": 6.02,
+     "probability": 0.9999222755432129,
+     "start_s": 5.76,
+     "word": "salt"
+    },
+    {
+     "end_s": 6.22,
+     "probability": 0.9998306035995483,
+     "start_s": 6.02,
+     "word": "hung"
+    },
+    {
+     "end_s": 6.42,
+     "probability": 0.9988856911659241,
+     "start_s": 6.22,
+     "word": "over"
+    },
+    {
+     "end_s": 6.52,
+     "probability": 0.9998255372047424,
+     "start_s": 6.42,
+     "word": "the"
+    },
+    {
+     "end_s": 6.72,
+     "probability": 0.9996172189712524,
+     "start_s": 6.52,
+     "word": "narrow"
+    },
+    {
+     "end_s": 7.12,
+     "probability": 0.9990488886833191,
+     "start_s": 6.72,
+     "word": "streets."
+    },
+    {
+     "end_s": 7.78,
+     "probability": 0.9985470175743103,
+     "start_s": 7.48,
+     "word": "Mrs."
+    },
+    {
+     "end_s": 8.2,
+     "probability": 0.9993229508399963,
+     "start_s": 7.94,
+     "word": "Penrose"
+    },
+    {
+     "end_s": 8.4,
+     "probability": 0.9997835755348206,
+     "start_s": 8.2,
+     "word": "stood"
+    },
+    {
+     "end_s": 8.54,
+     "probability": 0.9998863935470581,
+     "start_s": 8.4,
+     "word": "at"
+    },
+    {
+     "end_s": 8.64,
+     "probability": 0.9998993873596191,
+     "start_s": 8.54,
+     "word": "her"
+    },
+    {
+     "end_s": 8.94,
+     "probability": 0.9996674060821533,
+     "start_s": 8.64,
+     "word": "window,"
+    },
+    {
+     "end_s": 9.28,
+     "probability": 0.9997335076332092,
+     "start_s": 9.1,
+     "word": "counting"
+    },
+    {
+     "end_s": 9.44,
+     "probability": 0.9999452829360962,
+     "start_s": 9.28,
+     "word": "the"
+    },
+    {
+     "end_s": 9.74,
+     "probability": 0.9959723949432373,
+     "start_s": 9.44,
+     "word": "masts"
+    },
+    {
+     "end_s": 9.88,
+     "probability": 0.9939622282981873,
+     "start_s": 9.74,
+     "word": "as"
+    },
+    {
+     "end_s": 10.0,
+     "probability": 0.9999023675918579,
+     "start_s": 9.88,
+     "word": "she"
+    },
+    {
+     "end_s": 10.28,
+     "probability": 0.999916672706604,
+     "start_s": 10.0,
+     "word": "always"
+    },
+    {
+     "end_s": 10.56,
+     "probability": 0.9999537467956543,
+     "start_s": 10.28,
+     "word": "did,"
+    },
+    {
+     "end_s": 11.08,
+     "probability": 0.9987322688102722,
+     "start_s": 10.82,
+     "word": "though"
+    },
+    {
+     "end_s": 11.24,
+     "probability": 0.9999299049377441,
+     "start_s": 11.08,
+     "word": "she"
+    },
+    {
+     "end_s": 11.36,
+     "probability": 0.9999154806137085,
+     "start_s": 11.24,
+     "word": "had"
+    },
+    {
+     "end_s": 11.56,
+     "probability": 0.9992737174034119,
+     "start_s": 11.36,
+     "word": "long"
+    },
+    {
+     "end_s": 11.78,
+     "probability": 0.9997281432151794,
+     "start_s": 11.56,
+     "word": "since"
+    },
+    {
+     "end_s": 12.02,
+     "probability": 0.9997455477714539,
+     "start_s": 11.78,
+     "word": "stopped"
+    },
+    {
+     "end_s": 12.42,
+     "probability": 0.9995119571685791,
+     "start_s": 12.02,
+     "word": "expecting"
+    },
+    {
+     "end_s": 12.58,
+     "probability": 0.9998747110366821,
+     "start_s": 12.42,
+     "word": "the"
+    },
+    {
+     "end_s": 12.7,
+     "probability": 0.969164252281189,
+     "start_s": 12.58,
+     "word": "one"
+    },
+    {
+     "end_s": 12.84,
+     "probability": 0.9996488094329834,
+     "start_s": 12.7,
+     "word": "she"
+    },
+    {
+     "end_s": 13.0,
+     "probability": 0.999941349029541,
+     "start_s": 12.84,
+     "word": "was"
+    },
+    {
+     "end_s": 13.2,
+     "probability": 0.9997380375862122,
+     "start_s": 13.0,
+     "word": "looking"
+    },
+    {
+     "end_s": 13.4,
+     "probability": 0.9997816681861877,
+     "start_s": 13.2,
+     "word": "for"
+    },
+    {
+     "end_s": 13.52,
+     "probability": 0.9987244009971619,
+     "start_s": 13.4,
+     "word": "to"
+    },
+    {
+     "end_s": 13.78,
+     "probability": 0.9997867941856384,
+     "start_s": 13.52,
+     "word": "return"
+    },
+    {
+     "end_s": 14.06,
+     "probability": 0.9996931552886963,
+     "start_s": 13.78,
+     "word": "before"
+    },
+    {
+     "end_s": 14.18,
+     "probability": 0.999546229839325,
+     "start_s": 14.06,
+     "word": "the"
+    },
+    {
+     "end_s": 14.36,
+     "probability": 0.9988148212432861,
+     "start_s": 14.18,
+     "word": "winter"
+    },
+    {
+     "end_s": 14.76,
+     "probability": 0.998999297618866,
+     "start_s": 14.36,
+     "word": "storms."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.11290322580645161,
+   "cer": 0.10493827160493827,
+   "max_gap_s": 0.36,
+   "transcribe_s": 4.298
+  }
+ },
+ "planted": {
+  "kind": "repeat_span",
+  "at_s": 3.990458,
+  "len_s": 1.3955
+ },
+ "owner_verdict": null
+}

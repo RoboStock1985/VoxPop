@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "binary": "/home/david/.local/share/voxpop/envs/zonos3/ggml/src/ZONOS3-Mini/servers/ggml/build/zonos3-server",
+  "sha256": "3c19622b76d3f23f59d2525fbee27d88148f42647cbe067a34eb44ea978bcc73",
+  "commit": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+  "blocker": null,
+  "repo": "https://github.com/Zyphra/ZONOS3-Mini",
+  "submodules": {
+    "servers/ggml/ggml": {
+      "repo": "https://github.com/ggml-org/ggml",
+      "commit": "a05c9922613c6a2230dbb1d0de679519ecafb4f0"
+    },
+    "third_party/zyphra-textnorm": {
+      "repo": "https://github.com/Zyphra/zyphra-textnorm.git",
+      "commit": "bc3157c0e213bed7ee608c36c4e102f76994383b"
+    }
+  },
+  "built_at": "2026-12-15T21:06:38Z",
+  "toolchain": {
+    "cuda_home": "/usr/local/cuda-13.3",
+    "cuda_architectures": "120",
+    "jobs": "4",
+    "nvcc": "13.3",
+    "cmake": "4.2.3",
+    "cargo": "1.93.1",
+    "host_compiler": "/usr/bin/g++ 15.2.0"
+  },
+  "cmake_args": [
+    "-S",
+    "/home/david/.local/share/voxpop/envs/zonos3/ggml/src/ZONOS3-Mini/servers/ggml",
+    "-B",
+    "/home/david/.local/share/voxpop/envs/zonos3/ggml/src/ZONOS3-Mini/servers/ggml/build",
+    "-G",
+    "Unix Makefiles",
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DGGML_CUDA=ON",
+    "-DCMAKE_CUDA_ARCHITECTURES=120",
+    "-DCMAKE_CUDA_COMPILER=/usr/local/cuda-13.3/bin/nvcc",
+    "-DCUDAToolkit_ROOT=/usr/local/cuda-13.3",
+    "-DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++",
+    "-DCMAKE_C_COMPILER=/usr/bin/gcc",
+    "-DCMAKE_CXX_COMPILER=/usr/bin/g++",
+    "-DBUILD_SHARED_LIBS=OFF",
+    "-DBUILD_TESTING=OFF",
+    "-DCARGO=/usr/bin/cargo"
+  ],
+  "cubin": [
+    "sm_120a"
+  ],
+  "libraries": [
+    "libgomp.so.1 => /usr/lib/x86_64-linux-gnu/libgomp.so.1",
+    "libcudart.so.13 => /usr/local/cuda-13.3/lib64/libcudart.so.13",
+    "libcublas.so.13 => /usr/local/cuda-13.3/lib64/libcublas.so.13",
+    "libcuda.so.1 => /usr/lib/wsl/lib/libcuda.so.1",
+    "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+    "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+    "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+    "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+    "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+    "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+    "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+    "libcublasLt.so.13 => /usr/local/cuda-13.3/lib64/libcublasLt.so.13"
+  ],
+  "log": "/home/david/.local/share/voxpop/logs/setup-zonos3-ggml-20261215-205048Z.log",
+  "build_cuda_home": "/usr/local/cuda-13.3",
+  "reviewed_commit": "77a3bafdeb2eb2b99d1c15d2bf3339b6062bfc74",
+  "reviewed": [
+    {
+      "at": "2026-12-15T19:05:00Z",
+      "path": "ZONOS3-Mini/.gitmodules"
+    },
+    {
+      "at": "2026-12-15T19:05:00Z",
+      "path": "ZONOS3-Mini/.github/workflows/ggml.yml"
+    },
+    {
+      "at": "2026-12-15T19:06:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/CMakeLists.txt"
+    },
+    {
+      "at": "2026-12-15T19:08:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/README.md"
+    },
+    {
+      "at": "2026-12-15T19:08:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/scripts/start-zonos3.sh"
+    },
+    {
+      "at": "2026-12-15T19:09:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/src/exe-path.h"
+    },
+    {
+      "at": "2026-12-15T19:14:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/patches/README.md"
+    },
+    {
+      "at": "2026-12-15T19:14:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/patches/*.patch (the files each touches; cuda-accurate-math.patch in full)"
+    },
+    {
+      "at": "2026-12-15T19:12:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/ggml@a05c9922613c6a2230dbb1d0de679519ecafb4f0/CMakeLists.txt"
+    },
+    {
+      "at": "2026-12-15T19:12:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/ggml@a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/CMakeLists.txt"
+    },
+    {
+      "at": "2026-12-15T19:12:00Z",
+      "path": "ZONOS3-Mini/servers/ggml/ggml@a05c9922613c6a2230dbb1d0de679519ecafb4f0/src/ggml-cuda/CMakeLists.txt"
+    },
+    {
+      "at": "2026-12-15T19:11:00Z",
+      "path": "ZONOS3-Mini/third_party/zyphra-textnorm@bc3157c0e213bed7ee608c36c4e102f76994383b/Cargo.toml"
+    },
+    {
+      "at": "2026-12-15T19:11:00Z",
+      "path": "ZONOS3-Mini/third_party/zyphra-textnorm@bc3157c0e213bed7ee608c36c4e102f76994383b/Cargo.lock"
+    }
+  ]
+}

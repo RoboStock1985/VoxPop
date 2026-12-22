@@ -178,6 +178,36 @@ _SETTINGS: Final[dict[str, Any]] = {
 LANGUAGE: Final = "en"
 
 
+def judge_audio(path: Any, fw: ModuleType | None) -> Any:
+    """The take file as faster-whisper hears it: 16 kHz mono float32, decoded with faster-whisper's
+    own frame helpers and PyAV resampler, but without ``av.open(..., metadata_errors=...)``, which
+    PyAV 19 (the ``nq`` lock's) rejects, so ``decode_audio`` fails on every file (w1-golden and
+    w1-nq-probe errata 1; decided by Claude 2026-12-16, owner to review). A module without those
+    helpers (the T0 stubs) gets the path unchanged."""
+    fw_audio = getattr(fw, "audio", None)
+    helpers = ("_ignore_invalid_frames", "_group_frames", "_resample_frames")
+    if fw_audio is None or not all(hasattr(fw_audio, h) for h in helpers):
+        return path
+    import gc
+    import io
+
+    import av  # the nq env's; imported only when a real judge transcribes
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=16000)
+    raw, dtype = io.BytesIO(), None
+    with av.open(str(path), mode="r") as container:
+        frames = fw_audio._ignore_invalid_frames(container.decode(audio=0))
+        frames = fw_audio._group_frames(frames, 500000)
+        for frame in fw_audio._resample_frames(frames, resampler):
+            array = frame.to_ndarray()
+            dtype = array.dtype
+            raw.write(array)
+    del resampler
+    gc.collect()
+    if dtype is None:
+        raise P.HostError("bad_request", f"no audio frames in {path}")
+    return np.frombuffer(raw.getbuffer(), dtype=dtype).astype(np.float32) / 32768.0
+
+
 def judge_settings() -> dict[str, Any]:
     """§16.3's ``settings``: every ``transcribe`` argument in JSON form (null for no limit),
     plus ``random_seed``."""
@@ -523,7 +553,8 @@ class FasterWhisperAdapter(NQ.AsrAdapter):
                               details={"field": "language"})
         ctx.step()
         ct2.set_random_seed(RANDOM_SEED)
-        segments, info = whisper.transcribe(job.audio, **transcribe_kwargs())
+        segments, info = whisper.transcribe(judge_audio(job.audio, self._faster_whisper),
+                                            **transcribe_kwargs())
         words: list[dict[str, Any]] = []
         stats: list[dict[str, Any]] = []
         try:

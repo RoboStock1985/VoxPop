@@ -1,0 +1,542 @@
+{
+ "schema": 1,
+ "key": "g09-s1.drop_span",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 2601115735,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g09-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g09-s1.flac"
+ },
+ "expected_text": "The house — if you could call it that — stood alone at the end of the lane, its windows dark and its garden gone wild.",
+ "audio": {
+  "audio_sha256": "f4fd033fac610f415c92a4c3655dd58dfc3218ef5173b3332a7744b50eb32677",
+  "duration_s": 5.333875,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g09-s1.drop_span.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "The house, if you could call it that, stood the lane, its windows dark and its garden gone wild.",
+   "words": [
+    {
+     "end_s": 0.26,
+     "probability": 0.91748046875,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.62,
+     "probability": 0.990234375,
+     "start_s": 0.26,
+     "word": "house,"
+    },
+    {
+     "end_s": 1.1,
+     "probability": 0.99609375,
+     "start_s": 0.62,
+     "word": "if"
+    },
+    {
+     "end_s": 1.22,
+     "probability": 0.99853515625,
+     "start_s": 1.1,
+     "word": "you"
+    },
+    {
+     "end_s": 1.32,
+     "probability": 0.98388671875,
+     "start_s": 1.22,
+     "word": "could"
+    },
+    {
+     "end_s": 1.46,
+     "probability": 0.9990234375,
+     "start_s": 1.32,
+     "word": "call"
+    },
+    {
+     "end_s": 1.58,
+     "probability": 0.998046875,
+     "start_s": 1.46,
+     "word": "it"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.9990234375,
+     "start_s": 1.58,
+     "word": "that,"
+    },
+    {
+     "end_s": 2.3,
+     "probability": 0.99658203125,
+     "start_s": 1.88,
+     "word": "stood"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 0.615234375,
+     "start_s": 2.3,
+     "word": "the"
+    },
+    {
+     "end_s": 2.6,
+     "probability": 0.9921875,
+     "start_s": 2.38,
+     "word": "lane,"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.9873046875,
+     "start_s": 2.78,
+     "word": "its"
+    },
+    {
+     "end_s": 3.32,
+     "probability": 0.99951171875,
+     "start_s": 3.06,
+     "word": "windows"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.99951171875,
+     "start_s": 3.32,
+     "word": "dark"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 0.962890625,
+     "start_s": 3.62,
+     "word": "and"
+    },
+    {
+     "end_s": 4.02,
+     "probability": 0.9970703125,
+     "start_s": 3.88,
+     "word": "its"
+    },
+    {
+     "end_s": 4.28,
+     "probability": 1.0,
+     "start_s": 4.02,
+     "word": "garden"
+    },
+    {
+     "end_s": 4.46,
+     "probability": 0.99951171875,
+     "start_s": 4.28,
+     "word": "gone"
+    },
+    {
+     "end_s": 4.82,
+     "probability": 1.0,
+     "start_s": 4.46,
+     "word": "wild."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.20833333333333334,
+   "cer": 0.17857142857142858,
+   "max_gap_s": 0.18,
+   "transcribe_s": 0.686
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "The house, if you could call it that, stood the lane, its windows dark and its garden gone wild.",
+   "words": [
+    {
+     "end_s": 0.3,
+     "probability": 0.87548828125,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.6,
+     "probability": 0.97998046875,
+     "start_s": 0.3,
+     "word": "house,"
+    },
+    {
+     "end_s": 1.16,
+     "probability": 0.98828125,
+     "start_s": 0.72,
+     "word": "if"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.99755859375,
+     "start_s": 1.16,
+     "word": "you"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.9580078125,
+     "start_s": 1.26,
+     "word": "could"
+    },
+    {
+     "end_s": 1.54,
+     "probability": 0.99755859375,
+     "start_s": 1.38,
+     "word": "call"
+    },
+    {
+     "end_s": 1.64,
+     "probability": 0.98828125,
+     "start_s": 1.54,
+     "word": "it"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.98974609375,
+     "start_s": 1.64,
+     "word": "that,"
+    },
+    {
+     "end_s": 2.34,
+     "probability": 0.98291015625,
+     "start_s": 2.1,
+     "word": "stood"
+    },
+    {
+     "end_s": 2.46,
+     "probability": 0.54150390625,
+     "start_s": 2.34,
+     "word": "the"
+    },
+    {
+     "end_s": 2.74,
+     "probability": 0.96142578125,
+     "start_s": 2.46,
+     "word": "lane,"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.92578125,
+     "start_s": 3.02,
+     "word": "its"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.96142578125,
+     "start_s": 3.14,
+     "word": "windows"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.9990234375,
+     "start_s": 3.4,
+     "word": "dark"
+    },
+    {
+     "end_s": 3.94,
+     "probability": 0.9248046875,
+     "start_s": 3.74,
+     "word": "and"
+    },
+    {
+     "end_s": 4.08,
+     "probability": 0.9638671875,
+     "start_s": 3.94,
+     "word": "its"
+    },
+    {
+     "end_s": 4.36,
+     "probability": 0.99609375,
+     "start_s": 4.08,
+     "word": "garden"
+    },
+    {
+     "end_s": 4.56,
+     "probability": 0.998046875,
+     "start_s": 4.36,
+     "word": "gone"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 0.99951171875,
+     "start_s": 4.56,
+     "word": "wild."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.20833333333333334,
+   "cer": 0.17857142857142858,
+   "max_gap_s": 0.28,
+   "transcribe_s": 0.307
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "The house, if you could call it that, stood the lane, its windows dark and its garden gone wild.",
+   "words": [
+    {
+     "end_s": 0.26,
+     "probability": 0.9135277271270752,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.62,
+     "probability": 0.9903752207756042,
+     "start_s": 0.26,
+     "word": "house,"
+    },
+    {
+     "end_s": 1.1,
+     "probability": 0.9957612156867981,
+     "start_s": 0.62,
+     "word": "if"
+    },
+    {
+     "end_s": 1.22,
+     "probability": 0.9983383417129517,
+     "start_s": 1.1,
+     "word": "you"
+    },
+    {
+     "end_s": 1.32,
+     "probability": 0.9822505116462708,
+     "start_s": 1.22,
+     "word": "could"
+    },
+    {
+     "end_s": 1.46,
+     "probability": 0.99915611743927,
+     "start_s": 1.32,
+     "word": "call"
+    },
+    {
+     "end_s": 1.58,
+     "probability": 0.9976855516433716,
+     "start_s": 1.46,
+     "word": "it"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.9991426467895508,
+     "start_s": 1.58,
+     "word": "that,"
+    },
+    {
+     "end_s": 2.3,
+     "probability": 0.9961183071136475,
+     "start_s": 1.88,
+     "word": "stood"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 0.5624862313270569,
+     "start_s": 2.3,
+     "word": "the"
+    },
+    {
+     "end_s": 2.58,
+     "probability": 0.9911963939666748,
+     "start_s": 2.38,
+     "word": "lane,"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.9875024557113647,
+     "start_s": 2.78,
+     "word": "its"
+    },
+    {
+     "end_s": 3.32,
+     "probability": 0.9993000030517578,
+     "start_s": 3.06,
+     "word": "windows"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.9995248317718506,
+     "start_s": 3.32,
+     "word": "dark"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 0.9653400182723999,
+     "start_s": 3.62,
+     "word": "and"
+    },
+    {
+     "end_s": 4.02,
+     "probability": 0.9965607523918152,
+     "start_s": 3.88,
+     "word": "its"
+    },
+    {
+     "end_s": 4.28,
+     "probability": 0.9997910857200623,
+     "start_s": 4.02,
+     "word": "garden"
+    },
+    {
+     "end_s": 4.46,
+     "probability": 0.9993958473205566,
+     "start_s": 4.28,
+     "word": "gone"
+    },
+    {
+     "end_s": 4.82,
+     "probability": 0.9997578263282776,
+     "start_s": 4.46,
+     "word": "wild."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.20833333333333334,
+   "cer": 0.17857142857142858,
+   "max_gap_s": 0.2,
+   "transcribe_s": 4.648
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "The house, if you could call it that, stood the lane, its windows dark and its garden gone wild.",
+   "words": [
+    {
+     "end_s": 0.3,
+     "probability": 0.8775814771652222,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.6,
+     "probability": 0.9846658706665039,
+     "start_s": 0.3,
+     "word": "house,"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 0.9887129068374634,
+     "start_s": 0.72,
+     "word": "if"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.9981653094291687,
+     "start_s": 1.18,
+     "word": "you"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.9630963802337646,
+     "start_s": 1.26,
+     "word": "could"
+    },
+    {
+     "end_s": 1.54,
+     "probability": 0.9980803728103638,
+     "start_s": 1.38,
+     "word": "call"
+    },
+    {
+     "end_s": 1.64,
+     "probability": 0.9900953769683838,
+     "start_s": 1.54,
+     "word": "it"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.9894456267356873,
+     "start_s": 1.64,
+     "word": "that,"
+    },
+    {
+     "end_s": 2.34,
+     "probability": 0.9828281402587891,
+     "start_s": 2.06,
+     "word": "stood"
+    },
+    {
+     "end_s": 2.46,
+     "probability": 0.46769294142723083,
+     "start_s": 2.34,
+     "word": "the"
+    },
+    {
+     "end_s": 2.74,
+     "probability": 0.9610488414764404,
+     "start_s": 2.46,
+     "word": "lane,"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9389057159423828,
+     "start_s": 3.02,
+     "word": "its"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.9716365933418274,
+     "start_s": 3.14,
+     "word": "windows"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.99913090467453,
+     "start_s": 3.4,
+     "word": "dark"
+    },
+    {
+     "end_s": 3.94,
+     "probability": 0.9315992593765259,
+     "start_s": 3.74,
+     "word": "and"
+    },
+    {
+     "end_s": 4.08,
+     "probability": 0.9619410634040833,
+     "start_s": 3.94,
+     "word": "its"
+    },
+    {
+     "end_s": 4.34,
+     "probability": 0.9967824220657349,
+     "start_s": 4.08,
+     "word": "garden"
+    },
+    {
+     "end_s": 4.56,
+     "probability": 0.9977343082427979,
+     "start_s": 4.34,
+     "word": "gone"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 0.99967360496521,
+     "start_s": 4.56,
+     "word": "wild."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.20833333333333334,
+   "cer": 0.17857142857142858,
+   "max_gap_s": 0.28,
+   "transcribe_s": 3.006
+  }
+ },
+ "planted": {
+  "kind": "drop_span",
+  "at_s": 2.378167,
+  "len_s": 0.826125
+ },
+ "owner_verdict": null
+}

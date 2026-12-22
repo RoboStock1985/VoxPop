@@ -1,0 +1,272 @@
+{
+ "schema": 1,
+ "key": "g06-s1",
+ "set": "F",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "golden_a",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 3817446838,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  }
+ },
+ "expected_text": "Stop! Don't touch that wire, it's still live!",
+ "audio": {
+  "audio_sha256": "e99d791bf43c2b600027b3a6dc3ce987438f0ea955d19801a5d71aea81eb4ba7",
+  "duration_s": 2.72,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g06-s1.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "Stop. Don't touch that wire, it's still live.",
+   "words": [
+    {
+     "end_s": 0.34,
+     "probability": 0.8447265625,
+     "start_s": 0.0,
+     "word": "Stop."
+    },
+    {
+     "end_s": 0.88,
+     "probability": 0.99462890625,
+     "start_s": 0.48,
+     "word": "Don't"
+    },
+    {
+     "end_s": 1.02,
+     "probability": 0.99755859375,
+     "start_s": 0.88,
+     "word": "touch"
+    },
+    {
+     "end_s": 1.2,
+     "probability": 0.990234375,
+     "start_s": 1.02,
+     "word": "that"
+    },
+    {
+     "end_s": 1.44,
+     "probability": 0.998046875,
+     "start_s": 1.2,
+     "word": "wire,"
+    },
+    {
+     "end_s": 1.78,
+     "probability": 0.994140625,
+     "start_s": 1.58,
+     "word": "it's"
+    },
+    {
+     "end_s": 1.94,
+     "probability": 0.99951171875,
+     "start_s": 1.78,
+     "word": "still"
+    },
+    {
+     "end_s": 2.2,
+     "probability": 0.970703125,
+     "start_s": 1.94,
+     "word": "live."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.14,
+   "transcribe_s": 0.516
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "Stop, don't touch that wire, it's still live.",
+   "words": [
+    {
+     "end_s": 0.42,
+     "probability": 0.77490234375,
+     "start_s": 0.0,
+     "word": "Stop,"
+    },
+    {
+     "end_s": 0.92,
+     "probability": 0.989013671875,
+     "start_s": 0.66,
+     "word": "don't"
+    },
+    {
+     "end_s": 1.1,
+     "probability": 0.9990234375,
+     "start_s": 0.92,
+     "word": "touch"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.98828125,
+     "start_s": 1.1,
+     "word": "that"
+    },
+    {
+     "end_s": 1.56,
+     "probability": 0.9970703125,
+     "start_s": 1.26,
+     "word": "wire,"
+    },
+    {
+     "end_s": 1.88,
+     "probability": 0.98974609375,
+     "start_s": 1.72,
+     "word": "it's"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.99853515625,
+     "start_s": 1.88,
+     "word": "still"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 0.9853515625,
+     "start_s": 2.04,
+     "word": "live."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.24,
+   "transcribe_s": 0.223
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "Stop. Don't touch that wire, it's still live.",
+   "words": [
+    {
+     "end_s": 0.34,
+     "probability": 0.8193837404251099,
+     "start_s": 0.0,
+     "word": "Stop."
+    },
+    {
+     "end_s": 0.88,
+     "probability": 0.9943831562995911,
+     "start_s": 0.48,
+     "word": "Don't"
+    },
+    {
+     "end_s": 1.02,
+     "probability": 0.997183620929718,
+     "start_s": 0.88,
+     "word": "touch"
+    },
+    {
+     "end_s": 1.2,
+     "probability": 0.9891812205314636,
+     "start_s": 1.02,
+     "word": "that"
+    },
+    {
+     "end_s": 1.44,
+     "probability": 0.9983730316162109,
+     "start_s": 1.2,
+     "word": "wire,"
+    },
+    {
+     "end_s": 1.78,
+     "probability": 0.9939654767513275,
+     "start_s": 1.58,
+     "word": "it's"
+    },
+    {
+     "end_s": 1.94,
+     "probability": 0.9992554783821106,
+     "start_s": 1.78,
+     "word": "still"
+    },
+    {
+     "end_s": 2.22,
+     "probability": 0.9727839827537537,
+     "start_s": 1.94,
+     "word": "live."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.14,
+   "transcribe_s": 4.555
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "Stop, don't touch that wire, it's still live.",
+   "words": [
+    {
+     "end_s": 0.42,
+     "probability": 0.7973068356513977,
+     "start_s": 0.0,
+     "word": "Stop,"
+    },
+    {
+     "end_s": 0.92,
+     "probability": 0.9903153777122498,
+     "start_s": 0.66,
+     "word": "don't"
+    },
+    {
+     "end_s": 1.1,
+     "probability": 0.998645007610321,
+     "start_s": 0.92,
+     "word": "touch"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.9866753220558167,
+     "start_s": 1.1,
+     "word": "that"
+    },
+    {
+     "end_s": 1.56,
+     "probability": 0.9967382550239563,
+     "start_s": 1.26,
+     "word": "wire,"
+    },
+    {
+     "end_s": 1.88,
+     "probability": 0.9894042909145355,
+     "start_s": 1.72,
+     "word": "it's"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.9983810186386108,
+     "start_s": 1.88,
+     "word": "still"
+    },
+    {
+     "end_s": 2.38,
+     "probability": 0.9866706728935242,
+     "start_s": 2.04,
+     "word": "live."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.24,
+   "transcribe_s": 3.366
+  }
+ },
+ "planted": null,
+ "owner_verdict": null
+}

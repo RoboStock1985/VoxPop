@@ -1,0 +1,278 @@
+{
+ "schema": 1,
+ "key": "g01-s1.insert_gap",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 965703575,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g01-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g01-s1.flac"
+ },
+ "expected_text": "The kettle had boiled twice before anyone noticed.",
+ "audio": {
+  "audio_sha256": "7d4ab192a2acf9a511297220d6a71ba966740bd4db16693ecd5848351f966abe",
+  "duration_s": 5.48,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g01-s1.insert_gap.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "The kettle had boiled twice before anyone noticed.",
+   "words": [
+    {
+     "end_s": 0.12,
+     "probability": 0.95703125,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.34,
+     "probability": 0.99462890625,
+     "start_s": 0.12,
+     "word": "kettle"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.9990234375,
+     "start_s": 0.34,
+     "word": "had"
+    },
+    {
+     "end_s": 0.68,
+     "probability": 0.9951171875,
+     "start_s": 0.46,
+     "word": "boiled"
+    },
+    {
+     "end_s": 1.02,
+     "probability": 0.99951171875,
+     "start_s": 0.68,
+     "word": "twice"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 0.97412109375,
+     "start_s": 1.02,
+     "word": "before"
+    },
+    {
+     "end_s": 4.6,
+     "probability": 0.99853515625,
+     "start_s": 3.58,
+     "word": "anyone"
+    },
+    {
+     "end_s": 5.04,
+     "probability": 0.9990234375,
+     "start_s": 4.6,
+     "word": "noticed."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.18,
+   "transcribe_s": 0.411
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "The kettle had boiled twice before anyone noticed.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.92333984375,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.38,
+     "probability": 0.998046875,
+     "start_s": 0.16,
+     "word": "kettle"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.99951171875,
+     "start_s": 0.38,
+     "word": "had"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 0.99951171875,
+     "start_s": 0.54,
+     "word": "boiled"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 1.0,
+     "start_s": 0.8,
+     "word": "twice"
+    },
+    {
+     "end_s": 4.38,
+     "probability": 0.99365234375,
+     "start_s": 3.36,
+     "word": "before"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.99853515625,
+     "start_s": 4.38,
+     "word": "anyone"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 0.99951171875,
+     "start_s": 4.76,
+     "word": "noticed."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.18,
+   "transcribe_s": 0.235
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "The kettle had boiled twice before anyone noticed.",
+   "words": [
+    {
+     "end_s": 0.12,
+     "probability": 0.9598039984703064,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.34,
+     "probability": 0.9937961101531982,
+     "start_s": 0.12,
+     "word": "kettle"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.998327910900116,
+     "start_s": 0.34,
+     "word": "had"
+    },
+    {
+     "end_s": 0.68,
+     "probability": 0.9957265853881836,
+     "start_s": 0.46,
+     "word": "boiled"
+    },
+    {
+     "end_s": 1.02,
+     "probability": 0.9993311166763306,
+     "start_s": 0.68,
+     "word": "twice"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 0.9684288501739502,
+     "start_s": 1.02,
+     "word": "before"
+    },
+    {
+     "end_s": 4.6,
+     "probability": 0.9978418350219727,
+     "start_s": 3.58,
+     "word": "anyone"
+    },
+    {
+     "end_s": 5.04,
+     "probability": 0.9985421895980835,
+     "start_s": 4.6,
+     "word": "noticed."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.18,
+   "transcribe_s": 4.441
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "The kettle had boiled twice before anyone noticed.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.922385573387146,
+     "start_s": 0.0,
+     "word": "The"
+    },
+    {
+     "end_s": 0.38,
+     "probability": 0.9983289837837219,
+     "start_s": 0.16,
+     "word": "kettle"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.9996691942214966,
+     "start_s": 0.38,
+     "word": "had"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 0.9993126392364502,
+     "start_s": 0.54,
+     "word": "boiled"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 0.9998573064804077,
+     "start_s": 0.8,
+     "word": "twice"
+    },
+    {
+     "end_s": 4.38,
+     "probability": 0.9947758913040161,
+     "start_s": 3.36,
+     "word": "before"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.9990092515945435,
+     "start_s": 4.38,
+     "word": "anyone"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 0.9995742440223694,
+     "start_s": 4.76,
+     "word": "noticed."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.18,
+   "transcribe_s": 3.49
+  }
+ },
+ "planted": {
+  "kind": "insert_gap",
+  "at_s": 1.246667,
+  "len_s": 3.0
+ },
+ "owner_verdict": null
+}

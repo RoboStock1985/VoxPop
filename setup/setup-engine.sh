@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # VoxPop setup (SPEC 14.5). Run in WSL:  setup/setup-engine.sh python 3.12.13
 # Commands: python <version>; <env> [lock|--check|--force|--full-check] for resolved and uv_project
-# environments; <env> [--check|--force|--full-check] for clones.
+# environments; <env> [--check|--force|--full-check] for clones; zonos3 build-ggml [--force] for ZONOS3's
+# ggml-CUDA server.
 # Never runs pip install, uv add or uv lock.
 set -euo pipefail
 
@@ -31,6 +32,7 @@ export_vars() {
 start_log() {
     mkdir -p "$APP_HOME/logs"
     local log="$APP_HOME/logs/setup-$1-$(date -u +%Y%m%d-%H%M%SZ).log"
+    SETUP_LOG="$log"
     exec > >(tee -a "$log") 2>&1
     say "log: $log"
 }
@@ -529,8 +531,293 @@ cmd_build_uv() {  # uv_project build, SPEC 14.5 steps 1-7
     # step 7: standard check
     run_check "$env" standard --update-stamp || rollback "standard check failed"
     if [[ $full -eq 1 ]]; then run_check "$env" full --update-stamp >/dev/null || rollback "full check failed"; fi
+    # the ggml-CUDA server build (`build-ggml`) lives in <env>/ggml but is not part of the environment: carry it over
+    if [[ -n "$old" && -d "$old/ggml" ]]; then mv "$old/ggml" "$live/ggml" && say "kept the ggml-CUDA server build at $live/ggml"; fi
     [[ -z "$old" ]] || { rm -rf "$old"; say "deleted $old"; }
     say "OK: $env built at $live"
+}
+
+# ---- ZONOS3's ggml-CUDA server (SPEC 17.5 prep 3; decided in w2-build-zonos3-ggml) ----
+# `setup-engine.sh zonos3 build-ggml [--force]` builds upstream's servers/ggml `zonos3-server` from the commit
+# env.lock.json pins (its first source), with CMake, the CUDA toolkit at env.lock.json host_env CUDA_HOME
+# (/usr/local/cuda-12.8) unless ggml-build.json's build_cuda_home names another, CUDA architecture 120 and at most 4 parallel jobs (make, nvcc and cargo), with no GPU
+# visible. It never runs the binary. The result is setup/envs/zonos3/ggml-build.json:
+#   built    {"schema": 1, "binary": <absolute path>, "sha256": <hex>, "commit": <40 hex>, "blocker": null, ...}
+#   blocked  {"schema": 1, "binary": null, "sha256": null, "commit": ..., "blocker": {"symptom", "missing", "owner_fix"}}
+# A missing toolchain piece (nvcc of CUDA_HOME's version, its runtime headers, cuBLAS, CMake, cargo, a host compiler
+# that nvcc accepts) is the recorded blocker, never a system install (D14), and exits 0: the record is the result.
+# A failed fetch or build exits 1, recorded as the blocker unless a current build is still in place.
+# The checkout, with the ggml and zyphra-textnorm submodules at the gitlinks of the pinned tree (their URLs from its
+# .gitmodules), is built in place at <app home>/envs/zonos3/ggml/src/<project>. The binary stays in
+# servers/ggml/build/, where it finds the checkout's model/src (exe-path.h), and under envs/, where the start-up sweep
+# counts it a model server; the environment's own rebuild carries ggml/ over. The build keeps ggml-build.json's
+# `reviewed` and `reviewed_commit`, and refuses to build a commit whose build files nobody read (PLAN §2 rule 8).
+GGML_SUBDIR=servers/ggml
+GGML_TARGET=zonos3-server
+GGML_SUBMODULES=(servers/ggml/ggml third_party/zyphra-textnorm)
+GGML_ARCH=120
+GGML_JOBS=4
+GGML_FREE_GB=10
+GGML_CMAKE_MIN=3.18
+GGML_GCC_MAX_12_8=14    # CUDA 12.8's crt/host_config.h refuses GCC > 14; advice only, the build probes nvcc itself
+
+ver_ge() { [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" == "$2" ]]; }  # ver_ge <have> <need>
+
+ggml_toolchain() {  # sets MISSING and FIX (apt packages), GTOOLS (key=value), NVCC CMAKE CARGO HOSTCC HOSTCXX
+    MISSING=(); FIX=(); GTOOLS=("cuda_home=$CUDA_HOME" "cuda_architectures=$GGML_ARCH" "jobs=$GGML_JOBS")
+    NVCC="$CUDA_HOME/bin/nvcc"; CMAKE=""; CARGO=""; HOSTCC=""; HOSTCXX=""
+    local want="${CUDA_HOME##*/cuda-}" pkg v c f
+    pkg="${want//./-}"
+    if [[ -x "$NVCC" ]]; then
+        v="$("$NVCC" --version | sed -n 's/.*release \([0-9.]*\),.*/\1/p')"
+        GTOOLS+=("nvcc=$v")
+        [[ "$v" == "$want" ]] || { MISSING+=("nvcc $want ($NVCC is CUDA $v)"); FIX+=("cuda-nvcc-$pkg"); }
+    else
+        MISSING+=("nvcc $want ($NVCC is missing)"); FIX+=("cuda-nvcc-$pkg")
+    fi
+    for f in include/cuda_runtime.h lib64/libcudart.so; do
+        [[ -e "$CUDA_HOME/$f" ]] || { MISSING+=("the CUDA $want runtime headers ($CUDA_HOME/$f is missing)"); FIX+=("cuda-cudart-dev-$pkg"); break; }
+    done
+    for f in include/cublas_v2.h lib64/libcublas.so; do
+        [[ -e "$CUDA_HOME/$f" ]] || { MISSING+=("cuBLAS $want ($CUDA_HOME/$f is missing)"); FIX+=("libcublas-dev-$pkg"); break; }
+    done
+    CMAKE="$(command -v cmake || true)"
+    if [[ -z "$CMAKE" ]]; then
+        MISSING+=("CMake >= $GGML_CMAKE_MIN (cmake is not on PATH)"); FIX+=(cmake)
+    else
+        v="$("$CMAKE" --version | sed -n '1s/^cmake version \([0-9.]*\).*/\1/p')"; GTOOLS+=("cmake=$v")
+        ver_ge "$v" "$GGML_CMAKE_MIN" || { MISSING+=("CMake >= $GGML_CMAKE_MIN (cmake is $v)"); FIX+=(cmake); }
+    fi
+    CARGO="$(command -v cargo || true)"
+    if [[ -z "$CARGO" ]]; then
+        for f in "${USER_CARGO_HOME:-$HOME/.cargo}/bin/cargo" "$HOME/.cargo/bin/cargo"; do [[ -x "$f" ]] && { CARGO="$f"; break; }; done
+    fi
+    if [[ -z "$CARGO" ]]; then
+        MISSING+=("cargo, for the zyphra-textnorm Rust library (not on PATH or in ~/.cargo/bin)"); FIX+=(cargo)
+    else
+        GTOOLS+=("cargo=$("$CARGO" --version | awk '{print $2}')")
+    fi
+    command -v git >/dev/null || { MISSING+=("git"); FIX+=(git); }
+    command -v make >/dev/null || { MISSING+=("make"); FIX+=(make); }
+    # the host compiler: the first of g++, g++-14, g++-13, g++-12 that nvcc compiles a kernel with (no GPU involved)
+    local cands=() t gmax=""
+    for c in g++ g++-14 g++-13 g++-12; do command -v "$c" >/dev/null && cands+=("$(command -v "$c")"); done
+    [[ "$want" == 12.8 ]] && gmax="$GGML_GCC_MAX_12_8"
+    if [[ -x "$NVCC" ]]; then
+        t="$(mktemp -d "$APP_HOME/tmp/nvcc-probe-XXXXXX")"
+        printf '__global__ void k(float *x) { x[threadIdx.x] *= 2.0f; }\n' > "$t/probe.cu"
+        for c in "${cands[@]}"; do
+            if CUDA_VISIBLE_DEVICES="" "$NVCC" -ccbin "$c" -arch="sm_$GGML_ARCH" -c "$t/probe.cu" -o "$t/probe.o" >"$t/log" 2>&1; then
+                HOSTCXX="$c"; break
+            fi
+        done
+        rm -rf "$t"
+        if [[ -z "$HOSTCXX" ]]; then
+            MISSING+=("a host C++ compiler that nvcc accepts (tried: ${cands[*]:-none})"); FIX+=("gcc-${gmax:-14}" "g++-${gmax:-14}")
+        else
+            HOSTCC="${HOSTCXX%g++*}gcc${HOSTCXX##*g++}"
+            [[ -x "$HOSTCC" ]] || { MISSING+=("$HOSTCC, the C compiler matching $HOSTCXX"); FIX+=("$(basename "$HOSTCC")"); }
+            GTOOLS+=("host_compiler=$HOSTCXX $("$HOSTCXX" -dumpfullversion)")
+        fi
+    elif [[ -n "$gmax" ]]; then
+        local ok=0
+        for c in "${cands[@]}"; do (( $("$c" -dumpversion | cut -d. -f1) <= gmax )) && ok=1; done
+        (( ok )) || { MISSING+=("g++ <= $gmax, as nvcc $want refuses newer GCC (installed: g++ $(g++ -dumpfullversion 2>/dev/null || echo none))"); FIX+=("gcc-$gmax" "g++-$gmax"); }
+    fi
+    return 0
+}
+
+ggml_write() {  # ggml_write <built|blocked>: ggml-build.json from the GB_* variables, keeping reviewed and reviewed_commit
+    GB_STATUS="$1" python3 - "$GGML_JSON" <<'PYEOF'
+import datetime, json, os, sys
+path, e = sys.argv[1], os.environ
+try:
+    old = json.load(open(path, encoding="utf-8"))
+except (OSError, ValueError):
+    old = {}
+lines = lambda k: [x for x in e.get(k, "").split("\n") if x]
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+built = e["GB_STATUS"] == "built"
+subs = {}
+for line in lines("GB_SUBMODULES"):
+    p, repo, commit = line.split(" ")
+    subs[p] = {"repo": repo, "commit": commit}
+doc = {
+    "schema": 1,
+    "binary": e["GB_BINARY"] if built else None,
+    "sha256": e["GB_SHA256"] if built else None,
+    "commit": e["GB_COMMIT"],
+    "blocker": None if built else {"symptom": e["GB_SYMPTOM"], "missing": lines("GB_MISSING"),
+                                   "owner_fix": e.get("GB_FIX") or None, "at": now},
+    "repo": e["GB_REPO"],
+    "submodules": subs or None,
+    "built_at": now if built else None,
+    "toolchain": dict(x.split("=", 1) for x in lines("GB_TOOLS")),
+    "cmake_args": lines("GB_CMAKE_ARGS"),
+    "cubin": lines("GB_CUBIN"),
+    "libraries": lines("GB_LIBS"),
+    "log": e.get("SETUP_LOG"),
+    "build_cuda_home": old.get("build_cuda_home"),
+    "reviewed_commit": old.get("reviewed_commit"),
+    "reviewed": old.get("reviewed") or [],
+}
+with open(path + ".part", "w", encoding="utf-8", newline="\n") as f:
+    json.dump(doc, f, indent=2)
+    f.write("\n")
+os.replace(path + ".part", path)
+PYEOF
+}
+
+ggml_current() {  # ggml_current <commit>: the record is a build of that commit with CUDA_HOME, its binary there with its SHA-256
+    python3 - "$GGML_JSON" "$1" "$CUDA_HOME" <<'PYEOF'
+import hashlib, json, os, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
+    sys.exit(1)
+b = d.get("binary") or ""
+ok = (not d.get("blocker") and d.get("commit") == sys.argv[2] and os.path.isfile(b)
+      and (d.get("toolchain") or {}).get("cuda_home") == sys.argv[3]
+      and hashlib.sha256(open(b, "rb").read()).hexdigest() == d.get("sha256"))
+sys.exit(0 if ok else 1)
+PYEOF
+}
+
+ggml_reviewed() {  # ggml_reviewed <commit>: ggml-build.json lists build files read at that commit (PLAN §2 rule 8)
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(0 if d.get("reviewed") and d.get("reviewed_commit") == sys.argv[2] else 1)' "$GGML_JSON" "$1" 2>/dev/null
+}
+
+ggml_blocked() {  # the missing toolchain is the recorded blocker (D14); the caller returns 0
+    local fix; fix="$(printf '%s\n' "${FIX[@]}" | awk '!seen[$0]++' | tr '\n' ' ')"
+    GB_SYMPTOM="missing $(printf '%s; ' "${MISSING[@]}" | sed 's/; $//'). VoxPop never installs a system toolchain"
+    GB_MISSING="$(printf '%s\n' "${MISSING[@]}")"
+    GB_FIX="the owner, in WSL (a system change): sudo apt install ${fix% }; then run setup/setup-engine.sh $GGML_ENV build-ggml"
+    GB_TOOLS="$(printf '%s\n' "${GTOOLS[@]}")"
+    export GB_SYMPTOM GB_MISSING GB_FIX GB_TOOLS
+    ggml_write blocked || die "ggml-build.json could not be written"
+    say "BLOCKED (D14): $GB_SYMPTOM"
+    say "to unblock: $GB_FIX"
+    say "recorded in setup/envs/$GGML_ENV/ggml-build.json"
+}
+
+ggml_failed() {  # ggml_failed <what>: a fetch or build failure, recorded unless a current build is in place; exits 1
+    if ggml_current "$GB_COMMIT"; then
+        say "the recorded build ($(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["binary"])' "$GGML_JSON")) is still in place"
+    else
+        GB_SYMPTOM="the build of $GB_COMMIT failed while $1 (log: ${SETUP_LOG:-none})"; GB_MISSING=""; GB_FIX=""
+        GB_TOOLS="$(printf '%s\n' "${GTOOLS[@]}")"
+        export GB_SYMPTOM GB_MISSING GB_FIX GB_TOOLS
+        ggml_write blocked || say "ggml-build.json could not be written"
+    fi
+    die "build-ggml failed while $1"
+}
+
+ggml_stage() {  # ggml_stage <stage> <name> <repo> <commit>: the project and the submodules the build needs, verified
+    local stage="$1" pname="$2" repo="$3" commit="$4" sub gl url
+    mkdir -p "$stage"
+    say "fetching $pname at $commit from $repo"
+    fetch_source "$repo" "$commit" "$stage/$pname" || die "cannot fetch $commit from $repo"
+    : > "$stage/submodules.txt"
+    for sub in "${GGML_SUBMODULES[@]}"; do
+        gl="$(git -C "$stage/$pname" ls-tree HEAD -- "$sub" | awk '$2 == "commit" {print $3}')"
+        [[ "$gl" =~ ^[0-9a-f]{40}$ ]] || die "$pname's pinned tree records no submodule at $sub"
+        url="$(git -C "$stage/$pname" config -f .gitmodules "submodule.$sub.url")" || die "$pname's .gitmodules has no URL for $sub"
+        say "fetching submodule $sub at $gl from $url"
+        fetch_source "$url" "$gl" "$stage/$pname/$sub" || die "cannot fetch $gl from $url"
+        printf '%s %s %s\n' "$sub" "$url" "$gl" >> "$stage/submodules.txt"
+    done
+}
+
+cmd_build_ggml() {  # <env> build-ggml [--force]
+    local env="$1" force=0
+    case "${2:-}" in --force) force=1 ;; "") ;; *) die "unknown option '$2' for build-ggml (implemented: --force)" ;; esac
+    [[ "$env" == zonos3 ]] || die "build-ggml builds ZONOS3's ggml-CUDA server; '$env' has none"
+    GGML_ENV="$env"; ENVDIR="$REPO_DIR/setup/envs/$env"; LOCKJSON="$ENVDIR/env.lock.json"; GGML_JSON="$ENVDIR/ggml-build.json"
+    [[ -f "$LOCKJSON" && "$(env_kind)" == uv_project ]] || die "setup/envs/$env/env.lock.json is missing or not a uv_project"
+    USER_CARGO_HOME="${CARGO_HOME:-}"
+    export_vars "$env-ggml"; start_log "$env-ggml"
+    mkdir -p "$APP_HOME/tmp"
+    exec 9>"$APP_HOME/tmp/build-ggml-$env.lock"
+    flock -n 9 || die "another build-ggml of $env is running"
+    local first pname repo commit
+    first="$(uv_sources "$env" | head -n 1)" || die "cannot read the sources in $LOCKJSON"
+    read -r pname repo commit _ _ <<< "$first"
+    # The toolkit: ggml-build.json's build_cuda_home if set (CUDA 12.8's headers clash with glibc >= 2.41, so on this
+    # machine the server is built with the installed 13.3; decided by Claude 2026-12-15, owner to review), else the
+    # lock's host_env CUDA_HOME. Read-only use of an installed toolkit; nothing system-wide changes.
+    CUDA_HOME="$(python3 -c 'import json,sys
+try: b=json.load(open(sys.argv[2])).get("build_cuda_home")
+except Exception: b=None
+print(b or (json.load(open(sys.argv[1])).get("host_env") or {}).get("CUDA_HOME") or "/usr/local/cuda-12.8")' "$LOCKJSON" "$GGML_JSON")"
+    export GB_COMMIT="$commit" GB_REPO="$repo" SETUP_LOG
+    local live="$APP_HOME/envs/$env/ggml" src binary
+    src="$live/src/$pname"; binary="$src/$GGML_SUBDIR/build/$GGML_TARGET"
+    if [[ $force -eq 0 ]] && ggml_current "$commit"; then
+        say "the ggml-CUDA server of $commit is built and matches its SHA-256: $binary"; say "OK"; return 0
+    fi
+    # step 1: the toolchain. Anything missing is the recorded blocker (D14).
+    ggml_toolchain
+    if (( ${#MISSING[@]} )); then ggml_blocked; return 0; fi
+    ggml_reviewed "$commit" || die "ggml-build.json's reviewed_commit is not $commit: read the build files at that commit (CMakeLists, patches, the submodules' build files) and list them in reviewed first (PLAN §2 rule 8)"
+    local free_kb; free_kb="$(df -Pk "$APP_HOME" | awk 'NR==2{print $4}')"
+    (( free_kb > GGML_FREE_GB*1024*1024 )) || die "less than $GGML_FREE_GB GB free on $APP_HOME"
+    # what a cut-off build left: VoxPop's own output, replaced by this build
+    local stale
+    for stale in "$live".old-* "$APP_HOME/tmp/ggml-$env-"*; do
+        [[ -e "$stale" ]] || continue
+        rm -rf "$stale"; say "removed $stale, left by a cut-off build"
+    done
+    # step 2: the sources, fetched by commit and verified
+    local stage; stage="$APP_HOME/tmp/ggml-$env-$(rand8)"
+    ( ggml_stage "$stage" "$pname" "$repo" "$commit" ) || { rm -rf "$stage"; ggml_failed "fetching the sources"; }
+    GB_SUBMODULES="$(cat "$stage/submodules.txt")"; export GB_SUBMODULES
+    local need have
+    need="$(sed -n 's/^rust-version *= *"\([0-9.]*\)".*/\1/p' "$stage/$pname/third_party/zyphra-textnorm/Cargo.toml" | head -n 1)"
+    have="$("$CARGO" --version | awk '{print $2}')"
+    if [[ -n "$need" ]] && ! ver_ge "$have" "$need"; then
+        rm -rf "$stage"; MISSING=("cargo >= $need for zyphra-textnorm (cargo is $have)"); FIX=(cargo); ggml_blocked; return 0
+    fi
+    # step 3: the old build moves aside; the checkout goes to its place (the CMake tree records absolute paths)
+    local old=""
+    if [[ -e "$live" ]]; then old="$live.old-$(date -u +%Y%m%d-%H%M%SZ)"; mv "$live" "$old"; say "moved the old build to $old"; fi
+    ggml_rollback() {
+        say "build failed: $1"
+        rm -rf "$live" "$stage"
+        [[ -n "$old" ]] && mv "$old" "$live" && say "restored the old build"
+        ggml_failed "$1"
+    }
+    { mkdir -p "$live/src" && mv "$stage/$pname" "$src"; } || ggml_rollback "moving the checkout into $live/src"
+    rm -rf "$stage"
+    # step 4: configure and build. No step sees the GPU; make, nvcc and cargo run 4 jobs at most; cargo's registry
+    # goes to <app home>/cache, not ~/.cargo (SPEC 0 rule 2).
+    local bdir="$src/$GGML_SUBDIR/build"
+    local args=(-S "$src/$GGML_SUBDIR" -B "$bdir" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON
+        "-DCMAKE_CUDA_ARCHITECTURES=$GGML_ARCH" "-DCMAKE_CUDA_COMPILER=$NVCC" "-DCUDAToolkit_ROOT=$CUDA_HOME"
+        "-DCMAKE_CUDA_HOST_COMPILER=$HOSTCXX" "-DCMAKE_C_COMPILER=$HOSTCC" "-DCMAKE_CXX_COMPILER=$HOSTCXX"
+        -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF "-DCARGO=$CARGO")
+    local benv=(CUDA_VISIBLE_DEVICES= "MAX_JOBS=$GGML_JOBS" "CMAKE_BUILD_PARALLEL_LEVEL=$GGML_JOBS"
+        "CARGO_BUILD_JOBS=$GGML_JOBS" "CARGO_HOME=$APP_HOME/cache/$env-ggml/cargo" "CUDA_HOME=$CUDA_HOME"
+        "PATH=$CUDA_HOME/bin:$PATH")
+    say "configuring: cmake ${args[*]}"
+    env "${benv[@]}" "$CMAKE" "${args[@]}" || ggml_rollback "configuring with CMake"
+    say "building $GGML_TARGET with $GGML_JOBS jobs"
+    env "${benv[@]}" "$CMAKE" --build "$bdir" --target "$GGML_TARGET" -j "$GGML_JOBS" || ggml_rollback "building $GGML_TARGET"
+    [[ -x "$binary" ]] || ggml_rollback "looking for $binary after the build"
+    # step 5: the binary's libraries resolve with LD_LIBRARY_PATH=$CUDA_HOME/lib64 (the spike's), and it carries
+    # sm_120 code. Neither check runs it.
+    GB_LIBS="$(LD_LIBRARY_PATH="$CUDA_HOME/lib64" ldd "$binary" | awk '/=>/ {print $1 " => " $3}')" || ggml_rollback "listing its libraries"
+    if grep -q "=> not" <<< "$GB_LIBS"; then ggml_rollback "resolving its libraries: $(grep "=> not" <<< "$GB_LIBS" | tr '\n' ' ')"; fi
+    GB_CUBIN=""
+    if [[ -x "$CUDA_HOME/bin/cuobjdump" ]]; then
+        GB_CUBIN="$("$CUDA_HOME/bin/cuobjdump" --list-elf "$binary" | grep -o 'sm_[0-9]*[a-z]*' | sort -u)" || true
+        grep -q "^sm_$GGML_ARCH" <<< "$GB_CUBIN" || ggml_rollback "checking its device code: no sm_$GGML_ARCH in it ($(tr '\n' ' ' <<< "$GB_CUBIN"))"
+    fi
+    GB_SHA256="$(sha256sum "$binary" | cut -d' ' -f1)"; GB_BINARY="$binary"
+    GB_CMAKE_ARGS="$(printf '%s\n' "${args[@]}")"; GB_TOOLS="$(printf '%s\n' "${GTOOLS[@]}")"
+    export GB_LIBS GB_CUBIN GB_SHA256 GB_BINARY GB_CMAKE_ARGS GB_TOOLS
+    ggml_write built || ggml_rollback "writing ggml-build.json"
+    [[ -z "$old" ]] || { rm -rf "$old"; say "deleted $old"; }
+    say "OK: $GGML_TARGET of $commit built at $binary (sha256 $GB_SHA256), recorded in setup/envs/$env/ggml-build.json"
 }
 
 # ---- clone environments (SPEC 14.6): `chatterbox` is copied from ChapterStream's environment ----
@@ -636,11 +923,12 @@ cmd_env() {
     [[ -f "$REPO_DIR/setup/envs/$env/env.lock.json" ]] && kind="$(LOCKJSON="$REPO_DIR/setup/envs/$env/env.lock.json" env_kind)"
     case "${1:-}" in
         lock) if [[ "$kind" == uv_project ]]; then cmd_lock_uv "$env"; else cmd_lock "$env"; fi; return ;;
+        build-ggml) cmd_build_ggml "$env" "${2:-}"; return ;;
         --check) mode=check ;;
         --force) force=1 ;;
         --full-check) full=1 ;;
         "") ;;
-        *) die "unknown option '$1' (implemented: lock, --check, --force, --full-check)" ;;
+        *) die "unknown option '$1' (implemented: lock, build-ggml, --check, --force, --full-check)" ;;
     esac
     if [[ $mode == check ]]; then
         export_vars "$env"; env_paths "$env"
@@ -654,6 +942,6 @@ cmd_env() {
 
 case "${1:-}" in
     python) shift; cmd_python "$@" ;;
-    "") die "usage: setup-engine.sh python <x.y.z> | <env> [lock|--check|--force|--full-check]" ;;
+    "") die "usage: setup-engine.sh python <x.y.z> | <env> [lock|--check|--force|--full-check] | zonos3 build-ggml [--force]" ;;
     *) cmd_env "$@" ;;
 esac

@@ -67,6 +67,125 @@ asking - we can always fix later."
   - SPEC.md was written while GPU windows were "given by the owner"; read that as "run by Claude
     when the card is idle" (PLAN §15, §19.8).
 
+## M0 COMPLETE: 149 of 149 units (2026-12-16 19:23)
+- **Window 1 (`20261216-w1`):** every step passed.
+  - The NQ judge's placement is **CPU int8**: rule R1, provisional until the H set is
+    recorded (D13).
+  - Judge speed on F (the time to transcribe ÷ the audio's length):
+
+    | Judge | GPU fp16 | CPU int8 |
+    |---|---|---|
+    | large-v3 | 0.140 | 0.912 |
+    | large-v3-turbo | 0.064 | 0.606 |
+
+- **Window 2 (`20261216-w2`):** each engine's verdict, judged on p01 against a word-error-rate
+  bar of 0.15:
+
+  | Engine | Verdict | WER | RTF |
+  |---|---|---|---|
+  | Chatterbox V3 | works | 0.005 | 0.681 |
+  | Qwen3-TTS 1.7B | works | 0.005 | 1.870 |
+  | VoxCPM2 | works | 0.000 | 0.236 |
+  | ZONOS3-Mini ggml-CUDA (built with CUDA 13.3) | works | 0.000 | 0.128 |
+  | ZONOS3-Mini CUDA server | **blocked**: head_dim 32 has no attention path on sm_120 | – | – |
+
+  - The research note is `docs/research/2026-12-16-gpu-window-2.md`.
+  - Window 1's note is `docs/research/2026-12-15-gpu-window-1-request.md`; also see
+    `note-draft.md` in Lab.
+- **Owner to-do:**
+  1. D17, the double-click. **Done by the owner 2026-12-18 in real mode:** the window opened as SPEC §18.6.6
+     says it should with no voices: the Booth preview shows "No voices yet" and no Perform button. The owner
+     found it "mostly a blank screen" (2026-12-22). The Perform steps in `docs/build/m0-fake-exit.md` work
+     only in fake mode (`VoxPop.exe --fake`), which has a built-in voice; real voices arrive in M1a.
+  2. After the windows, with no GPU: the golden verdicts (~15 min) and the capability A/B
+     (~10 min). See `w1-nq-probe`'s and `w1-decide`'s done files.
+  3. Review every "decided by Claude" item and `docs/build/spec-errata/`.
+  4. Commit VoxPop.
+  5. LyreBird: the lease patch is committed (154858e). The load-limit change was undone when its models went
+     back to the fast disk; the repo is clean.
+- **Open follow-ups:** `docs/build/followups-open.md`, plus each GPU unit's done file. Main ones:
+  - a T1 real-FLAC test for `judge_audio()`;
+  - a judge that transcribed nothing should `fail`;
+  - a fatal CUDA error before any context should be a start-up failure, not a device incident;
+  - patch telemetry is null.
+- **Next:** plan M1 in small restartable units, once the owner has reviewed M0 (not started).
+- **Models (owner, 2026-12-17): fast copies in use, full copy on E:.**
+  - `~/.local/share/voxpop/models` is the original ext4 folder again (Whisper turbo loads in 4.8 s; 61 s from
+    E:). The external copy is `E:\AI Models\VoxPop\models`, with the same files.
+  - `config.py` still allows a model cache under `/mnt/` (SPEC §4.3), for models kept only on E:.
+  - `setup/download_models.py` still writes to the ext4 folder; new models belong on E: (M1).
+  - Everything else: `E:\AI Models\_migration\PROGRESS.md`.
+- **First real run of the engine (2026-12-17 17:26, throwaway home and library): works.**
+  - `chatterbox-en`, default voice, one line through `POST /booth/segments`: a 3.76 s take about 90 s after a
+    cold start, then ~41 s for the CPU check. Word-perfect; verdict `listen` (QC flag `encode_gain`, peak 0.99).
+    Clean shutdown, no incident, nothing left running.
+  - ComfyUI started at 17:25:44 and shared the card for part of it; all its jobs succeeded.
+  - The window in real mode, checked 2026-12-22 (headless Chrome, real home and library): no errors; the Booth
+    preview shows SPEC §18.6.6's empty state, because real mode has no voices until M1a.
+- **The desktop icon is back on demo mode** (2026-12-22: `setup\install.ps1 -Fake`, self-test passed; shortcut
+  `VoxPop.exe --fake`), because real mode has nothing to do until M1a adds voices. It ran the real engine from
+  2026-12-17 to 2026-12-22. *Claude's slip:* when switching it to real mode, Claude told the owner they could type
+  a line and click Perform; that is true only in fake mode. Switch back with `install.ps1` (no `-Fake`) when M1a lands.
+- **M1 planning started 2026-12-22** (owner: "Do it"). Four workflows: gather M1's inputs and fold M0's errata
+  into SPEC (running together), then write M1's SPEC sections, then split M1 into units. Resume note and working
+  files: `docs/build/m1-planning/README.md`. No M1 code until the owner has reviewed the spec and the units.
+  Snapshot at 15:33 (owner low on usage): gather's 12 readers done, 16 files saved in `inputs/`, critics running;
+  fold's classifiers 4 of 8 returned, SPEC.md not yet changed. The README says how to resume.
+- **Images (owner, 2026-12-22):** new pictures may be made locally with FLUX through ComfyUI, as ChapterStream's
+  `scripts/genre_banners.py` does; GPU rules apply. The icon, splash and UI icons stay code-drawn (SPEC §18.5).
+
+## Machine notes for GPU and build units (2026-12-15, read before any CUDA work)
+- **The owner's other models share this WSL:** Flux, other TTS apps, Whisper and more. Don't break
+  their environments:
+  - never install, remove or upgrade system packages, and never run sudo;
+  - never change `/usr/local/cuda`, update-alternatives or `/etc/ld.so.conf.d`;
+  - never change the default gcc or g++, or anything outside VoxPop's own folders: the repo and
+    `~/.local/share/voxpop`.
+  - If something system-wide is missing, record it as a blocker for the owner (D14).
+- **Toolkits on the machine** (Ubuntu 26.04, glibc 2.43; the default g++ is 15.2):
+  - `/usr/local/cuda` points to **13.3**, the system default. Leave it.
+  - **12.8** is installed too (nvcc, cudart-dev). The owner added it on 2026-12-15, plus gcc-14
+    and g++-14, cmake 4.2 and cargo 1.93.
+- **CUDA 12.8's nvcc can't compile on this glibc.** `crt/math_functions.h` clashes on
+  `cospi`, `sinpi` and `rsqrt` ("exception specification is incompatible"), with both g++-14 and
+  g++-15.
+  - CUDA 13.3 compiles sm_120 code fine with the default g++.
+  - Any JIT compile through nvcc 12.8 (`PATH=$CUDA_HOME/bin`, e.g. the ZONOS3 CUDA spike's
+    flashinfer, tilelang or torch extensions) may hit this. If it does, record it as a finding;
+    don't patch system headers.
+  - A VoxPop-owned workaround (e.g. an include shim inside VoxPop's own folders) is allowed if
+    you record it as decided by Claude.
+- **ZONOS3's ggml server is built with CUDA 13.3**
+  (`setup/envs/zonos3/ggml-build.json` `build_cuda_home`; decided by Claude, owner to review).
+  - The ZONOS3 environment's torch stays cu128 with `CUDA_HOME` 12.8.
+  - `tools/spike/spike_zonos3.py` `ggml_server_argv` sets `LD_LIBRARY_PATH` from the lock's 12.8.
+    The ggml spike should use the record's `toolchain.cuda_home` (13.3) instead.
+- **Owner's rule, 2026-12-16 16:40: every newly downloaded AI model goes in `E:\AI Models`**
+  (`/mnt/e/AI Models` in WSL). It already holds `Ollama`.
+  - This applies to any VoxPop download from now on: new engines, new checkpoints and HF
+    snapshots.
+  - Never download a model into WSL's own disk or a cache folder again.
+  - The 9 models already in `~/.local/share/voxpop/models` (54 GB, 2026-12-08) stay where they
+    are unless the owner asks to move them.
+  - M0 needs no new downloads.
+  - **Follow-up for M1, the model manager:**
+    - make `setup/download_models.py` and the engine's model root accept `E:\AI Models` (e.g.
+      `E:\AI Models\hf\hub`, the HF layout);
+    - support more than one model root, or a per-model link;
+    - measure load times from `/mnt/e`: WSL reads Windows drives over 9P, which is much slower
+      than ext4 for multi-GB checkpoints.
+- **Owner's decision, 2026-12-16 14:45: VoxPop's GPU units may run alongside the RoboStock
+  worker.**
+  - The worker is `python -m robostock.cli worker`, PID 31760, from `C:\repos\RoboStock\RoboNews`.
+    It holds an idle CUDA context: about 2.7 GB, 0% use.
+  - For the idle check, treat that one process as allowed while it stays idle. Never touch it.
+  - If it becomes active (utilisation above about 10% for more than a few seconds, or memory
+    climbing), don't start a new model load or generation. Wait between steps until it is idle
+    again, and record the wait.
+  - Any other app on the card still blocks, as before.
+  - The idle baseline measured now includes RoboStock's context. Record that in the window notes
+    so it can be measured again on a truly idle card later.
+
 ## Auto-continue chain (owner's request, 2026-12-09)
 - Claude wakes just after each new 5-hour usage window starts, for 10 windows. The first wake-up is
   at 5:02pm on 2026-12-09.
@@ -316,6 +435,126 @@ asking - we can always fix later."
       outlives its engine would keep holding VRAM. Find which test leaks them, and check that a
       worker exits when its engine dies (stdin EOF, or parent gone, per SPEC). Suggested home: a
       small fix unit before `m0-fake-exit`, or `m0-fake-exit`'s own check.
+  - **2026-12-15, 16:36: resumed after the PC restart** (owner: "continue VoxPop").
+    - WSL started fresh, with no VoxPop processes left. The GPU showed 19 GB in use, which is the
+      owner's tests, so the GPU hold stays.
+    - *Decided by Claude, owner to review:* added unit `worker-orphans` for the leak above.
+      `m0-fake-exit` now depends on it. `m0-units.json` has 149 units, `M0-PLAN.md` has an
+      addendum, and the script's pre-patch copy is `.bak-1640`.
+    - Resumed as task `w518sy130`, with the 132-unit done list and the 11 GPU units on `hold`.
+    - Running: `w2-env-zonos3`, `worker-orphans` (Opus) and `fixture-db` (Sonnet).
+    - Wake-up 7 is cron `4f2705ed` at 19:02. Its prompt also says to keep the GPU hold until the
+      owner releases it.
+  - **2026-12-15, about 16:45: PAUSED at the owner's request.**
+    - The owner's own test reported that VoxPop's use of WSL was interfering with it. The build was
+      stopped (TaskStop on `w518sy130`), and the wake-up cron `4f2705ed` was deleted.
+    - **Do not restart until the owner says so.**
+    - **Update, about 16:50:** the owner said "Pause the work for now, I'll continue later and you
+      can do all tests including GPU."
+      - **The GPU hold is released** for the next continue: resume with the done list only, no
+        `hold`.
+      - GPU units still check that the card is idle first, as the rules say.
+      - Set the wake-up chain again only if the owner asks.
+    - Cut off: `w2-env-zonos3`, `worker-orphans` and `fixture-db`. Each continues from its files.
+    - One orphaned fake `gpu_worker` (VoxPop's own test process, parent PID 1) was left behind. It
+      **ignored SIGTERM for over 8 s** and needed SIGKILL. This is more evidence for the
+      `worker-orphans` bug: a worker that outlives its engine, and doesn't stop on SIGTERM.
+    - WSL then had no VoxPop processes. `wsl --shutdown` was not used.
+    - 132 of 149 units are done.
+    - **19:02:** wake-up 7 fired anyway, although its cron had been deleted. It was ignored
+      because of the pause: nothing was restarted and no wake-up 8 was set. No crons are left in
+      the session.
+  - **2026-12-15, 19:08: resumed at the owner's request ("continue VoxPop").**
+    - Task `w0ed3dq1v`, with the 132-unit done list and **no GPU hold**.
+    - Ready now: `w2-env-zonos3`, `worker-orphans` and `fixture-db`.
+    - The GPU units still wait on `m0-fake-exit`. At 19:07 the card showed about 17.8 GB in use
+      on the Windows side (not WSL); each GPU unit checks the card is idle before it starts.
+    - **20:18:** 135 of 149 done: `w2-env-zonos3`, `fixture-db` and `w2-build-zonos3-ggml`.
+      - `w2-build-zonos3-ggml` finished as **blocked (D14)**: WSL has no CUDA 12.8 toolchain.
+      - **Owner action, a system change:** run
+        `sudo apt install cuda-nvcc-12-8 cuda-cudart-dev-12-8 cmake cargo gcc-14 g++-14` in
+        WSL, then `setup/setup-engine.sh zonos3 build-ggml`.
+      - Until then, `w2-spike-zonos3-ggml` records "blocked" without using the GPU.
+      - `worker-orphans` is still running; `m0-fake-exit` and the GPU units wait on it.
+    - **20:48–21:10:** the owner installed the toolchain. The ggml build then found that CUDA
+      12.8 can't compile on glibc 2.43 (see "Machine notes" above).
+      - **Decided by Claude, owner to review:** build the ggml server with the installed CUDA
+        13.3, through a new `build_cuda_home` in ggml-build.json that `setup-engine.sh` reads.
+      - No system settings changed: `/usr/local/cuda` is still 13.3 and the default g++ is still
+        15.2. The owner's install only added side-by-side packages.
+      - The owner is AFK: "carry on until VoxPop is done", with the GPU available.
+      - **21:06: built.** `zonos3-server`, `sm_120a`, SHA-256 `3c19622b…`. The setup and gpu_window tests pass (3 and 48).
+    - **22:27: build run finished. 138 of 149 are done. Every unit without the GPU is done.**
+      - **`m0-fake-exit` passed.**
+        - `install.ps1 -Fake` gave exit 0, the desktop shortcut now starts `VoxPop.exe --fake`,
+          and the self-test passed.
+        - Full T0 suite: 2,804 passed and 1 failed. The failure is the flaky
+          `test_a_hung_server_is_never_killed` (see `worker-orphans`). `spec-module-map` later
+          gave 2,805 passed.
+        - The e2e suite passes.
+        - The record is `docs/build/m0-fake-exit.md`. Open follow-ups are in
+          `docs/build/followups-open.md`.
+      - **Owner's step (D17):** double-click the VoxPop desktop icon (fake mode). The steps are
+        in `docs/build/m0-fake-exit.md`, "The owner's pending check".
+      - **`spec-module-map` is done:** SPEC §19 now has the module table.
+      - **`w1-preflight-baseline` blocked at its idle check, correctly.**
+        - The owner's **RoboStock worker** (`python -m robostock.cli worker`, PID 31760, from
+          `C:\repos\RoboStock\RoboNews`, started 21:28) holds a CUDA compute context.
+        - Not touched: it is another app's process. No GPU work was done.
+      - **23:51 (wake-up 8):** still held.
+        - A background watcher (task `bz2o5cu5i`) checks every 2 min, for up to 11 h. Once the
+          card has no other compute process for 3 checks in a row, it exits and the build
+          resumes with the 11 GPU units.
+        - Wake-up 9 is cron `f0cb6237` at 04:32.
+      - **04:32 (wake-up 9):** still held by RoboStock PID 31760 (0% use, 2.7 GB). The watcher is still waiting. Wake-up 10 is cron `81cf8ae0` at 09:32.
+      - **09:32 (wake-up 10, the last):** still held by RoboStock PID 31760.
+        - The watcher (task `bz2o5cu5i`) keeps checking until about 11:00. It only resumes the
+          build if this session is still open and the card has stayed clear.
+        - The auto-continue chain is finished; no more wake-ups are set.
+        - **For the owner:** close the RoboStock worker, then say "continue VoxPop" to run the
+          11 GPU units.
+      - **10:52:** the watcher timed out with the card still held by RoboStock PID 31760.
+        Nothing is running. Waiting for the owner.
+      - **14:45:** the owner allowed the GPU units to run alongside the RoboStock worker (see
+        "Machine notes"). Build resumed with the 138-unit done list.
+      - **~15:45: 141 of 149.** `w1-preflight-baseline`, `w1-parity-smoke` and `w1-golden` are
+        done.
+        - `w1-nq-probe` blocked: the real Whisper judge can't decode any file. The `nq` env pins
+          faster-whisper 1.2.1 with PyAV 19, which rejects `av.open(metadata_errors=...)`. So
+          `golden_b`'s CPU judge transcribed 0 of 30, and "rtf_cpu under load" is not measured.
+        - **Decided by Claude, owner to review:** applied the unit's fix in
+          `engine/voxpop_engine/backends/faster_whisper.py`.
+          - The new `judge_audio()` decodes with faster-whisper's own frame helpers and PyAV
+            resampler, minus the rejected keyword, and passes 16 kHz mono float32 to
+            `transcribe`. The T0 stubs still get the path.
+          - No new package and no re-lock.
+          - `test_backend_faster_whisper.py`: 49 passed. A real `A.g01-s1.flac` decoded on the CPU
+            in the `nq` env to 2.48 s, all values finite.
+        - **Follow-ups:**
+          - a T1 test that decodes one real FLAC through the backend;
+          - re-measure `golden_b`'s rtf_cpu under load in a later window;
+          - `window1-steps`: a judge that transcribed nothing should be `fail`, not `pass`.
+        - `nq_gpu` and `v2_smoke` must run before 00:00 UTC on 2026-12-16 (the window's same-day
+          rule). Resumed at once.
+      - **~16:15:** `w1-nq-probe`, second run.
+        - `nq_cpu` **passed**. On F, large-v3 `cpu_int8` had an rtf of 0.912 and large-v3-turbo
+          0.606, with 0 errors and 5/5 identical repeats. The no-CUDA confirmation is recorded.
+        - `nq_gpu` **failed**: "no CUDA-capable device is detected", incident
+          `i_82897b9925a7d5c8`. The nq lock's `host_env` `CUDA_VISIBLE_DEVICES=""` was passed to
+          the GPU nq host as well. RoboStock was not involved. The window is now stopped.
+        - **Decided by Claude, owner to review:** `worker_client._environment()` drops the
+          lock's `CUDA_VISIBLE_DEVICES` for a GPU nq host. §14.8's table wins over its note, and
+          hostenv still sets the empty value for the CPU judge.
+          - The lock and its hash are unchanged.
+          - A new test, `test_the_nq_lock_hides_the_card_only_from_the_cpu_judge`, was added.
+          - `test_worker_client.py` and `test_hostenv.py`: 52 passed.
+        - **Next, for `w1-nq-probe` (before 00:00 UTC on 2026-12-17):**
+          1. Check G1.
+          2. Run `--only nq_gpu --continue-after-incident`.
+          3. Optionally `--only golden_b` (rtf_cpu under load).
+          4. `--only v2_smoke`.
+          5. `--only wrap_up`.
+    - Wake-ups back on at the owner's request: wake-up 8 of 10 is cron `7a2d53c3` at 23:51 (session-only), and each wake-up sets the next.
 
 ## Earlier (2026-12-08)
 - **`docs/SPEC.md` v1: in progress** (workflow `voxpop-spec-v1`, run `wf_5f53c71e-191`, started

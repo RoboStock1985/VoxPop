@@ -1,0 +1,3952 @@
+{
+ "slice": "M1b",
+ "written": "2026-12-22",
+ "requirements": [
+  {
+   "id": "B-001",
+   "area": "Projects and rail",
+   "text": "The Projects room lists every book project that isn't archived, and its one primary action is New project.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 183)",
+    "PLAN §4.3 (line 218)",
+    "PLAN §15 M1b (line 1652)"
+   ],
+   "spec_v1": [
+    "SPEC §6.14",
+    "SPEC §12.4.2",
+    "SPEC §18.6.1",
+    "SPEC §18.6.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The `projects` table exists (engine/voxpop_engine/sql/schema_v1.sql); only the Booth project is ever created (`records.ensure_booth`, engine/voxpop_engine/records.py:38). The UI reserves the room id `projects` (ui/src/shell/title.ts:34) but has no room, route or view.",
+   "port": null,
+   "notes": "SPEC §6.14 names `/api/v1/projects` and `/api/v1/projects/{id}` as shapes only; their bodies and views are unwritten. Scripts and shows join the list in M7."
+  },
+  {
+   "id": "B-002",
+   "area": "Projects and rail",
+   "text": "New project asks who narrates: an AI voice, you, or both. Until M3 only \"An AI voice\" can be chosen, and the answer is stored in `projects.narration`.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (line 183)",
+    "PLAN §15 M1 (lines 1642-1643)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Column `projects.narration` ('ai', 'owner', 'both') in schema v1; no code.",
+   "port": null,
+   "notes": "PLAN §4.4 and §15 M1: offer only what's built. Your own narration is M3."
+  },
+  {
+   "id": "B-003",
+   "area": "Projects and rail",
+   "text": "New project prefills the title and author from the imported file (DOCX properties, EPUB metadata or the text's front matter), and you confirm them before the project is created.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 183)",
+    "PLAN §9.1 (lines 719-721)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:931 (title_and_author)",
+   "notes": "The full title record (publisher, ISBN, © and ℗ lines, cover) is M2 (PLAN §15 M2, line 1698; SPEC §12.9.6 reserves `title_records`). The metadata sources are the plan review's (docs/research/2026-12-08-plan-review.md:1197)."
+  },
+  {
+   "id": "B-004",
+   "area": "Projects and rail",
+   "text": "Creating a project mints its base seed (0 to 4,294,967,295) and stores it with the project, and every take in the project gets its seed from that base through the seed schedule.",
+   "kind": "data",
+   "plan": [
+    "PLAN §7 Notes (lines 633-644)",
+    "PLAN §18 (line 1947)"
+   ],
+   "spec_v1": [
+    "SPEC §17.7",
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`records.mint_base_seed` and `records.project_base_seed` (engine/voxpop_engine/records.py:31, :65) keep it in `projects.settings_json`; `seeds.seed_for` applies the schedule (engine/voxpop_engine/seeds.py). Only the Booth uses them.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-005",
+   "area": "Projects and rail",
+   "text": "A project's library folder is named `Projects/<slug>_<id6>` when the project is created, and never changes, even when the title does.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 338-343)"
+   ],
+   "spec_v1": [
+    "SPEC §1.8.6",
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`library.folder_name` and `Library.project_dir` (engine/voxpop_engine/library.py:106, :206).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-006",
+   "area": "Projects and rail",
+   "text": "The imported manuscript file is kept byte for byte as an asset at `library:Projects/<folder>/source/<asset id>.<ext>`, with a sidecar, and the import's manuscript revision names that asset.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 4 (lines 86-88)",
+    "PLAN §9.1 (line 731)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2",
+    "SPEC §12.4.4",
+    "SPEC §13.2.3",
+    "SPEC §13.3.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Schema only (`assets.kind` 'manuscript_file', `manuscript_revisions.source_asset_id`); no code writes assets.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-007",
+   "area": "Projects and rail",
+   "text": "A book's page shows the rail Script → Cast → Perform → Review → Deliver, and the top bar shows the breadcrumb `project ▸ step`; a book has no Mix step.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 183, 187-204)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.1",
+    "SPEC §18.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §18.6.1 reserves the breadcrumb for M1b; the rail itself has no contract."
+  },
+  {
+   "id": "B-008",
+   "area": "Projects and rail",
+   "text": "Perform lists the book's chapters, each with its lines counted by state (queued, performing, checking, Pass, Listen, Failed, Skipped), its master's state and its proof's state.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 193-200)",
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §7.3",
+    "SPEC §6.14",
+    "SPEC §12.6.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`states.chapter_counts` counts a chapter's lines by state (engine/voxpop_engine/states.py:114).",
+   "port": null,
+   "notes": "`chapter.progress` carries the counts (SPEC §7.3); the chapters route is a shape only (SPEC §6.14)."
+  },
+  {
+   "id": "B-009",
+   "area": "Projects and rail",
+   "text": "In M1b the Script step holds import, narrate or skip, the lexicon and manuscript edits; Prepare script and the Suggestions inbox arrive in M2.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.2 (lines 188-189)",
+    "PLAN §9.2 (lines 764-766)",
+    "PLAN §15 M2 (lines 1709-1713)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Scope fence. A suggestion is an edit or lexicon entry in state `suggested` (SPEC §12.4.3); M1b makes none."
+  },
+  {
+   "id": "B-010",
+   "area": "Projects and rail",
+   "text": "In M1b Deliver builds only chapter files; delivery profiles, where the book may go and the narration record arrive in M2.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1b (line 1652)",
+    "PLAN §4.2 (lines 203-204)",
+    "PLAN §15 M2 (lines 1714-1721)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2.3",
+    "SPEC §12.9.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §13.2.3 names chapter files `deliveries\\chapter-files\\…` until M2's profiles name them."
+  },
+  {
+   "id": "B-011",
+   "area": "Projects and rail",
+   "text": "Cast sets the book's one narrator: a voice that is ready on its engine. A new project's narrator engine is Chatterbox parity.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 190)",
+    "PLAN §7 (lines 570-571)",
+    "PLAN §19.20 (lines 2083-2085)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2",
+    "SPEC §12.4.4",
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`roles` table with its one-narrator index (schema v1); voices and their per-engine readiness arrive in M1a.",
+   "port": null,
+   "notes": "Per-voice speed, pitch and tone in Cast are M2 (PLAN §15 M2, lines 1707-1708); section narrators and characters are M6."
+  },
+  {
+   "id": "B-012",
+   "area": "Projects and rail",
+   "text": "Cast shows \"Not yet piloted\" beside an engine that hasn't passed a long-form pilot; the tag never blocks performing or delivery, and Chatterbox parity carries no tag.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 190-192)",
+    "PLAN §7 (lines 566-568)"
+   ],
+   "spec_v1": [
+    "SPEC §6.8",
+    "SPEC §18.7.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "EngineView carries `pilot`, with parity as `baseline` (engine/voxpop_engine/envs.py:184, :223).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-013",
+   "area": "Projects and rail",
+   "text": "Moving the book's narrator to another engine marks every performed line of the book stale and asks for the 15-minute checkpoint again.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §8 (lines 666-667)",
+    "PLAN §9.5 (lines 823-826)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC computes staleness from `text_rev` only (SPEC §12.4.7), so a cast change isn't stale today. See QB-9 on a new voice on the same engine; PLAN names only the engine. Only parity narrates in M1, so tests use two fake engines."
+  },
+  {
+   "id": "B-014",
+   "area": "Projects and rail",
+   "text": "An empty Projects room offers one action, \"Drop a manuscript or script\"; dropping a file starts New project with the kind proposed from the file (always a book until M7).",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.4 (lines 257-260)",
+    "PLAN §15 M1 (lines 1642-1643)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §18.7.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`ui/src/kit/EmptyState.tsx` exists; there is no Projects room.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-015",
+   "area": "Projects and rail",
+   "text": "The Booth's Continue card names the active project and its next rail step, and opens it with one click.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.4 (line 262)",
+    "PLAN §15 M1 (lines 1642-1643)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §18.1 lists the Continue card for M1 without a contract. \"Active project\" needs a rule, such as the project last opened or last performed."
+  },
+  {
+   "id": "B-016",
+   "area": "Projects and rail",
+   "text": "When a run finishes while you are away, the Continue card adds a summary (lines performed, lines that need your ear, failures and GPU incidents), and an `overnight:<YYYYMMDD>` alert is raised.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 262-265)"
+   ],
+   "spec_v1": [
+    "SPEC §7.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`evidence.ALERT_KINDS` and `evidence.alert_key` know `overnight` (engine/voxpop_engine/evidence.py:163, :1324); nothing raises it (docs/build/done/incident-notes.md:126).",
+   "port": null,
+   "notes": "\"Away\" needs a definition. SPEC §10.9.4 keys unattended mode to `last_user_action`, which M0 never records (docs/build/followups-open.md §2)."
+  },
+  {
+   "id": "B-017",
+   "area": "Projects and rail",
+   "text": "Every M1b screen (the Projects room, each rail step and the Sound panel) has exactly one primary button.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 218)",
+    "PLAN §15 M1 (lines 1683-1685)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`ui/src/kit/Button.tsx` has the primary variant.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-018",
+   "area": "Projects and rail",
+   "text": "The Perform button for a chapter or the book shows, before it is pressed, any model load it needs and how long the run will take (estimate types `chapter.render` and `book.render`).",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (lines 221-224)",
+    "PLAN §9.5 (lines 819-820)"
+   ],
+   "spec_v1": [
+    "SPEC §6.12",
+    "SPEC §10.5.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none: `POST /api/v1/estimates` is M1a's.",
+   "port": null,
+   "notes": "SPEC §6.12 lists the two types for M1b's render routes, which SPEC §6.14 doesn't define yet."
+  },
+  {
+   "id": "B-019",
+   "area": "Import",
+   "text": "Import reads TXT and MD files as UTF-8 text, and a Markdown heading (`#`) becomes a heading block.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:85 (_plain)",
+   "notes": "ChapterStream decodes with errors='replace'. A file that isn't valid UTF-8 must be refused or its encoding found, never silently mangled (SPEC §0 rule 3)."
+  },
+  {
+   "id": "B-020",
+   "area": "Import",
+   "text": "Import reads DOCX paragraphs and tables (each table as a `table` block), and a paragraph in a Word heading style becomes a heading block.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:49 (_docx)",
+   "notes": "Needs python-docx pinned in the `control` lock (setup/envs/control/requirements.in has no document readers). Heading styles are a VoxPop addition that helps chapter detection. Whether table blocks are narrated by default is open; PLAN §9.2 sends maps and tables to M2's adaptations."
+  },
+  {
+   "id": "B-021",
+   "area": "Import",
+   "text": "Import reads RTF files as plain text.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:67 (_rtf)",
+   "notes": "Needs striprtf pinned in the `control` lock."
+  },
+  {
+   "id": "B-022",
+   "area": "Import",
+   "text": "Import reads ODT files from their `content.xml`: one block per paragraph, and a `text:h` heading becomes a heading block.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:72 (_odt)",
+   "notes": "ChapterStream strips the XML tags with a regex and adds no dependency; it loses headings, which VoxPop keeps."
+  },
+  {
+   "id": "B-023",
+   "area": "Import",
+   "text": "Import reads PDF text page by page and removes page numbers and any contents page before chapter detection.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:43 (_pdf); backend/services/book_import/parse.py:247 (_strip_page_numbers), :276 (_strip_contents)",
+   "notes": "Needs pypdf pinned in the `control` lock. Running heads are not removed by the ported code."
+  },
+  {
+   "id": "B-024",
+   "area": "Import",
+   "text": "A .doc file that is really a DOCX imports as DOCX; a true Word 97-2003 binary .doc is refused with a reason that says how to convert it.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (lines 715-717)",
+    "PLAN §2 rule 2 (lines 80-83)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:91-95 (.doc read with python-docx)",
+   "notes": "See QB-8: PLAN lists DOC, but python-docx can't open the binary format."
+  },
+  {
+   "id": "B-025",
+   "area": "Import",
+   "text": "Import reads EPUB: the spine's documents in reading order, chapter titles from the navigation document, and headings, paragraphs and scene breaks as blocks.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (line 718)",
+    "PLAN §15 M1b (line 1653)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "New, not a port. An EPUB is a zip of XHTML, so the standard library can read it. The navigation document, the cover page and non-linear spine items should default to skip. Its metadata feeds New project (PLAN §9.1, lines 719-721)."
+  },
+  {
+   "id": "B-026",
+   "area": "Import",
+   "text": "A file that can't be read, has no text, or isn't a supported format is refused with a plain reason, and nothing is created.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 2 (lines 80-83)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 3",
+    "SPEC §1.5.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:103 (extract)",
+   "notes": "A fix while porting: ChapterStream's `extract` never raises; it logs and returns an empty string."
+  },
+  {
+   "id": "B-027",
+   "area": "Import",
+   "text": "A file whose text passes 8,000,000 characters, or a zipped format that unpacks past 250 MB, is refused with the reason.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §2 rule 2 (lines 80-83)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/document_text.py:32 (_MAX_UNPACKED); backend/services/book_import/parse.py:32 (MAX_CHARS)",
+   "notes": ""
+  },
+  {
+   "id": "B-028",
+   "area": "Import",
+   "text": "Chapters are found deterministically by ChapterStream's splitter: it scores each heading style as a set, never treats a scene break as a chapter boundary, and never takes a signature line (\"R.W.\") for a title.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 716-717, 722)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:622 (split), :489 (_score), :588 (strip_wrapper)",
+   "notes": "No model calls (PLAN §9.1). A Project Gutenberg wrapper is removed first, with a warning."
+  },
+  {
+   "id": "B-029",
+   "area": "Import",
+   "text": "When no heading style scores well enough, the whole text imports as one chapter, with a warning that says how to fix the headings.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (line 722)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:622 (split, pattern \"none\")",
+   "notes": ""
+  },
+  {
+   "id": "B-030",
+   "area": "Import",
+   "text": "Import shows the chapters it found (title and word count) and every warning, and writes nothing until you confirm.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.1 (lines 719-722)",
+    "PLAN §2 rule 2 (lines 80-83)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:622 (split returns `warnings` and `considered`)",
+   "notes": "Editing the split before confirming (merge, split at a line, rename) is a SPEC choice; PLAN asks only that each item can be narrated or skipped."
+  },
+  {
+   "id": "B-031",
+   "area": "Import",
+   "text": "A confirmed import writes manuscript revision 1 (reason `import`, with the parser version), its chapters, its blocks and each block's text in one transaction.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.2 item 1 (lines 312-313)",
+    "PLAN §9.1 (line 731)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Tables and the `block_texts_current` trigger (schema v1); `dbcheck` compares each block's text with its newest revision (engine/voxpop_engine/dbcheck.py:104).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-032",
+   "area": "Import",
+   "text": "Importing a 90,000-word manuscript runs in a worker thread: the API and event stream keep answering, the import shows progress, and cancelling it leaves no partial project.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.3 (line 356)",
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §12.2",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "A 90,000-word book is about 1,500-2,500 lines (PLAN §5.3)."
+  },
+  {
+   "id": "B-033",
+   "area": "Import",
+   "text": "Every section header in a chapter is imported as a heading block that is narrated.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (line 728)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Opening and closing credits as chapters are M2 (PLAN §15 M2, line 1698)."
+  },
+  {
+   "id": "B-034",
+   "area": "Narrate or skip",
+   "text": "Each chapter, and the front-matter item, can be set to narrate or skip, and a skip needs a reason.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (line 722)",
+    "PLAN §15 M1b (line 1653)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Columns `chapters.narrate` and `skip_reason`, with their CHECK, in schema v1; no route or UI.",
+   "port": null,
+   "notes": "Skipping single blocks (a footnote, a table) comes with M2's footnote policy and adaptations."
+  },
+  {
+   "id": "B-035",
+   "area": "Narrate or skip",
+   "text": "A skipped chapter's lines read \"Skipped\": they are never performed, mastered, proofed or delivered, and never count as passed.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (line 722)",
+    "PLAN §2 rule 2 (lines 81-82)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.1",
+    "SPEC §1.5.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`states.segment_state` gives `skipped` (engine/voxpop_engine/states.py:31).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-036",
+   "area": "Narrate or skip",
+   "text": "Text before the first chapter imports as one front-matter item set to skip, with the reason \"front matter, not yet classified\"; you can set it to narrate.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (lines 723-724)",
+    "PLAN §15 M2 (lines 1698-1699)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:622 (split returns `front_matter` unparsed)",
+   "notes": "This default is a SPEC choice. The conventions (skip the title page, contents and copyright page; read the dedication, epigraphs and author's note), back matter and the \"abridged\" warning are M2."
+  },
+  {
+   "id": "B-037",
+   "area": "Normalisation",
+   "text": "Normalisation writes only the performance layer: it produces each line's spoken text and never changes the manuscript text.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 4 (lines 86-88)",
+    "PLAN §9.2 (lines 734-735)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 5",
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`segment_texts` holds both texts; M0 sets the spoken text to the typed line minus fault tokens (engine/voxpop_engine/scheduler.py:791-793).",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": ""
+  },
+  {
+   "id": "B-038",
+   "area": "Normalisation",
+   "text": "Numbers become British words (\"1968\" → \"nineteen sixty-eight\"; \"2,450\" → \"two thousand four hundred and fifty\"), and ordinals stay as digits (\"6th\").",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)",
+    "PLAN §18 (line 1949)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:537 (_number_to_words), :814 (preprocess_text)",
+   "notes": "Ordinals stay as digits so NQ doesn't flag them (PLAN §18). SPEC must say when a number is read as a year."
+  },
+  {
+   "id": "B-039",
+   "area": "Normalisation",
+   "text": "Numeric dates are read day-first as dates (\"4/12/1887\" → \"the 4th of December, eighteen eighty-seven\").",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)",
+    "PLAN §13.4 (line 1384)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": "ChapterStream already reads dates as ordinals (\"the 6th of May\"). Day-first follows the Lab's British probe set (PLAN §13.4)."
+  },
+  {
+   "id": "B-040",
+   "area": "Normalisation",
+   "text": "Clock times are spoken explicitly: \"8:00 a.m.\" → \"eight a.m.\", and the British \"9.30 p.m.\" → \"nine thirty p.m.\".",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)",
+    "PLAN §18 (line 1950)",
+    "PLAN §13.4 (line 1384)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": "Before its fix, ChapterStream read \"8:00 a.m.\" as \"8th hour am\"."
+  },
+  {
+   "id": "B-041",
+   "area": "Normalisation",
+   "text": "Currency is spoken in words: \"£5\" → \"five pounds\", \"£2,450\" → \"two thousand four hundred and fifty pounds\", \"£5m\" → \"five million pounds\".",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)",
+    "PLAN §13.4 (line 1384)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": "Pre-decimal sums (\"£3 4s 6d\") are in the Lab's probe set (PLAN §13.4); SPEC decides whether M1b's normaliser covers them."
+  },
+  {
+   "id": "B-042",
+   "area": "Normalisation",
+   "text": "Abbreviations are expanded: Dr → Doctor, Mr → Mister, Mrs → Missus, No. 10 → Number ten, and \"St\" → Saint before a name or Street after one.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)",
+    "PLAN §13.4 (line 1384)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": "ChapterStream expands Dr, Mr, Mrs and St (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:104). SPEC fixes the list."
+  },
+  {
+   "id": "B-043",
+   "area": "Normalisation",
+   "text": "Roman numerals are handled before acronyms: after a name they are read as ordinals (\"Henry VIII\" → \"Henry the Eighth\"), in a chapter, part or book heading as numbers (\"Chapter IV\" → \"Chapter Four\"), and never spelt out as letters.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 737)",
+    "PLAN §15 M1b (lines 1653-1654)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/book_import/parse.py:139 (_number_from_roman), for headings only; the regnal rule is new",
+   "notes": "The plan review names regnal names and chapter and part headings (docs/research/2026-12-08-plan-review.md:1191). The pronoun \"I\" and words such as \"MIX\" or \"CIVIL\" must not match; the fixtures include them."
+  },
+  {
+   "id": "B-044",
+   "area": "Normalisation",
+   "text": "Unknown 2-4-letter capitals are read as letters (\"BBC\" → \"B.B.C.\"), except lexicon terms and words inside a run of capitals (\"TOM JOYCE\").",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 736)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_script_prep.py:39 (_expand_acronyms)",
+   "notes": "ChapterStream's expander made \"CIAN\" into \"C.I.A.N.\" and \"TOM JOYCE\" into \"T.O.M. JOYCE\" (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:446). Acronyms said as words (\"NATO\") need a lexicon entry or a list."
+  },
+  {
+   "id": "B-045",
+   "area": "Normalisation",
+   "text": "Semicolons become full stops in the spoken text.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 738)",
+    "PLAN §18 (line 1951)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:1871 (_preprocess_for_tts, which nothing calls in ChapterStream)",
+   "notes": ""
+  },
+  {
+   "id": "B-046",
+   "area": "Normalisation",
+   "text": "`---` markers are never spoken: a line of them becomes a scene break.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 739)",
+    "PLAN §18 (line 1952)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:1871 (_preprocess_for_tts)",
+   "notes": "A scene break is a block of its own (SPEC §12.4.2) with its own pause (PLAN §9.8). ChapterStream read the markers aloud for months."
+  },
+  {
+   "id": "B-047",
+   "area": "Normalisation",
+   "text": "Doubled terminators are removed (`.\"` followed by `.` becomes `.\"`).",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 740)",
+    "PLAN §18 (line 1953)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:1871 (_preprocess_for_tts)",
+   "notes": "A doubled terminator derailed 6 of 6 Chatterbox attempts (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:440)."
+  },
+  {
+   "id": "B-048",
+   "area": "Normalisation",
+   "text": "Curly double and single quotes and apostrophes become straight ones in the spoken text.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 741)",
+    "PLAN §18 (line 1954)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": "ChapterStream's quote literals at tts_service.py:914 were mangled, so it never did this. The fixtures cover every Unicode quote form."
+  },
+  {
+   "id": "B-049",
+   "area": "Normalisation",
+   "text": "Markdown emphasis and other markup never reach the spoken text.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §2 rule 4 (lines 86-88)",
+    "PLAN §9.2 (line 735)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_service.py:814 (preprocess_text)",
+   "notes": ""
+  },
+  {
+   "id": "B-050",
+   "area": "Normalisation",
+   "text": "Each spoken text records the normaliser version that made it; a new normaliser version re-derives the spoken texts and gives a new text revision only to lines whose spoken text changed.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.5 (lines 829-830)",
+    "PLAN §9.1 (lines 731-732)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Column `segment_texts.normaliser_version` and the revision trigger (schema v1); no code.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-051",
+   "area": "Normalisation",
+   "text": "Normalisation keeps a map from each spoken word to the manuscript characters it came from (\"nineteen sixty-eight\" → \"1968\"), so NQ flags and the timing map can point at manuscript words.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.4 (lines 806-807)",
+    "PLAN §9.7 (line 865)",
+    "PLAN §16 (line 1890)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC keeps a manuscript span per line only (`segment_texts.span_start_char`), not per word."
+  },
+  {
+   "id": "B-052",
+   "area": "Normalisation",
+   "text": "Unit tests cover every normalisation rule with fixtures, including ChapterStream's known failures: \"1968\", \"8:00 a.m.\", a semicolon, `---`, `.\"` then `.`, curly quotes, \"CIAN\", \"TOM JOYCE\", \"Henry VIII\" and \"Chapter IV\".",
+   "kind": "test",
+   "plan": [
+    "PLAN §18 (lines 1948-1956)",
+    "PLAN §10 item 9 (lines 1140-1142)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-053",
+   "area": "Lexicon",
+   "text": "The lexicon has a global scope and a per-book scope, and a book's entry wins over a global entry for the same term.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 743)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Table `lexicon_entries`, one entry per scope and engine (`lexicon_unique`, schema v1); no code.",
+   "port": null,
+   "notes": "SPEC §12.4.3 defines the scopes but not which one wins. In M1b entries come only from you and the seed list; the LLM scan and the pronunciation gate are M2 (PLAN §15 M2, lines 1700, 1709-1713)."
+  },
+  {
+   "id": "B-054",
+   "area": "Lexicon",
+   "text": "An entry gives an ordinary-English respelling or an IPA string, and may be limited to one engine as an override; an accepted entry must have one or the other.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.2 (lines 745-747)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Columns and the CHECK in schema v1.",
+   "port": null,
+   "notes": "IPA is used only by engines that take it; none does in M1 (Google's custom pronunciations arrive in M4b), so it is stored and shown only."
+  },
+  {
+   "id": "B-055",
+   "area": "Lexicon",
+   "text": "The lexicon is applied by a deterministic regex, never by an LLM: whole terms, case-insensitive unless the entry says otherwise, including terms with punctuation (\"O'Brien\", \"St. Clair\").",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.2 (line 748)",
+    "PLAN §18 (lines 1955-1956)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/podcast_narrator.py:431 (_pron_dict_pattern), :451 (_apply_pron_dict)",
+   "notes": "In ChapterStream, keys with punctuation silently never matched until the flexible pattern (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:447)."
+  },
+  {
+   "id": "B-056",
+   "area": "Lexicon",
+   "text": "Lexicon terms are matched on the manuscript form, before normalisation, so a term the normaliser would rewrite (an acronym, a Roman numeral, a number) is spoken as its entry says.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.2 (lines 736-748)",
+    "PLAN §18 (line 1955)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/tts_script_prep.py:39 (_expand_acronyms protects dictionary keys)",
+   "notes": "SPEC must fix the order of the lexicon and the normaliser."
+  },
+  {
+   "id": "B-057",
+   "area": "Lexicon",
+   "text": "Adding, changing or removing a lexicon entry re-derives the spoken text of every line that contains the term, and gives a new text revision only where the spoken text changes, so only those lines go stale.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.2 (line 769)",
+    "PLAN §9.5 (lines 829-830)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The revision trigger and `segment_texts.lexicon_sha256` (schema v1); no code.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-058",
+   "area": "Lexicon",
+   "text": "Before a lexicon change or a manuscript edit is saved, the editor shows how many lines it will make stale and how many of those already have takes.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.2 (lines 768-769)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1c's Review editor (\"every edit says where it applies\") reuses this count."
+  },
+  {
+   "id": "B-059",
+   "area": "Lexicon",
+   "text": "The global lexicon starts with seed entries for British forms that engines drift American on: schedule, lieutenant, aluminium and the letter Z as \"zed\".",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.2 (lines 743-744)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The seed list is the plan review's (docs/research/2026-12-08-plan-review.md:1191). \"Zed\" needs a context rule, since a bare \"Z\" is rare in prose."
+  },
+  {
+   "id": "B-060",
+   "area": "Lexicon",
+   "text": "Any lexicon entry can be heard in a carrier sentence in the book's narrator voice; the preview is performed at Booth priority, and its wait shows on the button.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.2 (line 749)",
+    "PLAN §4.3 (lines 221-224)",
+    "PLAN §9.5 (line 817)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.2",
+    "SPEC §6.12"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The arbiter's `interactive` class (engine/voxpop_engine/arbiter.py); there is no preview route.",
+   "port": "ChapterStream backend/routers/audio.py:555 (word_preview)",
+   "notes": ""
+  },
+  {
+   "id": "B-061",
+   "area": "Lexicon",
+   "text": "NQ checks of a book's takes are given the book's lexicon, so a respelled word that Whisper writes in its original spelling isn't counted as a mismatch.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §10 item 7 (line 1128)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "Gate v0 takes no lexicon (engine/voxpop_engine/nq.py:299).",
+   "port": "ChapterStream backend/services/narration_quality.py:1550-1564 (the `pron_substitute_of` pass)",
+   "notes": "Gate v1 is M1a's; this needs M1b's lexicon."
+  },
+  {
+   "id": "B-062",
+   "area": "Manuscript revisions",
+   "text": "Editing a block's text in the Script step makes a new manuscript revision (reason `edit`, with a note) and adds the block's new text; every earlier revision stays readable.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (line 731)",
+    "PLAN §9.2 (lines 767-768)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`manuscript_revisions` and the append-only `block_texts` with its triggers (schema v1); no code.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-063",
+   "area": "Manuscript revisions",
+   "text": "A new text revision of a line, in one transaction, cancels the line's queued or waiting generate items for older revisions and recomputes the line's state.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (lines 731-732)",
+    "PLAN §9.5 (line 816)"
+   ],
+   "spec_v1": [
+    "SPEC §12.7",
+    "SPEC §12.6.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`states.recompute_segment_state_cx` exists (engine/voxpop_engine/states.py:82); only the Booth writes text revisions, and docs/build/followups-open.md §8 lists the new-text-revision transaction for M1.",
+   "port": null,
+   "notes": "SPEC §12.7 item 1. The same holds for revisions made by the lexicon and the normaliser."
+  },
+  {
+   "id": "B-064",
+   "area": "Manuscript revisions",
+   "text": "A manuscript edit re-splits only the edited block: lines whose text is unchanged keep their ids and takes, and only changed lines get a new text revision.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (lines 731-732)",
+    "PLAN §16 (line 1890)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC has no rule for matching old and new lines inside an edited block."
+  },
+  {
+   "id": "B-065",
+   "area": "Manuscript revisions",
+   "text": "Every take records the spoken text it was made from and that text's SHA-256; a take of an older text revision is stale, kept, and never circled automatically.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (line 732)",
+    "PLAN §9.5 (line 816)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5",
+    "SPEC §12.7",
+    "SPEC §12.6.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`states.complete_generate` stores a late take as stale (engine/voxpop_engine/states.py:230); the take writer records `spoken_sha256` (engine/voxpop_engine/takes.py).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-066",
+   "area": "Manuscript revisions",
+   "text": "Importing a changed file into an existing book makes a new revision (reason `reimport`), matched block by block, so unchanged blocks keep their lines and takes.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.1 (lines 731-732)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The matching (for example, block text hashes plus a diff) is unspecified."
+  },
+  {
+   "id": "B-067",
+   "area": "Manuscript revisions",
+   "text": "A block, chapter or line that leaves the manuscript gets `removed_at`; its takes and masters keep pointing at it, and nothing is deleted.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 6 (lines 94-99)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2",
+    "SPEC §12.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`removed_at` columns and the triggers that refuse deletes (schema v1).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-068",
+   "area": "Segmentation",
+   "text": "By default whole sentences are packed into lines up to the engine's safe length, measured on the spoken text: 350 characters for Chatterbox parity.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.4 (lines 794-796)",
+    "PLAN §18 (lines 1943-1944)"
+   ],
+   "spec_v1": [
+    "SPEC §17.7",
+    "SPEC §6.9"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Parity's `safe_chars` is 350 (engine/voxpop_engine/capabilities/chatterbox.json); the Booth refuses a longer line (engine/voxpop_engine/scheduler.py:761-765).",
+   "port": null,
+   "notes": "Measuring the spoken text matters: \"1968\" grows to 20 characters. The safe-length probe found 500 (provisional), but PLAN §18 keeps 350 (SPEC §17.7)."
+  },
+  {
+   "id": "B-069",
+   "area": "Segmentation",
+   "text": "A sentence is split only when it alone is over the limit, and then at clause punctuation, never inside a word.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.4 (line 797)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/soundbooth_engine.py:1344 (split_for_synthesis); backend/services/tts_service.py:1020 (chunk_text)",
+   "notes": "VoxPop's splitter isn't Serially's (PLAN §9.4, lines 801-802); only its quote-safe sentence splitting carries over. A clause split marks the line's boundary `clause`."
+  },
+  {
+   "id": "B-070",
+   "area": "Segmentation",
+   "text": "No line crosses a paragraph, scene or chapter boundary.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.4 (lines 798, 801-802)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC has the boundary classes but no splitting rule."
+  },
+  {
+   "id": "B-071",
+   "area": "Segmentation",
+   "text": "A quotation and its speech tag stay in one line when together they fit; a line breaks at a quote only for a change of voice (M6) or for an engine the Lab shows quotes destabilise.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.4 (lines 799-800)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Quote openings destabilised Chatterbox mid-call (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:413-414)."
+  },
+  {
+   "id": "B-072",
+   "area": "Segmentation",
+   "text": "Each line records the boundary that follows it (clause, sentence, paragraph, scene, heading or chapter end), for the pause rules, and the splitter version that made it.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.8 (lines 892-901)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Columns `segments.boundary` and `segment_texts.splitter_version` (schema v1).",
+   "port": null,
+   "notes": "The dialogue classes (`dialogue_turn`, `narration_dialogue`) join with M2's pause classes, and `voice_change` with M6."
+  },
+  {
+   "id": "B-073",
+   "area": "Segmentation",
+   "text": "A heading is a line of its own, read in the narrator's voice.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.1 (line 728)",
+    "PLAN §9.8 (lines 920-921)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-074",
+   "area": "Segmentation",
+   "text": "Segmentation has unit tests from the start, with fixtures from real prose: long sentences, quotes with tags, dialogue paragraphs, scene breaks, headings, and numbers that pass the limit once spoken.",
+   "kind": "test",
+   "plan": [
+    "PLAN §10 item 9 (lines 1140-1142)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "ChapterStream has no tests for chunking (PLAN §10 item 9)."
+  },
+  {
+   "id": "B-075",
+   "area": "Segmentation",
+   "text": "Long-context lines (paragraph units) stay off in M1b; they are opt-in per engine and arrive with M4's engines.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.4 (lines 803-808)",
+    "PLAN §15 M4 (lines 1768-1771)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-076",
+   "area": "Search",
+   "text": "Ctrl+K, or the Search button in the top bar, opens one search box from any room, even while you are typing in a field.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (line 211)",
+    "PLAN §15 M1b (lines 1654-1655)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.1",
+    "SPEC §18.10.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The key map reserves Ctrl+K as `search` for M1b and lets it fire while typing (ui/src/lib/keyboard.ts:39); there is no handler or search box.",
+   "port": null,
+   "notes": "SPEC §18.10.3 says \"everywhere\" but not \"also while typing\", as it does for Ctrl+,; the search box itself has no contract."
+  },
+  {
+   "id": "B-077",
+   "area": "Search",
+   "text": "Search finds lines by their manuscript or spoken text, with accents folded (\"cafe\" finds \"café\") and words matched as prefixes, and a result opens the line in its chapter.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 211)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.10.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`dbcheck.fts_query` and `dbcheck.search_segments` over `segments_fts` (engine/voxpop_engine/dbcheck.py:40, :53); no route.",
+   "port": null,
+   "notes": "SPEC fixes the index and its query rules, but no search route or result view."
+  },
+  {
+   "id": "B-078",
+   "area": "Search",
+   "text": "Search also finds takes, voices and projects, and each result opens where it lives.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 211)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC indexes lines only. What a take matches on (its line's text, its notes, its id) is open."
+  },
+  {
+   "id": "B-079",
+   "area": "Search",
+   "text": "Hostile search input (quotes, `*`, `NEAR`, a leading `-`) never errors and never runs as query syntax, and removed lines are never returned.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.2 (line 211)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.10.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`dbcheck.fts_query` quotes every term (engine/voxpop_engine/dbcheck.py:40).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-080",
+   "area": "Render queue",
+   "text": "Perform for a chapter or the book enqueues, in one transaction, a generate item at `production` priority for every narrated line without a circled take of its current text, in reading order, with the reason `render_chapter` or `render_book`.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 193)",
+    "PLAN §9.5 (lines 811-818)"
+   ],
+   "spec_v1": [
+    "SPEC §6.14",
+    "SPEC §12.4.6",
+    "SPEC §12.6.2",
+    "SPEC §10.5.2",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`scheduler.WorkStore.enqueue` and `store.batch()` (engine/voxpop_engine/scheduler.py); only Booth lines are enqueued (`Flow.perform_line`, scheduler.py:733).",
+   "port": null,
+   "notes": "SPEC §6.14 names the render routes without specifying them."
+  },
+  {
+   "id": "B-081",
+   "area": "Render queue",
+   "text": "Each line's state is set before its work is queued, so the chapter shows its lines as queued from the moment Perform is pressed.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1980)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.1",
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "A line's state follows its items (`states.segment_state`, engine/voxpop_engine/states.py:31).",
+   "port": null,
+   "notes": "ChapterStream's UI never started polling when status was set after queuing (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:485-486)."
+  },
+  {
+   "id": "B-082",
+   "area": "Render queue",
+   "text": "After an engine restart mid-chapter the queue comes back paused: interrupted local items are queued again with their attempt and seed, every saved take is kept, and Resume carries on from there.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §9.5 (lines 811-812)",
+    "PLAN §15 M1b (line 1666)"
+   ],
+   "spec_v1": [
+    "SPEC §13.5.2",
+    "SPEC §12.6.2",
+    "SPEC §10.5.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`recovery.recover` steps 1-7 (engine/voxpop_engine/recovery.py) and a scheduler that starts paused (engine/voxpop_engine/scheduler.py:421-434), proved for Booth lines by M0's fault test 6.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-083",
+   "area": "Render queue",
+   "text": "Paid items in flight at a crash wait in \"check before re-sending\" and are never re-sent without your OK.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §9.5 (lines 812-815)"
+   ],
+   "spec_v1": [
+    "SPEC §13.5.2",
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Recovery holds paid items (engine/voxpop_engine/recovery.py, step 2).",
+   "port": null,
+   "notes": "No paid engine narrates in M1; the rule must hold when M4b adds one."
+  },
+  {
+   "id": "B-084",
+   "area": "Render queue",
+   "text": "Within `production` work, the next line comes from the same engine and voice as the last one sent while any remain, so a run never alternates hosts or voices.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 item 2 (line 319)",
+    "PLAN §9.5 (line 817)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The arbiter prefers a warm host (engine/voxpop_engine/arbiter.py).",
+   "port": null,
+   "notes": "SPEC §10.5.3 groups by warm host, not by voice."
+  },
+  {
+   "id": "B-085",
+   "area": "Render queue",
+   "text": "Booth lines, voice previews and word previews jump ahead of a chapter run, and the run's line in flight is never interrupted for them.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (line 817)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.2",
+    "SPEC §10.5.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Priority classes and no pre-emption in the arbiter (engine/voxpop_engine/arbiter.py).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-086",
+   "area": "Render queue",
+   "text": "A Booth line that needs another engine host while a chapter run holds the card says what the switch costs and what it pauses, and offers Now, After this chapter or Queue.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.5 (lines 817-818)",
+    "PLAN §6 Rule 2 (lines 427-430)",
+    "PLAN §4.3 (lines 221-224)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.3",
+    "SPEC §10.5.5",
+    "SPEC §6.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The arbiter holds `after_chapter` requests until the chapter's production work ends (engine/voxpop_engine/arbiter.py:83, :387), and the Booth route takes `when` (engine/voxpop_engine/routes/booth.py:29).",
+   "port": null,
+   "notes": "Only parity narrates in M1, so this first matters when NQ runs on the GPU or a second engine arrives; tests use two fake hosts."
+  },
+  {
+   "id": "B-087",
+   "area": "Render queue",
+   "text": "Pause stops new lines at the next line boundary; the line in flight finishes and keeps its take; Resume carries on.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.5 (line 819)",
+    "PLAN §6 Rule 5 (lines 513-514)"
+   ],
+   "spec_v1": [
+    "SPEC §6.9",
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`POST /api/v1/queue/pause` and `/resume` (engine/voxpop_engine/routes/booth.py:337, :342); `Scheduler.pause` and `resume` (engine/voxpop_engine/scheduler.py:458, :469).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-088",
+   "area": "Render queue",
+   "text": "Cancel run, after a confirmation that says how many lines won't be performed, cancels the run's queued items at the next line boundary; the line in flight finishes and its take is kept, and nothing is killed.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.5 (line 819)",
+    "PLAN §4.3 (line 235)",
+    "PLAN §6 Rule 5 (line 513)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.5",
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Per-item cancel (`POST /api/v1/work-items/{id}/cancel`, engine/voxpop_engine/routes/booth.py:358; `Scheduler.cancel`, scheduler.py:491). The chip already offers `cancel_run` (engine/voxpop_engine/chip.py:200), but no route answers it.",
+   "port": null,
+   "notes": "docs/build/followups-open.md §8 lists `cancel_run` for M1b. SPEC needs a run id or a chapter-scoped cancel route."
+  },
+  {
+   "id": "B-089",
+   "area": "Render queue",
+   "text": "A run's ETA comes from the voice's learned seconds per character on its engine, and is shown beside the proof-listening time (about 1.2 times the chapter's runtime per pass).",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.5 (lines 819-820)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.6",
+    "SPEC §7.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`perf_stats.sec_per_char` is updated after every generate (`states.update_perf`, engine/voxpop_engine/states.py:165).",
+   "port": null,
+   "notes": "SPEC defines `eta_s` but not the proof-listening figure."
+  },
+  {
+   "id": "B-090",
+   "area": "Render queue",
+   "text": "New lines are admitted only while the NQ checks waiting stay under a set bound, so checking keeps pace; a held line shows the wait reason `backpressure`.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 821-822)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The scheduler bounds only the items in flight (`gpu_depth=2`, `cpu_slots=1`, engine/voxpop_engine/scheduler.py:418-430).",
+   "port": null,
+   "notes": "SPEC lists `backpressure` as a wait reason, with no rule or number."
+  },
+  {
+   "id": "B-091",
+   "area": "Render queue",
+   "text": "Generating and checking are separate work items: each take queues its own check, which may run after later lines have been generated.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 item 2 (lines 321-322)",
+    "PLAN §15 M1b (lines 1656-1657)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.6",
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`states.complete_generate` queues the check item (engine/voxpop_engine/states.py:230-293); `Flow.run_check` runs it on the CPU lane (engine/voxpop_engine/scheduler.py:938).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-092",
+   "area": "Render queue",
+   "text": "Each kind of work has one lane: generating runs on `gpu`; NQ checks (on the CPU placement), mastering, the proof and encoding run on `cpu`; mirroring runs on `io`; and no `cpu` or `io` work ever takes the GPU lease.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 item 2 (lines 316-323)",
+    "PLAN §6 Rule 2 (lines 431-436)",
+    "PLAN §9.8 (line 889)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.6",
+    "SPEC §16.4",
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Lanes `gpu`, `cloud`, `cpu` and `io` exist (engine/voxpop_engine/scheduler.py:52); only `gpu` and `cpu` have runners, with one CPU slot (scheduler.py:418-430).",
+   "port": null,
+   "notes": "SPEC must set the CPU lane's slots and the order of checks, masters and proofs: with one CPU slot, an 18-minute proof would hold up every check queued behind it."
+  },
+  {
+   "id": "B-093",
+   "area": "Render queue",
+   "text": "With the NQ judge on the GPU (`gpu_fp16`), a chapter runs in passes: all its lines, then all their checks, then the retries, so the TTS and NQ hosts don't swap on every line.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §6 Rule 2 (lines 435-436)"
+   ],
+   "spec_v1": [
+    "SPEC §16.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "GPU check items exist (engine/voxpop_engine/scheduler.py:865-871), with no pass order.",
+   "port": null,
+   "notes": "CPU int8 is the placement today (docs/STATUS.md:72-73); M1c's calibration may move NQ to the GPU (PLAN §15 M1c, line 1679). SPEC §16.4 leaves the scheduling to M1."
+  },
+  {
+   "id": "B-094",
+   "area": "Render queue",
+   "text": "During a chapter run the GPU lane never waits for a take to be written or checked: the next line is sent while the last one is saved.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.2 item 2 (line 323)"
+   ],
+   "spec_v1": [
+    "SPEC §13.5.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The take writer runs in a thread after the lane moves on (engine/voxpop_engine/takes.py), and the scheduler keeps two GPU items ready (engine/voxpop_engine/scheduler.py:418).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-095",
+   "area": "Render queue",
+   "text": "A chapter run holds the GPU lease for one line at a time, never across the run, so another app can take a turn between lines.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §6 Rule 1 (lines 406-415)"
+   ],
+   "spec_v1": [
+    "SPEC §10.3.5",
+    "SPEC §10.3.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The arbiter leases per command (engine/voxpop_engine/arbiter.py, engine/voxpop_engine/lease.py).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-096",
+   "area": "Render queue",
+   "text": "Before a run starts its expected disk use is shown, and a run that would take free space below the `stop` level is refused with the figures.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 356-358)"
+   ],
+   "spec_v1": [
+    "SPEC §13.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`disk.would_cross_stop` exists (engine/voxpop_engine/disk.py); the estimate isn't built (docs/build/spec-errata/backup-disk.md:7).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-097",
+   "area": "Render queue",
+   "text": "The status chip shows a run as \"Performing ch {k} · {done}/{total} · {eta}\" (or \"Checking ch …\"), and the window title shows the run's percentage.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 212-213)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.3",
+    "SPEC §18.6.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`chip._work_chip` already writes the run wording (engine/voxpop_engine/chip.py:189-201); nothing supplies a run.",
+   "port": null,
+   "notes": "SPEC §18.8.3 rows 17-18. SPEC says \"Performing\", not PLAN §4.2's \"Rendering\", because the UI never shows the code name."
+  },
+  {
+   "id": "B-098",
+   "area": "Render queue",
+   "text": "`chapter.progress` carries a chapter's line counts by state and its ETA, built from counters in memory (never a database read per event), at most once per chapter per 500 ms, and `GET /api/v1/state` lists the chapters that have work.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.2 item 3 (lines 324-325)"
+   ],
+   "spec_v1": [
+    "SPEC §7.3",
+    "SPEC §7.4",
+    "SPEC §6.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The event bus throttles `chapter.progress` per chapter (engine/voxpop_engine/events.py:207-208); `states.chapter_counts` reads the database (engine/voxpop_engine/states.py:114), and `wiring.py:153` builds chapter deltas from the database.",
+   "port": null,
+   "notes": "docs/build/done/engine-wiring.md:125 asks for the in-memory path in M1b."
+  },
+  {
+   "id": "B-099",
+   "area": "Render queue",
+   "text": "A chapter's lines go only to `chapter:` and `segment:` subscribers, never to `booth` ones.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 item 3 (lines 324-325)"
+   ],
+   "spec_v1": [
+    "SPEC §7.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Topics are chosen in engine/voxpop_engine/wiring.py:153; docs/build/done/events-stream.md:37 asks for the check in `EventBus._route`.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-100",
+   "area": "Render queue",
+   "text": "`GET /api/v1/work-items` lists work items, filtered by chapter, status and kind, newest first and paged.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.5 (line 819)",
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §6.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §6.4 names the route for M1b without its query or answer."
+  },
+  {
+   "id": "B-101",
+   "area": "Render queue",
+   "text": "On fakes, a chapter run pauses at a line boundary when Windows goes to sleep, and carries on after the canary passes on resume.",
+   "kind": "test",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 520-521)"
+   ],
+   "spec_v1": [
+    "SPEC §10.9.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Sleep handling and the canary are M0's (engine/voxpop_engine/incidents.py), proved for Booth lines only.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-102",
+   "area": "Checkpoint",
+   "text": "Before the rest of a book is performed, VoxPop performs and masters its first 15 minutes of narrated audio, in reading order, and asks you to approve it.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.5 (lines 823-826)",
+    "PLAN §4.2 (line 193)",
+    "PLAN §15 M1b (line 1657)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "See QB-2. The span is estimated from learned speed before it is performed and measured after. SPEC decides whether it ends at a paragraph, and how a span that ends mid-chapter is mastered: `renders.kind` has only `chapter_master` and `sample`."
+  },
+  {
+   "id": "B-103",
+   "area": "Checkpoint",
+   "text": "Until the checkpoint is approved, Perform performs only the checkpoint's span, and the button says why.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 823-826)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "See QB-2 on whether a single chapter's Perform is held too."
+  },
+  {
+   "id": "B-104",
+   "area": "Checkpoint",
+   "text": "The checkpoint's approval is recorded with its master, the time and a note, and is cleared when the narrator moves to another engine.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.5 (line 823)",
+    "PLAN §8 (lines 666-667)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The `approvals` table is per chapter (SPEC §12.4.7); the checkpoint needs a record of its own, so a migration."
+  },
+  {
+   "id": "B-105",
+   "area": "Checkpoint",
+   "text": "In M1b the checkpoint plays only its mastered audio: the pronunciation sheet, the character auditions and where the book may be sold arrive in M2 and M6, and approving it locks nothing until M2's production lock.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 824-828)",
+    "PLAN §15 M2 (lines 1700, 1702, 1715)",
+    "PLAN §15 M6 (lines 1833-1835)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §12.9.6 reserves `production_locks` for M2."
+  },
+  {
+   "id": "B-106",
+   "area": "Retries",
+   "text": "A take whose NQ verdict is Retry gets another attempt automatically, varied in this order: a new seed, then a small change to sampling, then a split at clause punctuation.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 833-837)",
+    "PLAN §10 item 1 (lines 1078-1079)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5",
+    "SPEC §12.4.6",
+    "SPEC §17.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`retry_step` columns (schema v1); the seed schedule gives each attempt a new seed (engine/voxpop_engine/seeds.py); gate v0 never says Retry (engine/voxpop_engine/nq.py:299).",
+   "port": null,
+   "notes": "Only confirmed defects are retried: gate v1's uncertain mismatches go to Review (PLAN §10 item 4, lines 1101-1104)."
+  },
+  {
+   "id": "B-107",
+   "area": "Retries",
+   "text": "The sampling change moves only temperature or top-p, within a narrow band, and never cfg_weight, exaggeration or rate.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 835-836)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The band is the plan review's (docs/research/2026-12-08-plan-review.md:1190); SPEC sets the numbers."
+  },
+  {
+   "id": "B-108",
+   "area": "Retries",
+   "text": "A clause-split retry divides the line's text at clause punctuation into two engine calls, and what it makes is recorded as retry step 3.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.5 (line 837)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Open for SPEC: two new lines (a `clause` boundary, positions at a midpoint) or one derived take joined from two renders. `takes.retry_step` allows 3, but nothing defines the split."
+  },
+  {
+   "id": "B-109",
+   "area": "Retries",
+   "text": "Retries stop at the engine's limit: 3 for local engines, 1 for ElevenLabs and Gemini-TTS, and 0 for an engine whose probe class is deterministic, whose failures go to Review instead.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 841-846)",
+    "PLAN §10 item 8 (lines 1137-1139)"
+   ],
+   "spec_v1": [
+    "SPEC §17.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Parity's probe class is `seed_reproducible` (engine/voxpop_engine/capabilities/chatterbox.json).",
+   "port": null,
+   "notes": "See QB-1 on what \"3 attempts\" counts."
+  },
+  {
+   "id": "B-110",
+   "area": "Retries",
+   "text": "Takes from retry steps 2 and 3 always go to Review: their line reads Listen even when NQ passes them.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (line 839)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.1"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §12.6.1 row 8 would read such a line as `pass`; it needs a flag or a state rule."
+  },
+  {
+   "id": "B-111",
+   "area": "Retries",
+   "text": "A line that still fails after its retries is offered another voice or engine, but never switched automatically.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.5 (lines 839-840)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The offer's UI belongs to Review (M1c)."
+  },
+  {
+   "id": "B-112",
+   "area": "Retries",
+   "text": "The best take is circled automatically: not derailed first, then fewest confirmed word errors, then consistency, then score; a worse later attempt never replaces a better one, and your own circle is never changed.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.6 (lines 849-850)",
+    "PLAN §10 item 2 (lines 1086-1088)"
+   ],
+   "spec_v1": [
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`Flow._circle_best` ranks by verdict, then WER, and never replaces your circle (engine/voxpop_engine/scheduler.py:897-922).",
+   "port": null,
+   "notes": "Consistency (ECAPA similarity, pitch) joins in M2."
+  },
+  {
+   "id": "B-113",
+   "area": "Retries",
+   "text": "A line that still fails after its retries is flagged for Review with its reason, and reads Failed, never Pass.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.6 (line 850)",
+    "PLAN §2 rule 2 (lines 81-83)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.1",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`states.segment_state` row 9 (engine/voxpop_engine/states.py:31).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-114",
+   "area": "Retries",
+   "text": "A failed or cancelled line can be performed again from its chapter as a new attempt, and a cancelled run can be started again for the lines it didn't reach.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §15 M1b (line 1666)"
+   ],
+   "spec_v1": [
+    "SPEC §6.9",
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none: `POST /api/v1/segments/{id}/renders` is M1a's.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-115",
+   "area": "Assembly and mastering",
+   "text": "A chapter is mastered again in the background, on the CPU lane, after its render pass ends and after any change to its circled takes, line texts or Sound settings.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 888-890)",
+    "PLAN §4.2 (lines 196-197)",
+    "PLAN §15 M1b (lines 1658-1659)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.6",
+    "SPEC §12.6.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The `master` work kind and the `cpu` lane exist (schema v1); `disk.STOP_KINDS` holds masters back at the stop level (engine/voxpop_engine/disk.py).",
+   "port": null,
+   "notes": "SPEC has no trigger or debounce rule."
+  },
+  {
+   "id": "B-116",
+   "area": "Assembly and mastering",
+   "text": "Changes that arrive close together give one new master, not one per change, and mastering never starves the chapter's NQ checks.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 888-889)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The plan review asks for the debounce rule and mastering's priority against NQ (docs/research/2026-12-08-plan-review.md:1188)."
+  },
+  {
+   "id": "B-117",
+   "area": "Assembly and mastering",
+   "text": "While a new master builds, Review keeps playing the last one, labelled \"master updating\", and switches once the new one is current.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.8 (lines 889-890)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-118",
+   "area": "Assembly and mastering",
+   "text": "Mastering never takes the GPU lease, and its ffmpeg processes start through `choom` as expendable helpers (oom_score_adj +700).",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 889)",
+    "PLAN §6 Rule 3 (lines 470-471)"
+   ],
+   "spec_v1": [
+    "SPEC §3.2",
+    "SPEC §10.7.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`admission.choom_argv` exists but nothing calls it (engine/voxpop_engine/admission.py:865; docs/build/followups-open.md §2).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-119",
+   "area": "Assembly and mastering",
+   "text": "Each master is a new render with its manifest: every narrated line's take and text revision, its start and end, the pause after it, and the trims, cuts and fades applied; the manifest can't change once the render leaves `building`.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.2 item 5 (lines 330-332)",
+    "PLAN §2 rule 6 (lines 94-99)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §13.3.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`renders` and `render_segments`, with the `renders_sealed` and append-only triggers (schema v1); no mastering code.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-120",
+   "area": "Assembly and mastering",
+   "text": "Each master's timeline tiles it exactly (head, takes, pauses and tail, from 0 to its duration), and the bed runs under all of it.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 6 (lines 94-99)",
+    "PLAN §9.8 (line 911)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-121",
+   "area": "Assembly and mastering",
+   "text": "Each master records its chain's key and version, its settings and its bed (source, asset, parameters and level).",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 6 (lines 94-96)",
+    "PLAN §5.3 (lines 342-343)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.4",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-122",
+   "area": "Assembly and mastering",
+   "text": "A working master is written to `work:masters/<project id>/<chapter id>/<render id>.flac` by the atomic write under a `render` intent, and stays out of the library until approval copies it there (M1c).",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 335-337, 341-343)",
+    "PLAN §9.8 (lines 888-891)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2.2",
+    "SPEC §13.4.4",
+    "SPEC §13.2.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`Library.work_master` builds the path (engine/voxpop_engine/library.py:222); `file_intents.kind` allows 'render' (schema v1); recovery leaves render intents to later units (engine/voxpop_engine/recovery.py:231).",
+   "port": null,
+   "notes": "PLAN §5.3 puts chapter masters in the library; SPEC §13.2.2 decided the working master lives in `work:` and only the frozen one is copied."
+  },
+  {
+   "id": "B-123",
+   "area": "Assembly and mastering",
+   "text": "A master is built from each narrated line's circled take of its current text, and a narrated line with no usable take is never silently left out.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 888-891, 946)",
+    "PLAN §2 rule 2 (lines 81-82)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §13.3.4"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "See QB-5: wait for every line, or build with a marked gap and a blocking flag. SPEC's timeline has no gap piece."
+  },
+  {
+   "id": "B-124",
+   "area": "Assembly and mastering",
+   "text": "Masters are FLAC, 44.1 kHz, 24-bit, mono, at a pinned rate: each take is resampled from its native rate by one recorded resampler.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.9 (line 966)",
+    "PLAN §5.3 (lines 341-342)",
+    "PLAN §18 (line 1967)"
+   ],
+   "spec_v1": [
+    "SPEC §13.4.5",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Parity takes are 24 kHz (PLAN §7). SPEC doesn't name the resampler or its settings."
+  },
+  {
+   "id": "B-125",
+   "area": "Assembly and mastering",
+   "text": "Pauses between lines start from the class ranges: clause 0.15-0.35 s (only where the phrasing needs one), sentence 0.5-0.8 s, paragraph 0.9-1.4 s, scene break 2-3 s, and after a chapter heading 1.2-2 s.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 892-901)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.3",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Columns `segments.pause_after_ms` and `render_segments.pause_after_s` (schema v1).",
+   "port": null,
+   "notes": "The dialogue-turn and narration-dialogue classes are M2's (PLAN §15 M2, line 1703), and a voice change M6's. The ranges are starting points, tuned by ear in the Lab."
+  },
+  {
+   "id": "B-126",
+   "area": "Assembly and mastering",
+   "text": "Only sentence, paragraph and scene gaps outside their range are clamped, measured from the audio's own silences; clause gaps are never lengthened, and gaps inside a line are never edited.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 903-905, 920-921)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/soundbooth_engine.py:1741 (_seam_gap_target), :1800 (_stitch_pieces_with_seam_excision)",
+   "notes": "A gap is the first take's trailing silence, the pause and the next take's leading silence together; ChapterStream's seam pass is the starting point. Editing inside a line waits for a Lab A/B (PLAN §9.8, line 905)."
+  },
+  {
+   "id": "B-127",
+   "area": "Assembly and mastering",
+   "text": "Each chapter master has a head of about 1 s and a tail of 2-3 s, and neither is ever longer than 5 s.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 910)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-128",
+   "area": "Assembly and mastering",
+   "text": "One constant bed runs under the whole chapter, speech included, at about -68 to -64 dBFS RMS (always below -60 dB), and the master never drops to digital silence.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 911-913)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.4",
+    "SPEC §12.4.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The level is the plan review's (docs/research/2026-12-08-plan-review.md:1185). See QB-6 on the bed's source."
+  },
+  {
+   "id": "B-129",
+   "area": "Assembly and mastering",
+   "text": "The mastering chain has no gate or expander, so the background never switches on and off; Serially's breath gate stays off.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 918)",
+    "PLAN §12 (lines 1250-1251)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-130",
+   "area": "Assembly and mastering",
+   "text": "Every splice gets 10 ms fades.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 919)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "`render_segments.clip_json` records fades, but no length is fixed."
+  },
+  {
+   "id": "B-131",
+   "area": "Assembly and mastering",
+   "text": "In Cast, a voice whose own noise floor is too loud for the bed (above about -62 dBFS RMS after the planned gain) is flagged; the bed is never raised to hide it.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 914-915)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The threshold is the plan review's (docs/research/2026-12-08-plan-review.md:1185)."
+  },
+  {
+   "id": "B-132",
+   "area": "Assembly and mastering",
+   "text": "Dead air in a take is cut at assembly with ChapterStream's thresholds: a gap over 2.0 s down to 1.2 s, a gap of 1.0-2.0 s down to 1.0 s, a gap over 4 times the take's median gap (and over 0.6 s) down to 3 times it, and trailing silence over 2.0 s down to 0.8 s.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.8 (lines 920-921)",
+    "PLAN §18 (lines 1945-1946)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/soundbooth_engine.py:927 (_find_dead_air_gaps), :1072 (_excise_gaps), thresholds :585-715",
+   "notes": "Each cut is first checked to hold no speech, and is recorded in `render_segments.clip_json`, never written into the take."
+  },
+  {
+   "id": "B-133",
+   "area": "Assembly and mastering",
+   "text": "A noise burst more than 50 times louder than its surroundings is cut out of the silence around it at assembly, and isn't retried.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.8 (lines 920-921)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/soundbooth_engine.py:1170 (_find_noise_anomalies), thresholds :1164-1167",
+   "notes": ""
+  },
+  {
+   "id": "B-134",
+   "area": "Assembly and mastering",
+   "text": "NQ's derailment gap rule and the dead-air cut share one 2.0 s threshold, and NQ judges a take's gaps as they will be after its planned cuts, so dead air that assembly removes never burns retries.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (lines 1945-1946)",
+    "PLAN §10 (lines 1053-1055)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/soundbooth_engine.py:585 (_EXCISABLE_GAP_THRESHOLD_S = 2.0)",
+   "notes": "Shared with M1a's gate v1. At 2.0/2.5 s, a 2.4 s pause burned all 3 retries in ChapterStream (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:407-409). PLAN §10 ports excision \"with timestamp re-mapping\"."
+  },
+  {
+   "id": "B-135",
+   "area": "Assembly and mastering",
+   "text": "A cut never lands inside a word: it sits inside the longest silent run of its gap.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §9.8 (lines 943-946)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "An excision once deleted \"eight\" from \"nineteen sixty eight\" (docs/research/2026-12-04-chapterstream-soundbooth-post-audit.md:432). The chapter proof catches a word lost at a splice."
+  },
+  {
+   "id": "B-136",
+   "area": "Assembly and mastering",
+   "text": "Mastering runs in this order: assemble the lines and high-pass at 80 Hz; apply a static gain to about -20 dB RMS, with gentle compression only if the loudness range needs it; lay the bed; then apply a true-peak limiter at -3.5 dBFS.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 925-930)",
+    "PLAN §15 M1b (lines 1658-1659)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/acx_audio.py:167 (_run_chain), reordered so the bed isn't raised with the speech",
+   "notes": "SPEC records the chain but not its steps. The limiter should be oversampled (docs/research/2026-12-08-plan-review.md:1184)."
+  },
+  {
+   "id": "B-137",
+   "area": "Assembly and mastering",
+   "text": "When a target is missed, the speech gain changes and the bed is laid again; loudnorm never does the levelling.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 932-933)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Loudnorm targets LUFS, not ACX's RMS (PLAN §9.8)."
+  },
+  {
+   "id": "B-138",
+   "area": "Assembly and mastering",
+   "text": "Denoise never runs on an assembled TTS chapter.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 933)",
+    "PLAN §18 (line 1969)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-139",
+   "area": "Assembly and mastering",
+   "text": "Line level matching isn't applied in M1b: lines are assembled at their take levels, and every manifest row's gain is 0 dB.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1b (line 1659)",
+    "PLAN §9.8 (lines 906-908)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`render_segments.gain_db` defaults to 0 (schema v1).",
+   "port": null,
+   "notes": "Level matching joins in M2 (PLAN §15 M2, line 1703)."
+  },
+  {
+   "id": "B-140",
+   "area": "Assembly and mastering",
+   "text": "Every master's whole-file RMS and speech-only RMS are each measured and must be within -22 to -19 dB.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 935-936)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §1.4.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "`renders.targets_json` holds measured targets with states, but SPEC doesn't list them."
+  },
+  {
+   "id": "B-141",
+   "area": "Assembly and mastering",
+   "text": "Every master's true peak is at most -3.5 dBFS.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 937)",
+    "PLAN §18 (line 1970)"
+   ],
+   "spec_v1": [
+    "SPEC §1.4.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-142",
+   "area": "Assembly and mastering",
+   "text": "The noise floor is the RMS of the quietest 0.5 s between the first and last word, computed from the decoded samples; it must be below -60 dB, and a floor that can't be measured is \"not measurable\", never a pass.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 938-940)"
+   ],
+   "spec_v1": [
+    "SPEC §1.5.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Not astats, whose trough is an exponential average (docs/research/2026-12-08-plan-review.md:1186). The first and last words come from the proof's alignment."
+  },
+  {
+   "id": "B-143",
+   "area": "Assembly and mastering",
+   "text": "Every master also reports its integrated loudness in LUFS, for information only.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 942)"
+   ],
+   "spec_v1": [
+    "SPEC §1.4.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-144",
+   "area": "Assembly and mastering",
+   "text": "The chapters of one book are within 1 dB RMS of each other, and a chapter outside that is flagged.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 941)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-145",
+   "area": "Assembly and mastering",
+   "text": "Mastering again after one line changes processes only that line's clip; the others come from the clip cache in `work:cache/clips`.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §9.8 (lines 888-889)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "From the LyreBird reuse note (docs/research/2026-12-04-lyrebird-reuse.md:428)."
+  },
+  {
+   "id": "B-146",
+   "area": "Sound panel",
+   "text": "The Sound panel, in Review, shows the master's chain settings: the pause range of each class, the head and tail, the bed and its level, the high-pass, compression (automatic or off) and the limiter's ceiling.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 198-199)",
+    "PLAN §9.8 (line 890)",
+    "PLAN §15 M1b (lines 1658-1659)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "See QB-7 on whether the settings belong to the book or to each chapter."
+  },
+  {
+   "id": "B-147",
+   "area": "Sound panel",
+   "text": "The Sound panel shows the current master's ACX meters: whole-file and speech-only RMS, peak, noise floor and LUFS, each with its state (pass, fail or not measurable).",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.8 (lines 934-942)",
+    "PLAN §4.2 (line 198)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §1.5.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The plan review puts the ACX meters in the Sound panel (docs/research/2026-12-08-plan-review.md:1188)."
+  },
+  {
+   "id": "B-148",
+   "area": "Sound panel",
+   "text": "Changing a Sound setting masters the affected chapters again on the CPU lane, and never performs a line again.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 888-890)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-149",
+   "area": "Sound panel",
+   "text": "With the Sound panel's defaults untouched, the master of an ordinary chapter meets every target of PLAN §9.8.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.3 (lines 219-220)",
+    "PLAN §15 M1 (lines 1683-1684)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1 is done only when a chapter reaches an approved master \"using defaults only\"."
+  },
+  {
+   "id": "B-150",
+   "area": "Sound panel",
+   "text": "The Sound panel holds no per-voice speed, pitch or tone (Cast, M2) and no per-line effect (the Review editor, M6).",
+   "kind": "rule",
+   "plan": [
+    "PLAN §12 (lines 1237-1241)",
+    "PLAN §15 M2 (lines 1707-1708)",
+    "PLAN §15 M6 (line 1840)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": "`roles.post_json` holds the per-voice settings when they arrive (SPEC §12.4.2)."
+  },
+  {
+   "id": "B-151",
+   "area": "Chapter proof",
+   "text": "Every new master gets a chapter proof: the NQ judge (faster-whisper large-v3 with NQ's settings, on the CPU by default) transcribes the master and aligns its words to the chapter's expected spoken text.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.8 (lines 943-945)",
+    "PLAN §15 M1b (line 1660)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5",
+    "SPEC §12.4.6",
+    "SPEC §16.2",
+    "SPEC §8.7.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`asr.transcribe` with a result file (engine/voxpop_engine/nq_worker.py); `nq_checks.kind` 'proof' and the `proof` work kind in schema v1; no proof code.",
+   "port": null,
+   "notes": "The expected text is the narrated lines' spoken texts in order, headings included. SPEC §16.3's judge record says `input: take_file`; SPEC must say whether judging a master is a new judge. The CPU NQ worker's oom_score_adj +500 isn't applied yet (docs/build/followups-open.md §2)."
+  },
+  {
+   "id": "B-152",
+   "area": "Chapter proof",
+   "text": "The proof blocks delivery when a line is missing, repeated or out of order, or a word is lost at a splice.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 946)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC has the `fail` state but not the blocking classes."
+  },
+  {
+   "id": "B-153",
+   "area": "Chapter proof",
+   "text": "Every other difference the proof finds becomes a flag at its timecode in the master, for Review.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 947)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §12.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`flags` with source 'proof' and `at_s` (schema v1).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-154",
+   "area": "Chapter proof",
+   "text": "A proof passes only with no blocking difference and a match rate of at least 97%; the floor used is recorded with each proof, and M1c's calibration may change it.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 948)",
+    "PLAN §15 M1c (lines 1678-1679)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC must define the match rate, for example expected words matched ÷ expected words after `whisper-en-1` normalisation (SPEC §16.6)."
+  },
+  {
+   "id": "B-155",
+   "area": "Chapter proof",
+   "text": "A proof that didn't run (the judge failed, it was cancelled, or its master was replaced first) shows \"not run\" with its reason, never \"passed\".",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 949)",
+    "PLAN §2 rule 2 (lines 81-82)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5",
+    "SPEC §1.5.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The `nq_checks` CHECK requires a reason for `not_run` (schema v1).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-156",
+   "area": "Chapter proof",
+   "text": "A proof belongs to one master: each new master needs its own proof, and an earlier master's proof never counts for it.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 943-945)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The plan review asks for a re-proof after the master changes (docs/research/2026-12-08-plan-review.md:1183)."
+  },
+  {
+   "id": "B-157",
+   "area": "Chapter proof",
+   "text": "A proof shows its progress and can be cancelled, and its ETA comes from the judge's measured speed (about 0.9 times real time for large-v3 on the CPU, so a 20-minute chapter takes about 18 minutes).",
+   "kind": "perf",
+   "plan": [
+    "PLAN §4.3 (line 235)",
+    "PLAN §9.8 (lines 943-945)"
+   ],
+   "spec_v1": [
+    "SPEC §8.7.5"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Window 1 measured large-v3 on CPU int8 at 0.912 times real time (docs/STATUS.md:76-79). A chapter's transcript passes the 1 MiB line limit, so it travels in the result file (SPEC §8.7.5)."
+  },
+  {
+   "id": "B-158",
+   "area": "Chapter proof",
+   "text": "The proof's word rows and times are stored as a word-rows file for its master, and they are the source of the master's timing map.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.8 (line 950)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.6",
+    "SPEC §16.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The word-rows file format has a `render_id` field (SPEC §13.3.6); `nq.record_check` writes take word rows only (engine/voxpop_engine/nq.py:518).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-159",
+   "area": "Chapter proof",
+   "text": "On fakes, the fake ASR can transcribe an assembled master: it composes the takes' sidecars through the master's timeline, with a key that survives gain and the bed, and reports each word at its time in the master.",
+   "kind": "test",
+   "plan": [
+    "PLAN §2 rule 12 (lines 122-124)",
+    "PLAN §15 M1b (line 1664)"
+   ],
+   "spec_v1": [
+    "SPEC §9.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The fake ASR reads one take's sidecar, found by its audio key (engine/voxpop_engine/fake_asr.py).",
+   "port": null,
+   "notes": "SPEC §9.4 reserves composed sidecars \"for assembled masters\" for M1."
+  },
+  {
+   "id": "B-160",
+   "area": "Chapter proof",
+   "text": "On fakes, planted faults are caught by the proof: a dropped line, a repeated line, two swapped lines and a word cut at a splice each block delivery, and a misheard word becomes a flag at its timecode.",
+   "kind": "test",
+   "plan": [
+    "PLAN §9.8 (lines 946-947)",
+    "PLAN §15 M1b (line 1664)"
+   ],
+   "spec_v1": [
+    "SPEC §9.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Fault injection exists for takes (engine/voxpop_engine/faults.py), not for assembly.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-161",
+   "area": "Timing map",
+   "text": "Each master gets a timing map from its proof alignment: an anchor (word index, time in seconds) every 4 manuscript words and at every sentence start, strictly increasing.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.8 (line 950)",
+    "PLAN §18 (line 1975)",
+    "PLAN §15 M1b (lines 1660-1661)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/narration_anchors.py:53 (ANCHOR_EVERY = 4), :185 (_monotonic), :208 (align_to_display)",
+   "notes": "Words the proof didn't match need a rule: interpolated from their neighbours, or taken from the takes' own word times through the master's timeline."
+  },
+  {
+   "id": "B-162",
+   "area": "Timing map",
+   "text": "The timing map counts manuscript words, so text can follow the audio in Review and in the sync files.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.7 (line 865)",
+    "PLAN §9.9 (line 977)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "It needs normalisation's map from spoken words to manuscript words (B-051)."
+  },
+  {
+   "id": "B-163",
+   "area": "Timing map",
+   "text": "A timing map belongs to one master: a superseded master's anchors are never shown for a newer one, and a new master gets fresh anchors, never shifted ones.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (lines 1976-1977)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "ChapterStream's stale anchors lagged by 15.3 s (docs/research/2026-12-04-chapterstream-narration-nq-audit.md:476-477)."
+  },
+  {
+   "id": "B-164",
+   "area": "Timing map",
+   "text": "Anchors are stored with their master, together with the alignment's version and the proof that made them.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.8 (line 950)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Schema v1 has nowhere to keep anchors, so this needs a migration."
+  },
+  {
+   "id": "B-165",
+   "area": "Timing map",
+   "text": "One chapter alignment module serves the proof, the timing map, M2's sync files and M3's recorded chapters.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1b (lines 1660-1661)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-166",
+   "area": "Chapter files",
+   "text": "Deliver encodes each narrated chapter's master once to MP3 (192 kbps CBR, 44.1 kHz, mono) at `library:Projects/<folder>/deliveries/chapter-files/<NNN>_<chapter slug>_<export id6>.mp3`, with a sidecar.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.9 (lines 966-972)",
+    "PLAN §15 M1b (line 1652)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2.3",
+    "SPEC §12.4.7",
+    "SPEC §13.3.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC names the files but not the encoder arguments. See QB-3 on which master the files come from before approval exists."
+  },
+  {
+   "id": "B-167",
+   "area": "Chapter files",
+   "text": "A chapter file is encoded exactly once from its master: no MP3 is ever encoded again or joined from other MP3s.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 5 (lines 89-93)",
+    "PLAN §12 (lines 1256-1257)",
+    "PLAN §18 (line 1972)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-168",
+   "area": "Chapter files",
+   "text": "Each chapter file records its master, the span of the master it holds, the encoder's version and arguments, and its QA result.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.9 (lines 990-991)",
+    "PLAN §2 rule 6 (lines 94-99)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §13.3.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The `exports` table (schema v1).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-169",
+   "area": "Chapter files",
+   "text": "Chapter files carry ID3v2 tags from what M1b knows: the chapter title, the book title, the author, and the track number out of the total.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.9 (lines 972, 979-981)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The title record's full tag set (narrator, copyright) is M2's."
+  },
+  {
+   "id": "B-170",
+   "area": "Chapter files",
+   "text": "Chapter files exist only for narrated chapters, numbered `NNN` by their place among the narrated chapters.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 958)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-171",
+   "area": "Pre-delivery QA",
+   "text": "Pre-delivery QA runs on each decoded MP3, never on the master, and its whole-file RMS must be within ACX's -23 to -18 dB.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 951-953)",
+    "PLAN §2 rule 5 (line 93)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 6",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/acx_audio.py:83 (measure), :119 (verdict)",
+   "notes": "SPEC decides whether the decoded file must also meet the master's tighter -22 to -19 dB. astats is parsed without anchoring to the line start (PLAN §18, line 1971)."
+  },
+  {
+   "id": "B-172",
+   "area": "Pre-delivery QA",
+   "text": "QA checks each decoded file's sample peak is at most -3.0 dB, and reports any overshoot above the master's -3.5 dB ceiling.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 937, 952)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-173",
+   "area": "Pre-delivery QA",
+   "text": "QA measures each decoded file's noise floor the same way as the master's, and it must be below -60 dB.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (lines 938-940, 952)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-174",
+   "area": "Pre-delivery QA",
+   "text": "QA checks each file is 192 kbps CBR at 44.1 kHz.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 954)",
+    "PLAN §9.9 (line 972)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-175",
+   "area": "Pre-delivery QA",
+   "text": "QA checks every chapter file is mono and that no two files hold the same audio.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 954)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-176",
+   "area": "Pre-delivery QA",
+   "text": "QA checks each decoded file's head and tail are each 1-5 s long, allowing for the encoder's delay.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 955)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The encoder-delay tolerance is the plan review's (docs/research/2026-12-08-plan-review.md:1187)."
+  },
+  {
+   "id": "B-177",
+   "area": "Pre-delivery QA",
+   "text": "QA checks each file is at most 119 minutes long, measured by walking its MP3 frames.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 956)",
+    "PLAN §9.9 (line 972)",
+    "PLAN §18 (line 1972)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/audio_duration.py:67 (mp3_duration)",
+   "notes": "Size caps belong to delivery profiles, so they wait for M2."
+  },
+  {
+   "id": "B-178",
+   "area": "Pre-delivery QA",
+   "text": "QA checks the set: one file per narrated chapter, in reading order, with nothing missing or extra.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 958)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-179",
+   "area": "Pre-delivery QA",
+   "text": "QA checks each file is true to its master: its decoded length is within 0.1 s of the master span it holds, and its audio matches that span.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 958)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The 0.1 s and the decoded-against-master comparison are the plan review's (docs/research/2026-12-08-plan-review.md:1208); no second ASR."
+  },
+  {
+   "id": "B-180",
+   "area": "Pre-delivery QA",
+   "text": "QA flags any silence longer than about 3.5 s inside a file, outside an approved scene break.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 959)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The threshold is the plan review's (docs/research/2026-12-08-plan-review.md:1208)."
+  },
+  {
+   "id": "B-181",
+   "area": "Pre-delivery QA",
+   "text": "QA flags a click at either edge of a file: energy in its first or last 50 ms well above the bed.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.8 (line 959)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The method is the plan review's (docs/research/2026-12-08-plan-review.md:1208)."
+  },
+  {
+   "id": "B-182",
+   "area": "Pre-delivery QA",
+   "text": "QA writes a pass or fail report per file, with each check's value and state; a check that couldn't run reads \"not run\", a value that couldn't be computed reads \"not measurable\", and neither counts as a pass.",
+   "kind": "data",
+   "plan": [
+    "PLAN §9.8 (lines 959-960)",
+    "PLAN §2 rule 2 (lines 81-82)"
+   ],
+   "spec_v1": [
+    "SPEC §1.5.4",
+    "SPEC §12.4.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`exports.qa_state` and `qa_json` (schema v1).",
+   "port": null,
+   "notes": "`exports.qa_state` allows only pass, fail and not_run, so `not_measurable` lives inside `qa_json`."
+  },
+  {
+   "id": "B-183",
+   "area": "Mirrors",
+   "text": "A take is copied to `library:Projects/<folder>/takes/<take id>.flac` when it is circled (by NQ or by you) or is paid; approved takes are covered, because approval needs circled takes.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 338-340)",
+    "PLAN §15 M1b (line 1662)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Only paid takes queue a mirror item, in the `io` lane (engine/voxpop_engine/states.py:276-278); circling queues none (engine/voxpop_engine/scheduler.py:897-922), and no `io` lane runner exists.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-184",
+   "area": "Mirrors",
+   "text": "Mirroring runs in the `io` lane's own loop, below anything you are waiting for, and the GPU lane's timing doesn't change while it runs.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.3 (lines 339-340)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6",
+    "SPEC §13.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The scheduler runs only lanes that have a runner (engine/voxpop_engine/scheduler.py:567-571).",
+   "port": null,
+   "notes": "docs/build/followups-open.md §8 lists the `io` lane runner under M2/M4b; mirroring needs it in M1b."
+  },
+  {
+   "id": "B-185",
+   "area": "Mirrors",
+   "text": "A mirror copy is hashed as it is read; if the work copy's hash differs from the take's record, the work copy is marked corrupt, the item fails with `source_corrupt`, and a notice says so.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 338)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-186",
+   "area": "Mirrors",
+   "text": "A mirror never overwrites: a file already at the target with the same hash is adopted, and a different one is moved to quarantine first.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 338-340, 351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`Library.place` gives a clashing name a `-2`, `-3` suffix (engine/voxpop_engine/library.py:263); SPEC §13.6 replaces that for mirrors.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-187",
+   "area": "Mirrors",
+   "text": "While the library can't be reached, mirror items wait (`library_unavailable`) and retry after 1, 5 and 30 minutes, then hourly, with one notice.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 338)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6",
+    "SPEC §13.11"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-188",
+   "area": "Mirrors",
+   "text": "Each mirrored take has a sidecar holding its provenance, recipe, line text, voice, licence and NQ verdict, so it can be recovered without the database.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 342-343)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.5",
+    "SPEC §13.2.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-189",
+   "area": "Mirrors",
+   "text": "A mirror copy stays when its take is uncircled, and goes only when the take is purged.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.3 (lines 352-355)"
+   ],
+   "spec_v1": [
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-190",
+   "area": "Backups and restore",
+   "text": "Maintenance runs at start-up and then every 6 hours, and makes the day's backup at its first run of each UTC day, keeping the newest 14 daily backups.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 347-348)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8.1",
+    "SPEC §13.9.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`backup.daily_backup` (engine/voxpop_engine/backup.py:199) runs once, at start-up (`background_maintenance`, engine/voxpop_engine/__main__.py:541); there is no 6-hourly loop.",
+   "port": null,
+   "notes": "The backup on a chapter's approval arrives with approval in M1c."
+  },
+  {
+   "id": "B-191",
+   "area": "Backups and restore",
+   "text": "A failed daily backup raises a notice and is tried again at the next maintenance run.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 347)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Start-up's backup raises a notice when it fails (engine/voxpop_engine/__main__.py:551-553); nothing tries it again.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-192",
+   "area": "Backups and restore",
+   "text": "Settings → Backups → \"Back up now\" makes a `manual` backup, which is never pruned automatically.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §5.3 (lines 347-348)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`backup.REASONS` includes `manual` (engine/voxpop_engine/backup.py:29).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-193",
+   "area": "Backups and restore",
+   "text": "Every backup's sidecar and every `migrations` row record the running VoxPop version, never a placeholder.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 347-348)",
+    "PLAN §2 rule 6 (lines 94-99)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3.5",
+    "SPEC §12.4.1",
+    "SPEC §1.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The daily backup passes `config.VERSION` (engine/voxpop_engine/__main__.py:546), but the `premigrate` backup and the `migrations` row use `db.APP_VERSION = \"0.0.0\"` (engine/voxpop_engine/db.py:26, :184, :198-201).",
+   "port": null,
+   "notes": "M1b's migration 2 is the first real migration, so its backup is the first to carry the wrong version. docs/build/followups-open.md §8 lists \"backups … with the release version\" for M1."
+  },
+  {
+   "id": "B-194",
+   "area": "Backups and restore",
+   "text": "Settings → Backups lists each backup's time, reason, schema version and size from its sidecar, and labels one from another database, which then needs a second confirmation to restore.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §5.3 (line 349)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`backup.list_backups` (engine/voxpop_engine/backup.py).",
+   "port": null,
+   "notes": "SPEC §18.9.2's list of Settings sections has no Backups or Storage section yet."
+  },
+  {
+   "id": "B-195",
+   "area": "Backups and restore",
+   "text": "Restoring a backup pauses the queue, waits for any GPU section to end, makes a `prerestore` backup, removes the old WAL and SHM files, puts the backup in place, opens it (migrating an older schema) and reconciles in mode `restore`, leaving the queue paused.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 349)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-196",
+   "area": "Reconcile",
+   "text": "At start-up, after recovery and before the scheduler starts, reconcile checks `work:` against the database; the library is checked afterwards, in the `io` lane.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 349)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7",
+    "SPEC §13.5.2",
+    "SPEC §4.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Recovery runs steps 1-7 only (engine/voxpop_engine/recovery.py; docs/build/done/recovery.md:31).",
+   "port": null,
+   "notes": "SPEC §13.5.2 step 8."
+  },
+  {
+   "id": "B-197",
+   "area": "Reconcile",
+   "text": "A take whose work copy is missing is restored from a mirror copy that verifies; with no such copy it is marked \"audio missing\", and a missing circled take opens a flag on its chapter.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 350)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-198",
+   "area": "Reconcile",
+   "text": "Reconcile never queues a render, so a line whose audio is missing, an approved one included, is never performed again on its own.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 350-351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-199",
+   "area": "Reconcile",
+   "text": "A file with no row is moved to `_quarantine/<stamp>/` with a `quarantine.json`, never deleted; a mirrored take whose sidecar belongs to this database is adopted instead.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`Library.work_quarantine` builds the path (engine/voxpop_engine/library.py:230); quarantine has never been exercised (docs/build/followups-open.md §4).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-200",
+   "area": "Reconcile",
+   "text": "Reconcile never moves or deletes a library file whose name isn't a record name, so files you add to a project folder are safe.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7",
+    "SPEC §13.2.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-201",
+   "area": "Reconcile",
+   "text": "If a root can't be reached, or at least 50 referenced files and at least 20% of a root are missing, reconcile marks nothing there and says the library folder looks wrong.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 349-351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-202",
+   "area": "Reconcile",
+   "text": "Each reconcile writes `logs/reconcile-<stamp>.json`, keeps its counts in `properties.last_reconcile`, and raises a notice when it found anything.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §5.3 (line 349)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`last_reconcile` is a known property key (engine/voxpop_engine/settings.py:229).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-203",
+   "area": "Reconcile",
+   "text": "Settings shows the quarantine's size and offers \"Delete quarantined files\", which asks first.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §5.3 (line 351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-204",
+   "area": "Reconcile",
+   "text": "Each maintenance run hashes up to 2 GiB of stored files, those verified longest ago first; a mismatch marks the file corrupt and restores it from the other copy if that verifies, or else raises a notice (and a flag for a circled take).",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 338-351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-205",
+   "area": "Retention purge",
+   "text": "The daily purge keeps each line's circled take and its 2 newest uncircled takes, and deletes the audio of older takes only once the chapter is approved and both the approval and the take are at least 14 days old.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 352-353)",
+    "PLAN §18 (line 1979)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.1",
+    "SPEC §13.9.2",
+    "SPEC §13.11"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The three purge settings are registered (engine/voxpop_engine/settings.py:126-128), and recovery finishes a `purging` take (engine/voxpop_engine/recovery.py:274); there is no purge.",
+   "port": null,
+   "notes": "Approval is M1c's, so in real use the purge has nothing to delete until M1c; M1b tests it with fixture approvals."
+  },
+  {
+   "id": "B-206",
+   "area": "Retention purge",
+   "text": "The purge never deletes a take listed by a current, frozen or retired master, any Lab or pilot take, a voice's preview, a take you pinned, the parent of a kept take, or any take in the Booth or a Lab project.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 353-354)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-207",
+   "area": "Retention purge",
+   "text": "The purge deletes only audio (the work copy, the mirror copy and its sidecar); every row and recipe stays, and NQ word rows and masters are never purged.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 354-355)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.1",
+    "SPEC §13.9.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-208",
+   "area": "Retention purge",
+   "text": "A purge cut short by a crash or a locked file finishes at the next run or start-up.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (line 352)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.3",
+    "SPEC §13.5.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Recovery step 3 finishes `purging` takes (engine/voxpop_engine/recovery.py:274-294).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-209",
+   "area": "Retention purge",
+   "text": "Settings → Storage shows what the next purge would delete.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §5.3 (lines 357-358)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-210",
+   "area": "Retention purge",
+   "text": "A structural test fails unless every column and JSON field that refers to a take is classed as keeping it or not.",
+   "kind": "test",
+   "plan": [
+    "PLAN §5.3 (line 353)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-211",
+   "area": "Retention purge",
+   "text": "A superseded working master's file is deleted 1 hour after it was superseded; its row and manifest stay.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.3 (line 355)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9.1",
+    "SPEC §12.6.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": "PLAN says masters are never purged automatically; SPEC §13.9.1 applies that to current, frozen and retired masters, not to superseded working copies."
+  },
+  {
+   "id": "B-212",
+   "area": "Disk and library",
+   "text": "Settings → Storage shows the three disk readings and the steps for giving space back to C:, which VoxPop never runs; the steps are checked read-only on this machine before they ship.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §5.3 (lines 357-358)"
+   ],
+   "spec_v1": [
+    "SPEC §13.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`disk.py` takes the readings and sets the levels (engine/voxpop_engine/disk.py); the help isn't built (docs/build/spec-errata/backup-disk.md:7).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-213",
+   "area": "Disk and library",
+   "text": "A new library root takes effect at the next start, never moves or deletes files, and is refused if it isn't on a local drive or is inside a OneDrive folder.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §4.4 (line 252)",
+    "PLAN §3 (line 143)"
+   ],
+   "spec_v1": [
+    "SPEC §4.3",
+    "SPEC §6.7",
+    "SPEC §13.2.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "`library_root_win` is a setting (engine/voxpop_engine/settings.py:121).",
+   "port": null,
+   "notes": "SPEC §4.3 says moving the library is §13's, but §13 has no procedure for it. The first-run checklist sets the root (PLAN §4.4); which M1 slice builds the checklist is open."
+  },
+  {
+   "id": "B-214",
+   "area": "Status and notifications",
+   "text": "When a chapter's run finishes, a `run_finished:<chapter id>:<stamp>` alert is raised.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 264-265)"
+   ],
+   "spec_v1": [
+    "SPEC §7.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`evidence.ALERT_KINDS` knows `run_finished` (engine/voxpop_engine/evidence.py:168) and `evidence.alert_key` builds its key (:1324); nothing raises it.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-215",
+   "area": "Status and notifications",
+   "text": "A `render.done` event is published when a chapter master is built, and an open chapter switches to the new master.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §9.8 (lines 888-890)",
+    "PLAN §5.2 item 3 (lines 324-325)"
+   ],
+   "spec_v1": [
+    "SPEC §7.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The event bus delivers `render.done` as a state change (engine/voxpop_engine/events.py:16); nothing publishes it.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-216",
+   "area": "Status and notifications",
+   "text": "While the window is hidden and Desktop notifications are on, the UI shows a Chrome notification for a finished run or the overnight summary, tagged so that a repeat replaces it.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.4 (lines 264-265)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.5",
+    "SPEC §18.9.2",
+    "SPEC §7.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The `notify_desktop` setting (engine/voxpop_engine/settings.py:117) and ui/src/lib/notify.ts.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-217",
+   "area": "Status and notifications",
+   "text": "Every long job (an import, a run, mastering, a proof, encoding, a restore) shows its progress and can be cancelled.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 235)",
+    "PLAN §15 M1 (lines 1684-1685)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-218",
+   "area": "Status and notifications",
+   "text": "The status chip reads \"Mastering ch {k}\" while only the CPU lane is mastering, and its popover's Work block shows the CPU lane.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 212-215)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.3",
+    "SPEC §18.8.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`chip.compose` has the row (engine/voxpop_engine/chip.py:308-310); nothing feeds it (docs/build/followups-open.md §2).",
+   "port": null,
+   "notes": "SPEC §18.8.3 row 19."
+  },
+  {
+   "id": "B-219",
+   "area": "Status and notifications",
+   "text": "A chapter's list of lines is a virtual list, so a chapter of thousands of lines scrolls smoothly.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.3 (line 356)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-220",
+   "area": "Status and notifications",
+   "text": "M1b's screens offer only what's built: no placeholder, greyed-out promise or \"coming soon\" for M1c or M2 features.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §15 M1 (lines 1642-1643)",
+    "PLAN §4.4 (line 257)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-221",
+   "area": "Review (M1b part)",
+   "text": "Review plays the chapter's current master straight through, served from its file with byte ranges, never from memory.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 196-197)",
+    "PLAN §9.7 (line 858)"
+   ],
+   "spec_v1": [
+    "SPEC §6.10",
+    "SPEC §6.14"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Take audio is served from its file with Range (`serve_audio`, engine/voxpop_engine/routes/booth.py:203).",
+   "port": null,
+   "notes": "Text following the audio, triage keys, A/B, the QC sheet and approval are M1c's (PLAN §15 M1c, lines 1668-1673)."
+  },
+  {
+   "id": "B-222",
+   "area": "Review (M1b part)",
+   "text": "Playing one line of a book on its own applies its chapter's mastering gain, so lines don't jump in level from one to the next.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 item 5 (lines 330-332)",
+    "PLAN §2 rule 11 (line 121)"
+   ],
+   "spec_v1": [
+    "SPEC §6.10",
+    "SPEC §0 rule 13"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none: the take preview route is M1a's.",
+   "port": null,
+   "notes": "SPEC §6.10 sends previews through the default delivery preset and rejects LyreBird's per-take peak normalisation, but says nothing of chapter loudness."
+  },
+  {
+   "id": "B-223",
+   "area": "Review (M1b part)",
+   "text": "Review lists the chapter proof's result and its flags, each with its timecode, and choosing a flag plays the master from there.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.8 (line 947)",
+    "PLAN §4.2 (line 197)"
+   ],
+   "spec_v1": [
+    "SPEC §12.4.7",
+    "SPEC §6.14"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-224",
+   "area": "Schema and tests",
+   "text": "Everything M1b adds to the schema comes as migration 2, because M0's exit fixture froze migration 1, and the upgrade passes on `engine/tests/fixtures/db/m0-exit.db`.",
+   "kind": "data",
+   "plan": [
+    "PLAN §15 (lines 1581-1583)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.2",
+    "SPEC §12.9.5",
+    "SPEC §12.10.2",
+    "SPEC §9.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`m0-exit.db` is at schema v1 (engine/tests/fixtures/db/m0-exit.json).",
+   "port": null,
+   "notes": "Candidates: anchors, the checkpoint's record, Sound settings and proof details. docs/build/followups-open.md §2: the first schema change must read the stored library before opening the database, so the pre-migration backup works."
+  },
+  {
+   "id": "B-225",
+   "area": "Schema and tests",
+   "text": "M1b's T0 suite runs a whole chapter on fakes: import, normalise, split, perform, check, retry, master, proof, timing map, chapter MP3 and QA, with no real model, no real lease and no paid API.",
+   "kind": "test",
+   "plan": [
+    "PLAN §2 rule 12 (lines 122-124)",
+    "PLAN §15 M1b (line 1664)"
+   ],
+   "spec_v1": [
+    "SPEC §9.1",
+    "SPEC §9.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "M0's slice test drives one Booth line through the same stack (docs/build/done/slice-t0.md).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-226",
+   "area": "Schema and tests",
+   "text": "The fake TTS receives the normalised spoken text, and the fake ASR gains the `asr_digits` and `asr_us_spelling` faults, so NQ and the proof are tested on number and spelling variants.",
+   "kind": "test",
+   "plan": [
+    "PLAN §2 rule 12 (lines 122-124)",
+    "PLAN §10 (lines 1049-1051)"
+   ],
+   "spec_v1": [
+    "SPEC §9.3.2",
+    "SPEC §9.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The fakes exist (engine/voxpop_engine/fake_tts.py, engine/voxpop_engine/fake_asr.py).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-227",
+   "area": "Schema and tests",
+   "text": "A suite checks library files through Windows paths, with the library under %TEMP%, including a case-insensitive name clash, a failing folder fsync and a locked file.",
+   "kind": "test",
+   "plan": [
+    "PLAN §5.3 (lines 338-343)"
+   ],
+   "spec_v1": [
+    "SPEC §9.8.1",
+    "SPEC §13.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-228",
+   "area": "Schema and tests",
+   "text": "M1's exit fixture database holds rows in every table M1b uses: projects, manuscript revisions, blocks, lines, the lexicon, masters and their manifests, flags and chapter files.",
+   "kind": "test",
+   "plan": [
+    "PLAN §15 (lines 1581-1583)"
+   ],
+   "spec_v1": [
+    "SPEC §12.10.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "`tools/make_fixture_db.py` makes M0's fixture.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-229",
+   "area": "Done when",
+   "text": "On fakes, in the test suite, a chapter goes from manuscript to a master that passes the chapter proof and pre-delivery QA on its decoded MP3.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (lines 1664-1666)"
+   ],
+   "spec_v1": [
+    "SPEC §9.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-230",
+   "area": "Done when",
+   "text": "On Chatterbox parity, in a real-GPU run started only after the card is checked idle, a real chapter goes from manuscript to a master that passes the chapter proof and pre-delivery QA.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (lines 1664-1666)",
+    "PLAN §15 (lines 1577-1579)"
+   ],
+   "spec_v1": [
+    "SPEC §17.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Parity passed its smoke test in GPU window 1 (docs/STATUS.md:71).",
+   "port": null,
+   "notes": "Needs a real chapter text and a voice from M1a. One GPU process at a time; Claude may run it after the idle check (PLAN §19.8, lines 2013-2017)."
+  },
+  {
+   "id": "B-231",
+   "area": "Done when",
+   "text": "In both runs, at least 95% of the chapter's anchors are within 0.5 s of the proof alignment.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (lines 1665-1666)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "ChapterStream backend/services/narration_anchors.py:41-53 (one anchor every 4 words measured p95 0.48 s)",
+   "notes": "See QB-4 on how this is measured."
+  },
+  {
+   "id": "B-232",
+   "area": "Done when",
+   "text": "A restart mid-chapter resumes: with the engine killed during a run, it comes back paused, no circled take is lost, no attempt has two takes, and Resume finishes the chapter.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (line 1666)",
+    "PLAN §9.5 (lines 811-812)"
+   ],
+   "spec_v1": [
+    "SPEC §13.5.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "M0's fault test 6 proves this for one Booth line.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-233",
+   "area": "Done when",
+   "text": "Cancel works: cancelling a run stops it at the next line boundary, keeps the take in flight, leaves nothing running, and the run can be started again for the lines it didn't reach.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (lines 1666-1667)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "B-234",
+   "area": "Done when",
+   "text": "Retry works: planted NQ failures are retried along the ladder within the limit, the best take is circled, and a line that still fails is flagged, never shown as passed.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (lines 1666-1667)",
+    "PLAN §9.5 (lines 833-846)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Gate v1 (M1a) must produce Retry verdicts on fakes; gate v0 never does."
+  },
+  {
+   "id": "B-235",
+   "area": "Done when",
+   "text": "Nothing bypassed shows as passed: with the proof, a QA check, an NQ check or the noise floor made to fail or not run, every screen and route shows Fail, Not run or Not measurable, never Pass.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1b (line 1667)",
+    "PLAN §2 rule 2 (lines 81-82)"
+   ],
+   "spec_v1": [
+    "SPEC §1.5.4",
+    "SPEC §0 rule 3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  }
+ ],
+ "owner_questions": [
+  {
+   "id": "QB-1",
+   "question": "PLAN §9.5's limits say \"local engines: 3 attempts\" beside Google's \"0\". Is that 3 retries after the first take (up to 4 takes), or 3 takes in all?",
+   "default": "3 retries after the first take, one per rung of the ladder (a new seed, then a sampling change, then a clause split), so at most 4 takes per text revision. ElevenLabs and Gemini-TTS get 1 retry (a new seed), and deterministic engines 0.",
+   "why": "Google's \"0\" and the review's \"deterministic engines get 0\" read as retry counts, but SPEC's `attempt` counts every take from 1, and ChapterStream's `_MAX_ATTEMPTS = 3` includes the first take (backend/services/soundbooth_engine.py:371, :1500). The answer fixes how many takes a line can cost, the ladder (B-106, B-109), and whether the split rung is ever reached automatically (B-108)."
+  },
+  {
+   "id": "QB-2",
+   "question": "Does the 15-minute checkpoint hold back every Perform in a book until you approve it, including Perform on a single chapter, or only Perform for the whole book?",
+   "default": "Every Perform in the book. The checkpoint is the first 15 minutes of narrated audio in reading order (the whole book if it is shorter). Until you approve it, Perform performs only that span, whichever chapter you asked for. Approval is per book, and is asked for again after the narrator moves to another engine.",
+   "why": "PLAN §9.5 puts the checkpoint \"before a whole book is rendered\", while M1b's own goal is one chapter. The answer decides whether a chapter's Perform is refused before approval, and how the checkpoint is specified (B-102)."
+  },
+  {
+   "id": "QB-3",
+   "question": "Approval arrives in M1c. Until then, may Deliver encode chapter files from a chapter's current master, and from M1c on only from an approved (frozen) one?",
+   "default": "Yes. In M1b Deliver encodes from the current master once its chapter proof has passed, and the QA report and sidecar say \"not approved\". From M1c, chapter files come only from approved masters.",
+   "why": "M1b's done-when needs pre-delivery QA on a decoded MP3, but approval is M1c's, and M2 makes approval part of the delivery gate. The answer sets the export's source rule (B-166) and what the QA report prints."
+  },
+  {
+   "id": "QB-4",
+   "question": "How is \"95% of its anchors within 0.5 s of the proof alignment\" measured?",
+   "default": "Per word: for at least 95% of the manuscript words the proof matched, the time the timing map gives for the word (interpolated between anchors) is within 0.5 s of the proof's time for it. This is how ChapterStream measured its p95 of 0.48 s at one anchor every 4 words.",
+   "why": "Anchors taken from the proof alignment agree with it at the anchor points by construction, so only the words between anchors test anything. The other reading builds anchors from each take's NQ word times through the master's timeline and checks them against the proof. The answer sets the timing map's source (B-161) and the done-when test (B-231)."
+  },
+  {
+   "id": "QB-5",
+   "question": "When a narrated line has no usable take (its generation failed, or it was quarantined after two GPU incidents), is the chapter still mastered?",
+   "default": "Yes. The master gets a bed-only gap of the line's estimated length in its place and a blocking \"line missing\" flag at that timecode, and the proof fails on it, so Review can play everything else while the line is fixed.",
+   "why": "PLAN §9.8 says the chapter is always mastered and Review plays the master, but a master with a hole can't pass the proof. The alternative, waiting until every line has a take, means one failed line stops the whole chapter being heard. The answer adds a gap piece to SPEC §13.3.4's timeline or a rule that holds mastering back (B-123)."
+  },
+  {
+   "id": "QB-6",
+   "question": "What is M1b's bed: a synthetic bed only, or may you also upload your own room-tone recording now?",
+   "default": "A synthetic bed only (shaped noise at about -66 dBFS RMS), recorded in each master's chain. Your own room tone arrives with M3's recorder.",
+   "why": "PLAN §9.8 allows \"your room tone or a synthetic bed\", and M1b has no recordings. Accepting an upload adds a room-tone asset, checks on its level and length, and a Sound panel control to M1b (B-128, B-146)."
+  },
+  {
+   "id": "QB-7",
+   "question": "Do the Sound panel's settings (pauses, head and tail, the bed and the chain) belong to the whole book, or can each chapter have its own?",
+   "default": "The whole book. Every chapter is mastered with the book's settings, and a change masters every mastered chapter again. No per-chapter override in M1b.",
+   "why": "PLAN §9.8 wants the chapters within 1 dB RMS of each other and sets pace per voice or book, never per chapter, but doesn't say where the Sound settings live. The answer shapes the data model and the panel (B-146)."
+  },
+  {
+   "id": "QB-8",
+   "question": "PLAN §9.1 lists DOC among the ported formats, but the ported reader opens .doc files with python-docx, which can't read Word 97-2003 binary files. Should M1b refuse such files, or add a converter?",
+   "default": "Refuse them. A .doc that is really a DOCX imports; a true binary .doc is refused with \"Save it as .docx and import again\". No converter is added.",
+   "why": "A converter (for example LibreOffice run headless in its own process) is a large new pinned dependency. Refusing keeps the import honest (PLAN §2 rule 2) at the cost of one extra step for old files (B-024)."
+  },
+  {
+   "id": "QB-9",
+   "question": "PLAN §8 says moving the narrator to another engine makes the book's lines stale. Does choosing a different narrator voice on the same engine do the same?",
+   "default": "Yes. A new narrator voice or engine marks every performed line of the book stale and asks for the 15-minute checkpoint again; the old takes are kept, and nothing is performed until you press Perform.",
+   "why": "Otherwise a master can mix two voices. SPEC computes staleness from the text alone, so either answer changes the stale rule (B-013)."
+  }
+ ]
+}

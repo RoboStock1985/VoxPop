@@ -75,3 +75,25 @@
     client takes `backbone-<quant>.gguf` in the order f32, f16, bf16, q8_0, ptq, qat, leaving out
     the speech-edit `-edit` variant, and passes the default decoder (`zac-keep2.gguf`, then
     `zac.gguf`) and the encoders when present, as upstream's `start-zonos3.sh` does.
+14. **The speaker encoder is fetched from `hf://` at the first clone.** The checkpoint's
+    `speaker_embedding_codec` is `ownmect_s2`. `zonos3/registries/speaker_encoder_registry.json`
+    gives its checkpoint as `hf://Zyphra/ZONOS3-Mini/speaker_encoders/ownmect_s2/ckpt_0037.pth`,
+    which `zonos3.utils.release.resolve_file` passes to `hf_hub_download` at revision `main`.
+    Checked on 2026-12-15:
+    - the local snapshot holds that file;
+    - `refs/main` in `<models>/hf/hub/models--Zyphra--ZONOS3-Mini` names the locked revision
+      `2921b88...`;
+    - `hostenv.build` gives every server `HF_HUB_CACHE=<models>/hf/hub` and `HF_HUB_OFFLINE=1`.
+
+    So that `hf://` location, and any other in the release, resolves offline from the locked
+    snapshot. Decided: no registry override (`ZONOS3_SPEAKER_ENCODER_REGISTRY`) and no change to
+    the spike. The files read for this are in `reviewed` (2026-12-15 entries).
+15. **Changing `reviewed` makes the environment stale.** The stamp records `env_lock_sha256`, so
+    the next `setup-engine.sh zonos3` rebuilds the environment. Accepted: it is the rule for every
+    environment. A rebuild from uv's warm cache takes about 2 minutes (182 distributions installed
+    in 69 s on 2026-12-15).
+16. **A build cut off by the PC restart left `envs/zonos3.old-20261215-161854Z`** (14 GB, a good
+    build from 16:11). The later build at 16:37 moved aside only the partial environment and
+    deleted that one. The 16:11 copy was VoxPop's own build output, so this run deleted it before
+    rebuilding. *For the setup owner:* a build that starts while an `.old-*` copy exists could
+    warn about it, or remove it.

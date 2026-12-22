@@ -1,0 +1,518 @@
+{
+ "schema": 1,
+ "key": "g02-s1.insert_gap",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 2770919951,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g02-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g02-s1.flac"
+ },
+ "expected_text": "\"Are you coming to the station?\" asked Margaret. \"Only if the rain stops,\" Tom replied, without looking up.",
+ "audio": {
+  "audio_sha256": "f87ebb5c0434f93ba812dafcad5024fe8ac84309d04f1ff99aa044628fd0078f",
+  "duration_s": 8.88,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g02-s1.insert_gap.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "Are you coming to the station? asked Margaret. Only if the rain stops, Tom replied without looking up.",
+   "words": [
+    {
+     "end_s": 0.24,
+     "probability": 0.908203125,
+     "start_s": 0.0,
+     "word": "Are"
+    },
+    {
+     "end_s": 0.38,
+     "probability": 1.0,
+     "start_s": 0.24,
+     "word": "you"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.99951171875,
+     "start_s": 0.38,
+     "word": "coming"
+    },
+    {
+     "end_s": 0.78,
+     "probability": 1.0,
+     "start_s": 0.64,
+     "word": "to"
+    },
+    {
+     "end_s": 0.82,
+     "probability": 0.99951171875,
+     "start_s": 0.78,
+     "word": "the"
+    },
+    {
+     "end_s": 1.12,
+     "probability": 0.99951171875,
+     "start_s": 0.82,
+     "word": "station?"
+    },
+    {
+     "end_s": 1.64,
+     "probability": 0.88232421875,
+     "start_s": 1.3,
+     "word": "asked"
+    },
+    {
+     "end_s": 1.92,
+     "probability": 0.9990234375,
+     "start_s": 1.64,
+     "word": "Margaret."
+    },
+    {
+     "end_s": 2.94,
+     "probability": 0.97998046875,
+     "start_s": 2.4,
+     "word": "Only"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.99560546875,
+     "start_s": 2.94,
+     "word": "if"
+    },
+    {
+     "end_s": 3.26,
+     "probability": 0.94873046875,
+     "start_s": 3.06,
+     "word": "the"
+    },
+    {
+     "end_s": 6.3,
+     "probability": 0.9970703125,
+     "start_s": 5.5,
+     "word": "rain"
+    },
+    {
+     "end_s": 6.56,
+     "probability": 0.99951171875,
+     "start_s": 6.3,
+     "word": "stops,"
+    },
+    {
+     "end_s": 7.18,
+     "probability": 0.99853515625,
+     "start_s": 6.9,
+     "word": "Tom"
+    },
+    {
+     "end_s": 7.46,
+     "probability": 1.0,
+     "start_s": 7.18,
+     "word": "replied"
+    },
+    {
+     "end_s": 7.88,
+     "probability": 0.95654296875,
+     "start_s": 7.46,
+     "word": "without"
+    },
+    {
+     "end_s": 8.16,
+     "probability": 1.0,
+     "start_s": 7.88,
+     "word": "looking"
+    },
+    {
+     "end_s": 8.46,
+     "probability": 1.0,
+     "start_s": 8.16,
+     "word": "up."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.24,
+   "transcribe_s": 0.766
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "Are you coming to the station? asked Margaret. Only if the rain stops, Tom replied without looking up.",
+   "words": [
+    {
+     "end_s": 0.28,
+     "probability": 0.80224609375,
+     "start_s": 0.0,
+     "word": "Are"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 1.0,
+     "start_s": 0.28,
+     "word": "you"
+    },
+    {
+     "end_s": 0.66,
+     "probability": 1.0,
+     "start_s": 0.44,
+     "word": "coming"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 1.0,
+     "start_s": 0.66,
+     "word": "to"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 1.0,
+     "start_s": 0.8,
+     "word": "the"
+    },
+    {
+     "end_s": 1.22,
+     "probability": 0.99951171875,
+     "start_s": 0.9,
+     "word": "station?"
+    },
+    {
+     "end_s": 1.72,
+     "probability": 0.818359375,
+     "start_s": 1.44,
+     "word": "asked"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.99951171875,
+     "start_s": 1.72,
+     "word": "Margaret."
+    },
+    {
+     "end_s": 2.98,
+     "probability": 0.99462890625,
+     "start_s": 2.8,
+     "word": "Only"
+    },
+    {
+     "end_s": 3.22,
+     "probability": 0.99951171875,
+     "start_s": 2.98,
+     "word": "if"
+    },
+    {
+     "end_s": 6.22,
+     "probability": 0.9814453125,
+     "start_s": 5.46,
+     "word": "the"
+    },
+    {
+     "end_s": 6.44,
+     "probability": 0.99658203125,
+     "start_s": 6.22,
+     "word": "rain"
+    },
+    {
+     "end_s": 6.82,
+     "probability": 0.99951171875,
+     "start_s": 6.44,
+     "word": "stops,"
+    },
+    {
+     "end_s": 7.26,
+     "probability": 0.99853515625,
+     "start_s": 7.06,
+     "word": "Tom"
+    },
+    {
+     "end_s": 7.7,
+     "probability": 0.99951171875,
+     "start_s": 7.26,
+     "word": "replied"
+    },
+    {
+     "end_s": 7.94,
+     "probability": 0.8935546875,
+     "start_s": 7.7,
+     "word": "without"
+    },
+    {
+     "end_s": 8.26,
+     "probability": 1.0,
+     "start_s": 7.94,
+     "word": "looking"
+    },
+    {
+     "end_s": 8.56,
+     "probability": 1.0,
+     "start_s": 8.26,
+     "word": "up."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.24,
+   "transcribe_s": 0.37
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "Are you coming to the station? asked Margaret. Only if the rain stops, Tom replied without looking up.",
+   "words": [
+    {
+     "end_s": 0.24,
+     "probability": 0.8422682881355286,
+     "start_s": 0.0,
+     "word": "Are"
+    },
+    {
+     "end_s": 0.38,
+     "probability": 0.9997634291648865,
+     "start_s": 0.24,
+     "word": "you"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.9995427131652832,
+     "start_s": 0.38,
+     "word": "coming"
+    },
+    {
+     "end_s": 0.78,
+     "probability": 0.9997710585594177,
+     "start_s": 0.64,
+     "word": "to"
+    },
+    {
+     "end_s": 0.82,
+     "probability": 0.9995662569999695,
+     "start_s": 0.78,
+     "word": "the"
+    },
+    {
+     "end_s": 1.12,
+     "probability": 0.9992303848266602,
+     "start_s": 0.82,
+     "word": "station?"
+    },
+    {
+     "end_s": 1.64,
+     "probability": 0.9038756489753723,
+     "start_s": 1.3,
+     "word": "asked"
+    },
+    {
+     "end_s": 1.92,
+     "probability": 0.9983581900596619,
+     "start_s": 1.64,
+     "word": "Margaret."
+    },
+    {
+     "end_s": 2.94,
+     "probability": 0.9777786135673523,
+     "start_s": 2.4,
+     "word": "Only"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.9943623542785645,
+     "start_s": 2.94,
+     "word": "if"
+    },
+    {
+     "end_s": 3.26,
+     "probability": 0.9480670094490051,
+     "start_s": 3.06,
+     "word": "the"
+    },
+    {
+     "end_s": 6.28,
+     "probability": 0.9972135424613953,
+     "start_s": 5.5,
+     "word": "rain"
+    },
+    {
+     "end_s": 6.56,
+     "probability": 0.9994897842407227,
+     "start_s": 6.28,
+     "word": "stops,"
+    },
+    {
+     "end_s": 7.2,
+     "probability": 0.9986369013786316,
+     "start_s": 6.9,
+     "word": "Tom"
+    },
+    {
+     "end_s": 7.46,
+     "probability": 0.9997609257698059,
+     "start_s": 7.2,
+     "word": "replied"
+    },
+    {
+     "end_s": 7.88,
+     "probability": 0.9503465294837952,
+     "start_s": 7.46,
+     "word": "without"
+    },
+    {
+     "end_s": 8.16,
+     "probability": 0.9999712705612183,
+     "start_s": 7.88,
+     "word": "looking"
+    },
+    {
+     "end_s": 8.44,
+     "probability": 0.9998561143875122,
+     "start_s": 8.16,
+     "word": "up."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.24,
+   "transcribe_s": 5.098
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "Are you coming to the station? Asked Margaret. Only if the rain stops, Tom replied without looking up.",
+   "words": [
+    {
+     "end_s": 0.28,
+     "probability": 0.8226760625839233,
+     "start_s": 0.0,
+     "word": "Are"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 0.9999363422393799,
+     "start_s": 0.28,
+     "word": "you"
+    },
+    {
+     "end_s": 0.68,
+     "probability": 0.9998205304145813,
+     "start_s": 0.44,
+     "word": "coming"
+    },
+    {
+     "end_s": 0.8,
+     "probability": 0.9999619722366333,
+     "start_s": 0.68,
+     "word": "to"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.9999098777770996,
+     "start_s": 0.8,
+     "word": "the"
+    },
+    {
+     "end_s": 1.22,
+     "probability": 0.9996175765991211,
+     "start_s": 0.9,
+     "word": "station?"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.5910788476467133,
+     "start_s": 1.44,
+     "word": "Asked"
+    },
+    {
+     "end_s": 2.06,
+     "probability": 0.9988471269607544,
+     "start_s": 1.8,
+     "word": "Margaret."
+    },
+    {
+     "end_s": 3.0,
+     "probability": 0.9905762672424316,
+     "start_s": 2.8,
+     "word": "Only"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9983962178230286,
+     "start_s": 3.0,
+     "word": "if"
+    },
+    {
+     "end_s": 6.22,
+     "probability": 0.9747543334960938,
+     "start_s": 5.38,
+     "word": "the"
+    },
+    {
+     "end_s": 6.44,
+     "probability": 0.9968948364257812,
+     "start_s": 6.22,
+     "word": "rain"
+    },
+    {
+     "end_s": 6.84,
+     "probability": 0.9995026588439941,
+     "start_s": 6.44,
+     "word": "stops,"
+    },
+    {
+     "end_s": 7.26,
+     "probability": 0.9981188178062439,
+     "start_s": 7.08,
+     "word": "Tom"
+    },
+    {
+     "end_s": 7.7,
+     "probability": 0.9994977712631226,
+     "start_s": 7.26,
+     "word": "replied"
+    },
+    {
+     "end_s": 7.94,
+     "probability": 0.8837474584579468,
+     "start_s": 7.7,
+     "word": "without"
+    },
+    {
+     "end_s": 8.26,
+     "probability": 0.9999476671218872,
+     "start_s": 7.94,
+     "word": "looking"
+    },
+    {
+     "end_s": 8.56,
+     "probability": 0.9997771382331848,
+     "start_s": 8.26,
+     "word": "up."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 2.24,
+   "transcribe_s": 3.212
+  }
+ },
+ "planted": {
+  "kind": "insert_gap",
+  "at_s": 3.08,
+  "len_s": 3.0
+ },
+ "owner_verdict": null
+}

@@ -3295,3 +3295,12 @@ Every file a unit owns, with its origin (SPEC §2.1: **E** existed before M0 · 
   `m0-fake-exit` now depends on it.
 
 Both are in `m0-units.json`, which now has 148 units, and in the build script.
+
+## Addendum, 2026-12-15: one more unit (decided by Claude, owner to review)
+
+- **worker-orphans.** Five fake `gpu_worker` processes from tests were left running about 1 h after
+  the tests that started them ended.
+  - A real worker that outlives its engine would keep holding VRAM.
+  - This unit finds the leak, makes workers exit when their engine dies (per SPEC §8), and tests
+    it.
+  - `m0-fake-exit` now depends on it. `m0-units.json` now has 149 units.

@@ -1,0 +1,3741 @@
+{
+ "slice": "cross",
+ "written": "2026-12-22",
+ "requirements": [
+  {
+   "id": "X-001",
+   "area": "M1 done-when",
+   "text": "Using defaults only, the owner takes one real chapter from import to an approved master in one sitting.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (lines 1683–1685)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC v1 has no M1 acceptance test. PLAN doesn't define the chapter's length or what 'one sitting' includes (render, checks, proof, listening); see QX-1. Evidence should be a run record: start and end instants, the chapter, its render and approval ids, and whether the app restarted."
+  },
+  {
+   "id": "X-002",
+   "area": "M1 done-when",
+   "text": "During the acceptance run no setting is changed from its default; the run record lists every owner-made setting change, and the list is empty.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (line 1683)",
+    "PLAN §4.3 (line 219)"
+   ],
+   "spec_v1": [
+    "SPEC §6.7",
+    "SPEC §12.8"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "Settings are changed through PATCH /api/v1/settings (engine/voxpop_engine/settings.py registry); nothing records who changed a key or when.",
+   "port": null,
+   "notes": "Values the engine writes for itself (gpu.* keys, nq_placement from a probe) and the library path set by the first-run checklist don't count as tuning. The spec must say how the change list is kept."
+  },
+  {
+   "id": "X-003",
+   "area": "M1 done-when",
+   "text": "During the acceptance run the Engine room is never opened, and the run record shows that.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (lines 1683–1684)",
+    "PLAN §4.3 (lines 219–220)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.4"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none (the Engine room is M1a)",
+   "port": null,
+   "notes": "Needs the UI to record each Engine room opening (or a reviewed screen recording). SPEC §18.7.4 covers only how controls are built from ParamSpec."
+  },
+  {
+   "id": "X-004",
+   "area": "M1 done-when",
+   "text": "Every M1 screen state shows exactly one visible primary button (a dialog may add its own), checked by an e2e test over every room, rail step and empty state.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (line 1685)",
+    "PLAN §4.3 (line 218)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.2",
+    "SPEC §18.12"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "kit/Button.tsx has the `primary` variant but no `data-variant` hook (SPEC §18.2 asks for variants in attributes); no e2e test checks the count (ui/e2e has auth, slice and status suites only).",
+   "port": null,
+   "notes": "SPEC §18.12 asks for 'at most one'; PLAN says each screen has one primary action, so a screen with an action needs exactly one. The spec lists the states where no action exists (e.g. a session screen while booting)."
+  },
+  {
+   "id": "X-005",
+   "area": "M1 done-when",
+   "text": "Every long job in M1 shows its progress while it runs: done and total where a total exists, otherwise a named phase with an indeterminate bar, and an ETA only where a measured basis exists.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (line 1685)",
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.1",
+    "SPEC §18.8.2",
+    "SPEC §18.8.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "kit/Progress.tsx (ProgressBar, Spinner); the chip's `progress` and `eta_s` (engine/voxpop_engine/chip.py).",
+   "port": null,
+   "notes": "SPEC covers progress only for runs and work items; the list of M1's long jobs is in the 'Long jobs' area."
+  },
+  {
+   "id": "X-006",
+   "area": "M1 done-when",
+   "text": "Every long job in M1 can be cancelled from where its progress shows, and a cancel takes effect at the job's next safe boundary.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (lines 1685–1686)",
+    "PLAN §4.3 (line 235)",
+    "PLAN §6 Rule 5 (lines 513–514)"
+   ],
+   "spec_v1": [
+    "SPEC §8.11",
+    "SPEC §10.4",
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "POST /api/v1/work-items/{id}/cancel (engine/voxpop_engine/routes/booth.py:358); the chip's `pause` and `cancel_run` actions (chip.py:200).",
+   "port": null,
+   "notes": "SPEC has cancel for work items and runs (cancel_run, M1b); not for import, proof, QA, backups, restore, reconcile or the calibration run."
+  },
+  {
+   "id": "X-007",
+   "area": "M1 done-when",
+   "text": "Keyboard triage works in Review: Space, J/K (next or previous flag), Enter (accept with a one-key reason), X (mark an issue at the playhead with a category), R (new take), E (edit, choosing where it applies), C (circle) and A (A/B) each do their action, tested end to end on fakes.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (lines 1685–1686)",
+    "PLAN §4.3 (lines 225–234)",
+    "PLAN §15 M1c (lines 1669–1671)"
+   ],
+   "spec_v1": [
+    "SPEC §18.10.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "ui/src/lib/keyboard.ts has placeholder M1c bindings that don't match PLAN §4.3: J/K move between takes, not flags; X is 'triageReject', not a mark; C is 'triageComment', not circle; A is 'triageAudition', not A/B; P is bound to play.",
+   "port": null,
+   "notes": "P (record a pickup) arrives in M3 (PLAN §15 M3, lines 1742–1743), so M1c leaves P unbound; SPEC §18.10.3 lists P under M1c, and PLAN wins."
+  },
+  {
+   "id": "X-008",
+   "area": "M1 done-when",
+   "text": "The owner signs off a short walkthrough with screenshots of each room M1 builds (Booth, Voices, and Projects with each rail step), plus Settings and Search, and the sign-off is recorded in docs/STATUS.md with the date, the pack's folder, its manifest's SHA-256 and the commit.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 M1 (lines 1685–1686)",
+    "PLAN §15 M1 'Your time' (line 1688)"
+   ],
+   "spec_v1": [
+    "SPEC §18.11.3",
+    "SPEC §18.11.4",
+    "SPEC §9.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "ui/mock/shoot.ts shoots the gallery, the M0 app states and the session screens on the UI mock.",
+   "port": null,
+   "notes": "SPEC says only that the walkthrough reuses the shooter 'with room scripts added' and that e2e/shots.ts comes back with it. The Lab isn't built in M1, so it has no screenshot. Whether shots come from fakes or the real acceptance run is QX-7."
+  },
+  {
+   "id": "X-009",
+   "area": "Slices and exits",
+   "text": "M1 is built as three slices in order, M1a Booth, M1b one chapter end to end, M1c Review, and each slice exits only when the owner can use what it built for real work.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 (lines 1641–1642)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Each slice's own done-when (lines 1650, 1664–1667, 1681–1682) belongs to the slice gatherers. SPEC tags parts by slice but defines no slice exit."
+  },
+  {
+   "id": "X-010",
+   "area": "Slices and exits",
+   "text": "Every screen a slice adds follows PLAN §4 from its first version: the studio words, the look, one primary action, working defaults, waits on the button, visible status and cancellable long jobs.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 (line 1642)",
+    "PLAN §4 (lines 150–151)"
+   ],
+   "spec_v1": [
+    "SPEC §18 (introduction)",
+    "SPEC §18.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "M0's shell, primitives and Booth preview follow it (ui/src/shell, ui/src/kit).",
+   "port": null,
+   "notes": "No screen ships in a provisional style to be restyled later."
+  },
+  {
+   "id": "X-011",
+   "area": "Slices and exits",
+   "text": "The first-run checklist, the empty states, the Continue card and the notifications offer only what the running build has built: a step, action or alert for a later feature never appears, not even disabled or marked 'coming soon'.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 (lines 1642–1643)",
+    "PLAN §4.4 (lines 257–259)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "App.tsx mounts a placeholder drawer reading 'Settings arrive with the Settings drawer unit.' (ui/src/App.tsx), the kind of placeholder this rule forbids.",
+   "port": null,
+   "notes": "SPEC states the rule only for the Settings drawer ('no placeholder and no coming soon')."
+  },
+  {
+   "id": "X-012",
+   "area": "Slices and exits",
+   "text": "No M1 screen shows a control for a later milestone's feature: no Record, Clean up, Send to the Lab or quick speed, pitch and filter controls in the Booth; no Lab tab; no Mix step; no Keys, Budgets or LLM-stage section in Settings.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.2 (line 182)",
+    "PLAN §15 M2 (lines 1707–1713)",
+    "PLAN §15 M3 (lines 1736–1747)",
+    "PLAN §15 M4a (lines 1777–1779)",
+    "PLAN §15 M7 (lines 1853–1854)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §18.6.1",
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "M0's top bar has the Booth tab only (ui/src/shell/TopBar.tsx ROOM_TABS).",
+   "port": null,
+   "notes": "Derived from the preamble's 'offer only what's built'. SPEC tags tabs and Settings sections by milestone, but not the Booth's control set."
+  },
+  {
+   "id": "X-013",
+   "area": "Slices and exits",
+   "text": "Each slice is built and tested on fake workers first; no M1 test loads a real model, reaches the real lease or app home, or calls a paid API.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 (line 1576)",
+    "PLAN §2 rule 12 (lines 122–124)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 14",
+    "SPEC §9.1",
+    "SPEC §9.7",
+    "SPEC §9.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/conftest.py (socket guard, paid guard, path check); engine/tests/test_isolation.py; fault tests in engine/tests/scenarios/.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-014",
+   "area": "Slices and exits",
+   "text": "M1's real-GPU steps (the M1b chapter on Chatterbox, any smoke test or calibration render) run only after a check that the card is idle, with nothing else on the GPU; a wedged GPU stops everything until the owner restarts WSL.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §15 (lines 1577–1579)",
+    "PLAN §19.8 (lines 2013–2017)"
+   ],
+   "spec_v1": [
+    "SPEC §9.7.3",
+    "SPEC §17.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "tools/gpu_window.py (window runner; plans w1 and w2 only); engine/tests_gpu/.",
+   "port": null,
+   "notes": "SPEC §17.1 was written for M0's two windows; M1's real steps need their own plan entries. Claude may run them without asking (§19.8). The RoboStock exception is in 'Session rules'."
+  },
+  {
+   "id": "X-015",
+   "area": "Slices and exits",
+   "text": "No real paid call is made in M1: §19.5 is still open, and M1 needs no paid service.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §15 (line 1580)",
+    "PLAN §19.5 (lines 2088–2091)",
+    "PLAN §2 rule 7 (lines 106–108)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 8",
+    "SPEC §5.5.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/paid/guard.py; the engine never calls paid_guard.install() in fake or dev mode (followups-open.md:47, deferred to M2).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-016",
+   "area": "Slices and exits",
+   "text": "M1's exit updates docs/SPEC.md and docs/STATUS.md.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (line 1581)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12",
+    "SPEC §12.10.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none (a review step)",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-017",
+   "area": "Slices and exits",
+   "text": "M1's exit saves and commits a fixture database, engine/tests/fixtures/db/m1-exit.db with m1-exit.json, made by M1's fake scenarios and writing every table M1 uses.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (lines 1581–1582)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12",
+    "SPEC §12.10.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "tools/make_fixture_db.py refuses any milestone but m0 (make_fixture_db.py:152–153); m0-exit.db exists.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-018",
+   "area": "Slices and exits",
+   "text": "The schema upgrade passes on M0's fixture database: M1's engine opens m0-exit.db, the migrations succeed, quick_check is ok, dbcheck finds nothing, and the fixture's rows read back.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (lines 1581–1583)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12",
+    "SPEC §12.9.5",
+    "SPEC §12.10.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/test_db_upgrade.py runs over every committed m*-exit.db (with a filter for dbcheck's perf_stats sentinel, followups-open.md:51).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-019",
+   "area": "Slices and exits",
+   "text": "The schema upgrade passes on a copy of the latest live backup from the owner's real app home, run by the owner or with the owner's OK, never by a test.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (lines 1582–1583)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12",
+    "SPEC §12.10.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "No upgrade-check tool exists in tools/. dbcheck has no caller outside tests (followups-open.md:52).",
+   "port": null,
+   "notes": "SPEC names the tool twice: tools/check_upgrade.py (§9.12) and tools/db_upgrade_check.py (§12.10.2); M0-PLAN.md:127 (E7) says M1 picks one. The real home has a database since the owner's real runs (2026-12-17 to 2026-12-22, STATUS.md:118–128), so the check is meaningful."
+  },
+  {
+   "id": "X-020",
+   "area": "Slices and exits",
+   "text": "A database one schema version newer than M1's engine is still refused at start with VP_ERROR db.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (lines 1581–1583)"
+   ],
+   "spec_v1": [
+    "SPEC §1.6",
+    "SPEC §9.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/test_db_upgrade.py (refusal case); engine/voxpop_engine/db.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-021",
+   "area": "Slices and exits",
+   "text": "Each slice exit also runs the exit checks (a fixture database per slice, and the upgrade check on the previous fixture and on the latest live backup), because the owner uses each slice on real data before the next slice's migrations arrive.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 (lines 1575, 1581–1583)",
+    "PLAN §15 M1 (lines 1641–1642)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.2"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "tools/make_fixture_db.py (m0 only).",
+   "port": null,
+   "notes": "Derived, not stated in PLAN: a slice that is 'usable when it exits' gets real data. Suggested fixtures: m1a-exit.db, m1b-exit.db and m1-exit.db. Decide in the spec."
+  },
+  {
+   "id": "X-022",
+   "area": "Slices and exits",
+   "text": "Any M1 schema change is a new numbered migration (migration 1 is frozen since M0's exit fixture), and each passes SPEC §12.9.5 on every earlier fixture, including its premigrate backup.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.3 (lines 346–348)",
+    "PLAN §15 (lines 1581–1583)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.1",
+    "SPEC §12.9.2",
+    "SPEC §12.9.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/db.py (MIGRATIONS, premigrate backup at db.py:169 and 179–184); engine/voxpop_engine/backup.py.",
+   "port": null,
+   "notes": "Schema v1 already holds every table up to M1 (SPEC §12.1), and §12.9.6 plans no M1 migration, so M1 may need few or none."
+  },
+  {
+   "id": "X-023",
+   "area": "Slices and exits",
+   "text": "Before the first migration runs on the owner's real database, the engine reads the stored library path before opening the database, so the premigrate backup lands in the library's Backups folder.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 346–348)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.1",
+    "SPEC §13.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Open follow-up (followups-open.md:70, raised by engine-startup).",
+   "port": null,
+   "notes": "Blocks the first M1 slice that adds a migration."
+  },
+  {
+   "id": "X-024",
+   "area": "Owner time and prerequisites",
+   "text": "No M1 code starts until the owner has reviewed M1's SPEC sections and its unit plan.",
+   "kind": "rule",
+   "plan": [
+    "docs/build/m1-planning/README.md:4–5",
+    "docs/STATUS.md:129–131"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-025",
+   "area": "Owner time and prerequisites",
+   "text": "M1's plan gives the owner's time as estimates, and building carries on with fakes while the owner schedules windows and listening sessions.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 (lines 1584–1585)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-026",
+   "area": "Owner time and prerequisites",
+   "text": "M1's plan budgets 2–3 hours of the owner's time to label the calibration set of about 300 segments (M1c).",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 'Your time' (line 1687)",
+    "PLAN §15 M1c (lines 1674–1675)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The targets must be confirmed before labelling starts (QX-2)."
+  },
+  {
+   "id": "X-027",
+   "area": "Owner time and prerequisites",
+   "text": "M1's plan budgets about 1.2 times the runtime of each chapter the owner proof-listens.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 'Your time' (lines 1687–1688)",
+    "PLAN §9.5 (lines 819–820)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-028",
+   "area": "Owner time and prerequisites",
+   "text": "M1's plan budgets the owner's time for the walkthrough sign-off.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1 'Your time' (line 1688)"
+   ],
+   "spec_v1": [
+    "SPEC §18.11.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-029",
+   "area": "Owner time and prerequisites",
+   "text": "M0's pending owner steps that M1a depends on are scheduled before M1a's Engine room is built: the golden-set verdicts (about 15 min) and the capability A/B (about 10 min).",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:100–101",
+    "PLAN §2 rule 10 (lines 118–120)"
+   ],
+   "spec_v1": [
+    "SPEC §15.8",
+    "SPEC §17.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/capabilities/chatterbox.json: cfg_weight and exaggeration both 'fail' (no measurable effect), provisional under D13 until the owner's blind picks.",
+   "port": null,
+   "notes": "If neither passes, the parity Engine room has no controls; the spec must say what it shows then (hidden, or one line saying no control had a measurable effect)."
+  },
+  {
+   "id": "X-030",
+   "area": "Owner time and prerequisites",
+   "text": "The owner records the owner kit (r01, g01–g10, p01) into Library\\Lab\\m0-owner-kit\\ before M1 relies on it; until then the golden set stays 'parity-v1-builtin' and the H set stays unrecorded.",
+   "kind": "rule",
+   "plan": [
+    "docs/build/followups-open.md:141",
+    "docs/research/2026-12-16-gpu-window-1.md:22–24"
+   ],
+   "spec_v1": [
+    "SPEC §17.3",
+    "SPEC §16.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "tools/gpu_window.py (kit-check); engine/tests/fixtures/golden/parity-v1-builtin.json.",
+   "port": null,
+   "notes": "Without H, NQ's placement stays provisional (rule R1) until M1c's calibration re-decides it."
+  },
+  {
+   "id": "X-031",
+   "area": "Owner time and prerequisites",
+   "text": "The owner signs off M0's gallery, icon, splash and shot pack, recorded in docs/STATUS.md, before M1's screens build on that look.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M0 (lines 1597–1599, 1637–1638)",
+    "docs/build/followups-open.md:148"
+   ],
+   "spec_v1": [
+    "SPEC §18.11.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/gallery/, ui/mock/shoot.ts; docs/STATUS.md has no sign-off record.",
+   "port": null,
+   "notes": "SPEC §18.11.4 says M0 can't exit without it, yet STATUS.md records M0 complete without it."
+  },
+  {
+   "id": "X-032",
+   "area": "Owner time and prerequisites",
+   "text": "The owner reviews M0's 'decided by Claude' items and docs/build/spec-errata/, and commits M0, before M1's units change the same files.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:102–103"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "The owner last committed on 2026-12-15 (da9a21c); 73 paths are uncommitted on 2026-12-22 (git status: later M0 units, the GPU windows' fixes, done files and errata).",
+   "port": null,
+   "notes": "Keeps the owner's review of M0 separate from M1's changes."
+  },
+  {
+   "id": "X-033",
+   "area": "Ground rules",
+   "text": "No M1 code imports, calls, starts, stops or signals ChapterStream or LyreBird, or reads ChapterStream's database or voices; ported ChapterStream code is a copy in VoxPop's repo that cites its source path.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 1 (lines 73–76)",
+    "PLAN §19.3 (lines 2004–2005)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 1",
+    "SPEC §1.7.2",
+    "SPEC §1.8.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/test_hygiene.py flags 'repos/ChapterStream' paths and the sister app's names outside docs/.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-034",
+   "area": "Ground rules",
+   "text": "Each slice that adds routes, fields or events bumps API v1's minor version, adds a row to the change log, and regenerates docs/api/openapi-v1.json, which a T0 test compares with the app.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 1 (lines 76–77)",
+    "PLAN §5.1 (lines 290–291)"
+   ],
+   "spec_v1": [
+    "SPEC §1.6",
+    "SPEC §6.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "tools/export_openapi.py; docs/api/openapi-v1.json; engine/tests/test_openapi.py. The export lacks the `chip` field and event (followups-open.md:115).",
+   "port": null,
+   "notes": "Keeps the API usable by a later outside client (ChapterStream, §19.7)."
+  },
+  {
+   "id": "X-035",
+   "area": "Ground rules",
+   "text": "No M1 path falls back silently to the CPU, a paid API or another model; a fallback is refused with a reason, or shown and recorded as what actually ran.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §2 rule 2 (lines 80–81)",
+    "PLAN §6 Rule 6 (lines 530–532)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/takes.py refuses a take whose reported model, revision, device or precision differs from the request (MISMATCH_FIELDS, takes.py:39).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-036",
+   "area": "Ground rules",
+   "text": "No M1 check is skipped silently, and a check that didn't run (not_run) or couldn't measure (not_measurable) is never shown or counted as passed: NQ, the clip gate, chapter proof, mastering targets, pre-delivery QA, the ACX checks and health checks alike.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §2 rule 2 (line 82)",
+    "PLAN §15 M1a (line 1650)",
+    "PLAN §15 M1b (lines 1666–1667)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 3",
+    "SPEC §1.5.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/nq.py (gate v0 outcomes pass, listen, not_run; nq.py:40); kit/Badge.tsx shows 'Not checked' and 'Couldn't check' with a dashed border.",
+   "port": null,
+   "notes": "M1a's and M1b's done-whens both restate this; every new M1 check needs its explicit states."
+  },
+  {
+   "id": "X-037",
+   "area": "Ground rules",
+   "text": "Every M1 failure carries a human-readable reason that the UI shows (on the line, in a toast, in the chip or in the message log).",
+   "kind": "ux",
+   "plan": [
+    "PLAN §2 rule 2 (line 83)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 3",
+    "SPEC §1.5",
+    "SPEC §18.6.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/MessageLog.tsx, Toasts.tsx. Open: the UI's NQ reason text from reasons_json (followups-open.md:88).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-038",
+   "area": "Ground rules",
+   "text": "No M1 change loosens an NQ threshold to let a take pass; a threshold changes only with M1c's calibration data behind it, recorded per judge.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 3 (lines 84–85)",
+    "PLAN §15 M1c (lines 1679–1680)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/nq.py (gate v0).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-039",
+   "area": "Ground rules",
+   "text": "The manuscript is stored per revision and never altered by normalisation, the lexicon or edits; NQ compares a take with the expected spoken text, never with tags.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 4 (lines 86–88)",
+    "PLAN §4.1 (lines 163–164)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 5",
+    "SPEC §12.4.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Tables only (manuscript_revisions, blocks, block_texts, edits in engine/voxpop_engine/sql/schema_v1.sql); no code until M1b.",
+   "port": null,
+   "notes": "M0's expected text is the line as typed (SPEC §16.5)."
+  },
+  {
+   "id": "X-040",
+   "area": "Ground rules",
+   "text": "Takes and masters stay FLAC; each M1 deliverable (chapter files) is encoded once from its master, and its checks run on the decoded file.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 5 (lines 89–93)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Takes are written as FLAC (engine/voxpop_engine/takes.py).",
+   "port": null,
+   "notes": "Chapter files are M1b's Deliver (PLAN §15, lines 1652–1653)."
+  },
+  {
+   "id": "X-041",
+   "area": "Ground rules",
+   "text": "Every take M1 writes records who or what voiced it and how: engine, model revision, voice, environment lock, device, precision, seed and resolved settings, and each processing pass with its generative flag.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 6 (lines 94–98)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 7",
+    "SPEC §13.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/takes.py records the take's provenance.",
+   "port": null,
+   "notes": "M1a's uploaded clips and voices need the same for every second they contribute."
+  },
+  {
+   "id": "X-042",
+   "area": "Ground rules",
+   "text": "Every master M1 builds records, for each second, which take and which processing passes made it, with each pass's generative flag, in its manifest and sidecar.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 6 (lines 94–96)",
+    "PLAN §5.3 (lines 341–343)"
+   ],
+   "spec_v1": [
+    "SPEC §13.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none (masters arrive in M1b).",
+   "port": null,
+   "notes": "The narration record (PLAN line 99) is M2's."
+  },
+  {
+   "id": "X-043",
+   "area": "Ground rules",
+   "text": "Anything M1 adds to an environment, or any model it adds, comes from an official source pinned to an exact hash through a hash-checked lock, with install scripts read first; the parity environment is never installed into.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 8 (lines 109–115)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 9",
+    "SPEC §14.4",
+    "SPEC §14.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "setup/envs/*/env.lock.json; engine/tests/test_setup_scripts.py (no resolving installs).",
+   "port": null,
+   "notes": "New models also follow the owner's E: rule (see 'Session rules')."
+  },
+  {
+   "id": "X-044",
+   "area": "Ground rules",
+   "text": "Every tool and library M1 runs gets VoxPop's cache variables, so nothing lands in ~/.cache or a tool's default store, and no library downloads weights on first use.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §3 (line 145)",
+    "PLAN §2 rule 8 (line 113)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 2",
+    "SPEC §1.8.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/hostenv.py and helpers.tool_environment (helpers.py:104).",
+   "port": null,
+   "notes": "Matters for any new M1 library (e.g. librosa in the nq environment, SPEC §16.3)."
+  },
+  {
+   "id": "X-045",
+   "area": "Ground rules",
+   "text": "M1's engine-side code imports no torch, CUDA or model library: chapter proof's alignment runs in the nq worker, and mastering and encoding run as ffmpeg helpers.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.1 (lines 275, 284–285)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 10",
+    "SPEC §3.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/test_isolation.py asserts that `import torch` fails in the control environment.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-046",
+   "area": "Ground rules",
+   "text": "M1 never kills a process VoxPop didn't start, never kills a host inside a GPU section, and never runs wsl --shutdown.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §2 rule 9 (lines 116–117)",
+    "PLAN §6 Rule 5 (lines 509–519)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 11",
+    "SPEC §3.3",
+    "SPEC §10.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/helpers.py, lifecycle.py (sweep matched on VoxPop's own paths); fault tests scenarios/test_fault_hung_host.py and test_fault_engine_killed.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-047",
+   "area": "Ground rules",
+   "text": "An M1 control appears only after its capability test showed a measurable effect, and the API refuses any other parameter with param_not_supported.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §2 rule 10 (lines 118–120)",
+    "PLAN §15 M1a (line 1649)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 12",
+    "SPEC §8.6",
+    "SPEC §18.7.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/registry.py gates parameters from capabilities/chatterbox.json; scheduler.py refuses unknown parameters (param_not_supported).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-048",
+   "area": "Ground rules",
+   "text": "What M1 plays is what the default delivery preset produces: the Booth plays a take's preview through that preset, and Review plays the chapter master; any other audition is labelled as such.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 11 (line 121)",
+    "PLAN §4.2 (lines 196–197)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 13",
+    "SPEC §6.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "M0 plays the raw take FLAC through /api/v1/takes/{id}/audio; the /preview route is M1a (SPEC §6.4).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-049",
+   "area": "Ground rules",
+   "text": "M1 adds none of v1's exclusions: no writing of book content, no retailer upload, no video, no music or effects generation, no accounts or hosting, and no ChapterStream integration.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §1 (lines 63–69)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "A review step at each slice exit."
+  },
+  {
+   "id": "X-050",
+   "area": "Words",
+   "text": "M1's UI uses the studio words (Cast, Perform, Record, take, Circle, Fix, pickup, Review, Deliver, line) and never shows a code name (segment, render) where a studio word exists.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (lines 154–163)"
+   ],
+   "spec_v1": [
+    "SPEC §1.1.5",
+    "SPEC §18.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "M0's Booth says Perform and Take; it still shows raw work-item states such as 'dispatched' (followups-open.md:81).",
+   "port": null,
+   "notes": "SPEC §18.8.3 decided 'Performing ch 9 …' rather than PLAN §4.2's 'Rendering ch 9 …', which follows PLAN §4.1's own word rule."
+  },
+  {
+   "id": "X-051",
+   "area": "Words",
+   "text": "NQ verdicts read Pass, Listen or Retry (with 'Not checked' and 'Couldn't check'), and 'Review' names only the rail step, never a verdict.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (lines 164–165)"
+   ],
+   "spec_v1": [
+    "SPEC §1.1.5",
+    "SPEC §18.7.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/kit/Badge.tsx verdict words (Badge.tsx:38–42).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-052",
+   "area": "Words",
+   "text": "Where VoxPop can read a value (from the file, an earlier step or a default), the field arrives prefilled, so a default run needs no typing beyond the line or the file.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 167)",
+    "PLAN §4.2 (line 183)",
+    "PLAN §4.4 (line 260)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "PLAN: 'calm, fast and in control, never like filling in forms'. New project's book details are prefilled from the file (M1b; the full title record is M2)."
+  },
+  {
+   "id": "X-053",
+   "area": "Look",
+   "text": "M1 screens use only the M0 design tokens: graphite surfaces, off-white ink, amber as the one accent, teal only for playback (playhead, played part of a waveform, the line being heard), and green and red only for pass and fail.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (lines 170–172)"
+   ],
+   "spec_v1": [
+    "SPEC §18.3.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/index.css (tokens); ui/tests/tokens.test.ts (contrast, no hex colour in .ts/.tsx).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-054",
+   "area": "Look",
+   "text": "The ON AIR tally appears on no M1 screen; it arrives when M3 wires it to a live microphone.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 171)",
+    "PLAN §15 M3 (lines 1736–1737)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.1",
+    "SPEC §18.6.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/kit/OnAirTally.tsx (unwired; gallery only).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-055",
+   "area": "Look",
+   "text": "Rendering shows in the status chip ('Performing ch {k} · {done}/{total} · {eta}'), not in a separate banner.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 171)",
+    "PLAN §4.2 (lines 212–213)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/chip.py composes rows 17–19 (run wording and mastering are M1b).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-056",
+   "area": "Look",
+   "text": "M1's waveforms are drawn from the audio's real peaks at its true length, with the playhead and the played part in teal.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 173)",
+    "PLAN §15 M0 (lines 1599–1600)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §6.4",
+    "SPEC §18.3.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "audio.compute_peaks still returns LyreBird's JSON-pair form (followups-open.md:153–155); the /peaks route is M1a.",
+   "port": null,
+   "notes": "PLAN: 'big, honest waveforms and small VU meters'. VU meters arrive with recording (M3)."
+  },
+  {
+   "id": "X-057",
+   "area": "Look",
+   "text": "Inter is the UI face and JetBrains Mono the face for timecodes and machine values, both vendored; no font loads from a CDN.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 174)"
+   ],
+   "spec_v1": [
+    "SPEC §18.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/assets/fonts/ with fonts.lock.json; ui/tests/fonts.test.ts. No e2e check of document.fonts yet (followups-open.md:86).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-058",
+   "area": "Look",
+   "text": "Motion stays subtle and honours reduced motion, and a playhead still moves under reduced motion because its position is information.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.1 (line 173)"
+   ],
+   "spec_v1": [
+    "SPEC §18.3.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/lib/motion.ts. No reduce_motion setting yet (followups-open.md:89; not in settings.py's registry).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-059",
+   "area": "Rooms and shell",
+   "text": "Room tabs appear as each room lands: Booth and Voices in M1a, Projects in M1b; M1 has no Lab tab.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 178–185)",
+    "PLAN §15 M1 (lines 1644–1655)",
+    "PLAN §15 M4a (line 1777)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.1",
+    "SPEC §18.6.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/TopBar.tsx (ROOM_TABS: Booth only).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-060",
+   "area": "Rooms and shell",
+   "text": "The Booth stays the home room: a missing or unknown hash opens it.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 182)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/title.ts (roomFromHash).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-061",
+   "area": "Rooms and shell",
+   "text": "From M1b a book shows the rail Script → Cast → Perform → Review → Deliver, marking the current step, with Deliver limited to chapter files and no Mix step.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 183, 187–204)",
+    "PLAN §15 M1b (lines 1652–1653)",
+    "PLAN §15 M7 (lines 1853–1854)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §18.6.1",
+    "SPEC §6.14"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC reserves the breadcrumb and rail for M1b but specifies neither."
+  },
+  {
+   "id": "X-062",
+   "area": "Rooms and shell",
+   "text": "M1's Deliver step builds chapter files only, and shows no store eligibility, narration record or delivery profile before M2.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §15 M1b (lines 1652–1653)",
+    "PLAN §4.2 (lines 203–204)",
+    "PLAN §15 M2 (lines 1714–1721)"
+   ],
+   "spec_v1": [
+    "SPEC §6.14",
+    "SPEC §13.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC reserves exports (M1a takes, M1b chapter files) and deliveries (M2)."
+  },
+  {
+   "id": "X-063",
+   "area": "Rooms and shell",
+   "text": "The app mounts the real Settings drawer instead of App.tsx's placeholder, and the chip popover's 'GPU settings' opens it at Advanced › GPU.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 207–210)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.1",
+    "SPEC §18.8.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/SettingsDrawer.tsx is mounted only in the gallery; ui/src/App.tsx shows a placeholder drawer (followups-open.md:80).",
+   "port": null,
+   "notes": "An M1 shell task, needed before any slice adds a Settings section."
+  },
+  {
+   "id": "X-064",
+   "area": "Rooms and shell",
+   "text": "Settings gains a Defaults section showing the default narrator engine for new projects.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 207–210)",
+    "PLAN §19.20 (lines 2083–2085)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "settings.py has no default-narrator key.",
+   "port": null,
+   "notes": "QX-4 decides whether it is a setting or a choice in every new project."
+  },
+  {
+   "id": "X-065",
+   "area": "Rooms and shell",
+   "text": "Settings gains a Keyboard section listing the key map, matching the '?' help.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 207–210)",
+    "PLAN §4.3 (lines 225–234)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2",
+    "SPEC §18.10.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/lib/keyboard.ts KEY_MAP (one map, tagged by milestone).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-066",
+   "area": "Rooms and shell",
+   "text": "Settings › General gains 'Open the first-run checklist', and Settings › Paths lets the library path change through the checklist's library step.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 250–252)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2",
+    "SPEC §18.9.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "settings.py library_root_win; Paths are read-only in M0 (SettingsDrawer.tsx).",
+   "port": null,
+   "notes": "SPEC names both rows but gives no contract for moving an existing library (§13, M1+)."
+  },
+  {
+   "id": "X-067",
+   "area": "Rooms and shell",
+   "text": "Settings gains Storage and Backups (M1b): 'Back up now', restore, the quarantine's size with 'Delete quarantined files', what the next purge would delete, and the steps to give disk space back.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (lines 207–210)",
+    "PLAN §5.3 (lines 346–358)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7",
+    "SPEC §13.8",
+    "SPEC §13.9",
+    "SPEC §13.10"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "settings.py has the purge and disk keys; no Storage section.",
+   "port": null,
+   "notes": "SPEC §13 names these rows, but §18.9.2's section table omits Storage and Backups."
+  },
+  {
+   "id": "X-068",
+   "area": "Rooms and shell",
+   "text": "Settings shows no Keys, Budgets or LLM-stage section in M1.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.2 (lines 207–210)",
+    "PLAN §15 M2 (lines 1709–1713)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "settings.py already registers paid_mode_*, llm_stages and price keys; none is shown.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-069",
+   "area": "Rooms and shell",
+   "text": "Ctrl+K search (M1b) finds any line, take, voice or project from every room, also while typing.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.2 (line 211)",
+    "PLAN §15 M1b (line 1655)"
+   ],
+   "spec_v1": [
+    "SPEC §18.10.3",
+    "SPEC §18.6.1",
+    "SPEC §12.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "segments_fts in engine/voxpop_engine/sql/schema_v1.sql; ui/src/lib/keyboard.ts binds Ctrl+K to 'search' (M1b) with no handler.",
+   "port": null,
+   "notes": "SPEC indexes only lines (segments_fts) and lists no search route in §6.14."
+  },
+  {
+   "id": "X-070",
+   "area": "Rooms and shell",
+   "text": "The status chip stays visible on every M1 screen, in plain words with the queue and GPU-memory figures, and gains M1b's run wording, mastering state and Cancel run action.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 212–214)",
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.3",
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/chip.py (rows 1–20, mastering at chip.py:308, cancel_run at chip.py:200); ui/src/shell/StatusChip.tsx. The chip is fed only partly (followups-open.md:61).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-071",
+   "area": "Rooms and shell",
+   "text": "Lease and foreign-GPU details come forward only when they block work; the chip popover shows VRAM per model, the lease and the NQ worker, and no spend block before M2.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.2 (lines 214–215)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/ChipPopover.tsx.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-072",
+   "area": "Rooms and shell",
+   "text": "The window title carries progress and problems ('{n}% · VoxPop', 'Needs you · VoxPop'), so a minimised run shows on the taskbar.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/shell/title.ts (windowTitle).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-073",
+   "area": "Simplicity",
+   "text": "Defaults work with no tuning: on fakes, an e2e run from dropping a manuscript to an approved master uses only defaults and needs no Engine room.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 219)",
+    "PLAN §15 M1 (lines 1683–1684)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The automated twin of the acceptance run (see 'M1 done-when')."
+  },
+  {
+   "id": "X-074",
+   "area": "Simplicity",
+   "text": "Engine settings sit behind an 'Engine room' disclosure, closed by default, that lists only controls whose capability test passed.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (lines 219–220)",
+    "PLAN §15 M1a (line 1649)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none (M1a)",
+   "port": null,
+   "notes": "SPEC maps ParamSpec types to controls but doesn't specify the disclosure."
+  },
+  {
+   "id": "X-075",
+   "area": "Simplicity",
+   "text": "A button whose action will wait for a model load, a reload after the idle unload, a host switch or queued work says so on the button before it is pressed, from the engine's estimate (e.g. 'Perform · loads Chatterbox, about 2 min').",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (lines 221–224)",
+    "PLAN §6 Rule 2 (lines 427–430)",
+    "PLAN §15 M1a (line 1649)"
+   ],
+   "spec_v1": [
+    "SPEC §6.12",
+    "SPEC §10.5.5",
+    "SPEC §18.7.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "kit/Button.tsx has the `note` prop (Button.tsx:66–67); no /api/v1/estimates route yet (M1a); the perf store's load and lifecycle medians aren't recorded yet (followups-open.md:50).",
+   "port": null,
+   "notes": "The parity model's expected load is 137 s (capabilities/chatterbox.json). Applies to Review's R and to chapter renders too, not only the Booth."
+  },
+  {
+   "id": "X-076",
+   "area": "Simplicity",
+   "text": "No wait or ETA is invented: with no measured basis a button or the chip shows no time, never a guess.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 221)"
+   ],
+   "spec_v1": [
+    "SPEC §6.12",
+    "SPEC §18.7.2",
+    "SPEC §18.8.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "chip.py leaves eta_s null without a measured basis.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-077",
+   "area": "Simplicity",
+   "text": "A chapter-scale action shows its expected duration from learned speed, beside the proof-listening time (about 1.2 times the runtime per pass).",
+   "kind": "ux",
+   "plan": [
+    "PLAN §9.5 (lines 819–820)",
+    "PLAN §4.3 (lines 221–224)"
+   ],
+   "spec_v1": [
+    "SPEC §6.12"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §6.12 reserves chapter.render estimates for M1b without the proof-listening figure."
+  },
+  {
+   "id": "X-078",
+   "area": "Simplicity",
+   "text": "Review is keyboard-first and plays the chapter straight through by default.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 225)",
+    "PLAN §9.7 (line 864)"
+   ],
+   "spec_v1": [
+    "SPEC §18.10.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none (M1c)",
+   "port": null,
+   "notes": "The keys themselves are in 'M1 done-when'."
+  },
+  {
+   "id": "X-079",
+   "area": "Simplicity",
+   "text": "Every M1 shortcut can be found: its control's title shows it, aria-keyshortcuts names it, and '?' opens keyboard help listing every key of the current scope.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (lines 225–234)"
+   ],
+   "spec_v1": [
+    "SPEC §18.10.2",
+    "SPEC §18.10.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/lib/keyboard.ts binds '?' to 'help' (milestone M1) with no help panel.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-080",
+   "area": "Long jobs",
+   "text": "The spec lists M1's long jobs, each with how it shows progress and where it is cancelled: manuscript import and parsing, segmentation, a chapter render run, NQ checks, mastering, chapter proof and its alignment, pre-delivery QA, chapter-file export, clip upload with its analysis and Whisper check, voice preparation, a model load or switch, backups and restore, reconcile and deep verify, the purge, and the calibration run.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.3 (line 235)",
+    "PLAN §15 M1 (line 1685)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Work items and their cancel route (routes/booth.py:358); queue pause and resume.",
+   "port": null,
+   "notes": "CPU proof of a 25-minute chapter takes about 23 minutes at the CPU judge's RTF of 0.91 (gpu-window-1.md:32), so the proof is a long job in its own right."
+  },
+  {
+   "id": "X-081",
+   "area": "Long jobs",
+   "text": "The spec defines 'long job' by a measurable rule (for example, anything queued or expected to take over 2 s), and every job above it gets progress and a Cancel.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "PLAN gives no threshold; the 2 s figure is a suggestion."
+  },
+  {
+   "id": "X-082",
+   "area": "Long jobs",
+   "text": "Cancelling GPU work stops at the next line boundary, or sooner through the engine's per-step hook, and never kills the host.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 513–514)"
+   ],
+   "spec_v1": [
+    "SPEC §8.11",
+    "SPEC §10.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "gpu_worker.py cancel handling; engine/tests/scenarios/test_fault_foreign_holder.py cancels a line during its lease wait (lines 119–132).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-083",
+   "area": "Long jobs",
+   "text": "A cancelled job keeps the work it finished (takes, masters) and marks its own unfinished output cancelled, never done or passed.",
+   "kind": "data",
+   "plan": [
+    "PLAN §2 rule 2 (lines 82–83)",
+    "PLAN §9.5 (line 811)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "work_items.status includes cancelled (engine/voxpop_engine/sql/schema_v1.sql:570); states.py.",
+   "port": null,
+   "notes": "SPEC covers work items; jobs outside the queue (import, proof, QA, backups) need the same."
+  },
+  {
+   "id": "X-084",
+   "area": "Long jobs",
+   "text": "Cancelling a run asks once and says what will not be performed ('Cancel the rest of this run? The current line finishes first; {n} lines won't be performed.').",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.3 (line 235)"
+   ],
+   "spec_v1": [
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "cancel_run in chip.py; the confirmation text isn't built (M1b).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-085",
+   "area": "First run, empty rooms and coming back",
+   "text": "First launch opens a one-page checklist; every step can be skipped, and the checklist reopens from Settings › General.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 250–251)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC reserves the checklist for M1 but gives no contract: its steps, how 'first launch' is detected, and what 'skipped' stores."
+  },
+  {
+   "id": "X-086",
+   "area": "First run, empty rooms and coming back",
+   "text": "M1's checklist has the library step, prefilled with C:\\Users\\david\\Music\\VoxPop, which stores the library path the engine then uses.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (line 252)",
+    "PLAN §3 (line 143)",
+    "PLAN §19.4 (line 2006)"
+   ],
+   "spec_v1": [
+    "SPEC §1.8.1",
+    "SPEC §4.3",
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "settings.py library_root_win (default C:\\Users\\david\\Music\\VoxPop); config.py's precedence. config.Paths.library_dir still uses the old Library/ layout (followups-open.md:66).",
+   "port": null,
+   "notes": "SPEC: 'changing the library comes with the first-run checklist (M1)'. Moving an existing library is SPEC §13's (M1+)."
+  },
+  {
+   "id": "X-087",
+   "area": "First run, empty rooms and coming back",
+   "text": "M1's checklist has the engines step: Chatterbox parity and the NQ checker, each found by checks that never touch the GPU (environment built and matching its lock, pinned weights present), with its state in words.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 253–254)"
+   ],
+   "spec_v1": [
+    "SPEC §9.7.2",
+    "SPEC §14.7",
+    "SPEC §18.9.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/envcheck.py; POST /api/v1/engines/{key}/check; the Settings Engines rows (SettingsDrawer.tsx).",
+   "port": null,
+   "notes": "SPEC says the checklist reuses the Engines rows and the self-check, without a contract of its own."
+  },
+  {
+   "id": "X-088",
+   "area": "First run, empty rooms and coming back",
+   "text": "M1's checklist has no 'Install · size · time' button: one-click install comes with M4a's engine kit, and a missing environment shows the setup command instead.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.4 (lines 253–254)",
+    "PLAN §15 M4a (lines 1768–1769)"
+   ],
+   "spec_v1": [
+    "SPEC §6.8",
+    "SPEC §18.9.2",
+    "SPEC §18.9.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "Settings' Engines row shows 'Not installed — run setup/setup-engine.sh {key}' (SPEC §18.9.3).",
+   "port": null,
+   "notes": "SPEC disagrees with itself: §6.8 gives the `install` field to M1b for the checklist; §18.9.2 puts the Install buttons in M4a. Both engines M1 needs are already installed on this machine."
+  },
+  {
+   "id": "X-089",
+   "area": "First run, empty rooms and coming back",
+   "text": "M1's checklist has no keys step (keys arrive in M2) and no microphone check (M3).",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.4 (lines 255–256)",
+    "PLAN §15 M2 (lines 1711–1712)",
+    "PLAN §15 M3 (lines 1736–1738)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Follows from 'offer only what's built' (PLAN §15, line 1643)."
+  },
+  {
+   "id": "X-090",
+   "area": "First run, empty rooms and coming back",
+   "text": "The Booth with no voice offers one action, 'Upload a reference clip' (M1a), replacing M0's 'The first voice can be added in M1.'",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 257–259)",
+    "PLAN §15 M1a (lines 1647–1648)"
+   ],
+   "spec_v1": [
+    "SPEC §18.6.6",
+    "SPEC §18.7.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "ui/src/screens/booth/BoothPreview.tsx:258 shows 'No voices yet' / 'The first voice can be added in M1.' with no action.",
+   "port": null,
+   "notes": "The owner found real mode 'mostly a blank screen' on 2026-12-22 (STATUS.md:96–99). 'Record a voice' and 'Add a Google key' wait for their features (M3, M4b). req-m1a.json's QA-6 asks whether Chatterbox's built-in voice should appear as a preset, which would make this state rare."
+  },
+  {
+   "id": "X-091",
+   "area": "First run, empty rooms and coming back",
+   "text": "The Projects room with no project offers one action, 'Drop a manuscript' (M1b), and VoxPop proposes the project kind from the file; in M1 the only kind offered is a book.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (line 260)",
+    "PLAN §15 M7 (lines 1853–1854)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "PLAN's wording is 'Drop a manuscript or script'; scripts arrive in M7, so 'or script' waits."
+  },
+  {
+   "id": "X-092",
+   "area": "First run, empty rooms and coming back",
+   "text": "The Voices room with no voice offers exactly one action (the spec picks it; 'Upload a reference clip' matches the Booth).",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (line 257)",
+    "PLAN §4.2 (line 184)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "PLAN §4.4 names empty states for the Booth, Projects and Lab, not Voices."
+  },
+  {
+   "id": "X-093",
+   "area": "First run, empty rooms and coming back",
+   "text": "An empty room shows one icon, one title, one line and at most one action.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.4 (line 257)"
+   ],
+   "spec_v1": [
+    "SPEC §18.7.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "ui/src/kit/EmptyState.tsx.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-094",
+   "area": "First run, empty rooms and coming back",
+   "text": "Coming back, the Booth opens with a Continue card naming the active project and its next step, once projects exist (M1b).",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (line 262)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1",
+    "SPEC §10.10.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Before M1b there is nothing to continue, so the card doesn't appear."
+  },
+  {
+   "id": "X-095",
+   "area": "First run, empty rooms and coming back",
+   "text": "After an overnight run the Continue card adds a summary: lines rendered, lines that need the owner's ear, failures, GPU incidents, quarantined lines, and the time the GPU lane spent paused, hung or wedged.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 263–264)"
+   ],
+   "spec_v1": [
+    "SPEC §10.10.7",
+    "SPEC §7.7"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC never defines which period 'overnight' covers (e.g. since the owner's last UI action, or runs that finished while unattended)."
+  },
+  {
+   "id": "X-096",
+   "area": "First run, empty rooms and coming back",
+   "text": "The overnight summary is stored, not kept in memory, so it survives VoxPop quitting itself after background work and shows on the next start's Continue card.",
+   "kind": "data",
+   "plan": [
+    "PLAN §4.4 (lines 262–264)"
+   ],
+   "spec_v1": [
+    "SPEC §7.7",
+    "SPEC §4.9"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "Alerts are held in memory only (evidence.py:1383, the newest 20 of the last 24 h).",
+   "port": null,
+   "notes": "SPEC §7.7 keeps the newest 20 alerts of the last 24 h, without saying they persist; §4.9's background mode quits when work ends."
+  },
+  {
+   "id": "X-097",
+   "area": "First run, empty rooms and coming back",
+   "text": "Incidents, a paused GPU lane and finished runs each raise one notification: from the tray while no window is open, otherwise an in-app toast plus a Chrome notification while the window is hidden.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 264–265)",
+    "PLAN §6 Rule 6 (line 535)"
+   ],
+   "spec_v1": [
+    "SPEC §7.7",
+    "SPEC §18.6.5",
+    "SPEC §4.9",
+    "SPEC §10.10.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "launcher/VoxPop.cs ShowAlerts shows the engine's alerts while no window is connected, gpu_wedged always (VoxPop.cs:4802–4812; evidence.py ALWAYS_SHOWN); it ignores an alert's tray field (followups-open.md:83); ui/src/lib/notify.ts exists but nothing calls it.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-098",
+   "area": "First run, empty rooms and coming back",
+   "text": "M1b adds the run_finished and overnight alerts and Chrome notifications, with permission asked from a click and a 'Desktop notifications' switch in Settings.",
+   "kind": "feature",
+   "plan": [
+    "PLAN §4.4 (lines 263–265)"
+   ],
+   "spec_v1": [
+    "SPEC §7.7",
+    "SPEC §18.6.5",
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/evidence.py already defines the run_finished and overnight alert kinds and keys (evidence.py:163–171, 1324–1340), but nothing raises them; settings.py notify_desktop (settings.py:117); ui/src/lib/notify.ts.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-099",
+   "area": "Architecture and data",
+   "text": "A chapter render publishes incremental, throttled events (segments.delta, chapter.progress, work.summary); no event is built by reading the database, and the UI keeps per-chapter aggregates.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.2 (lines 324–325)"
+   ],
+   "spec_v1": [
+    "SPEC §7.3",
+    "SPEC §7.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/events.py coalescing (tests/test_events_coalesce.py). M1b needs an in-memory event path for chapter renders (followups-open.md:156).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-100",
+   "area": "Architecture and data",
+   "text": "A book's line list stays responsive at 2,500 lines, and per-line updates during a render don't redraw the whole list.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.3 (line 356)",
+    "PLAN §5.2 (lines 312–315)"
+   ],
+   "spec_v1": [
+    "SPEC §18.1"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC reserves a virtual list for M1b without a performance target."
+  },
+  {
+   "id": "X-101",
+   "area": "Architecture and data",
+   "text": "A take counts as recorded only once its database commit is flushed, so a crash or a WSL restart can't undo it.",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 346–347)"
+   ],
+   "spec_v1": [
+    "SPEC §12.2",
+    "SPEC §13.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "db.py sets synchronous=FULL (db.py:153); scenarios/test_fault_engine_killed.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-102",
+   "area": "Architecture and data",
+   "text": "Saving never holds the GPU: a host writes its audio after its GPU work and lease release, and the engine encodes the FLAC take and mirrors it in the background.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §5.2 (line 323)",
+    "PLAN §5.3 (lines 338–340)"
+   ],
+   "spec_v1": [
+    "SPEC §8.9.1",
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/gpu_worker.py writes the WAV after the GPU work (gpu_worker.py:20–21); takes.py encodes the FLAC.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-103",
+   "area": "Architecture and data",
+   "text": "The working set stays on WSL ext4, and only takes that matter (circled, approved, paid) are mirrored to the library, off the GPU's critical path (M1b).",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 335–340)"
+   ],
+   "spec_v1": [
+    "SPEC §13.2",
+    "SPEC §13.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none (mirroring is M1b).",
+   "port": null,
+   "notes": "Every later slice relies on it; the M1b gatherer owns the detail."
+  },
+  {
+   "id": "X-104",
+   "area": "Architecture and data",
+   "text": "Disk checks read the free space of C:, the WSL disk's drive, and a chapter render whose estimated disk use would cross the stop level is refused with the figures.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §5.3 (lines 356–358)",
+    "PLAN §17 (line 1935)"
+   ],
+   "spec_v1": [
+    "SPEC §13.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/disk.py; settings disk_warn_free_gb, disk_stop_free_gb and wsl_disk_drive.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-105",
+   "area": "Architecture and data",
+   "text": "The database is backed up daily (14 kept), before each migration, and when a chapter is approved (M1c); 'Back up now' and restore are in Settings (M1b).",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 346–348)"
+   ],
+   "spec_v1": [
+    "SPEC §13.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/backup.py (daily and premigrate built; approval, manual and prerestore defined but not wired).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-106",
+   "area": "Architecture and data",
+   "text": "At start-up and after a restore the database is reconciled with the files: a missing file marks its take 'audio missing', an approved segment is never regenerated on its own, and unknown files are quarantined, never deleted (M1b).",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 349–351)"
+   ],
+   "spec_v1": [
+    "SPEC §13.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/recovery.py (start-up recovery of the work set only).",
+   "port": null,
+   "notes": "Listed because every later slice relies on it."
+  },
+  {
+   "id": "X-107",
+   "area": "Architecture and data",
+   "text": "The retention purge keeps the circled take and the last 2 rejects per line, runs only after approval and an age floor, spares takes a manifest references and every Lab or pilot take, and keeps each purged take's row and recipe (M1b).",
+   "kind": "data",
+   "plan": [
+    "PLAN §5.3 (lines 352–355)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "settings purge_age_floor_days and purge_keep_rejects; no purge code.",
+   "port": null,
+   "notes": "Listed because every later slice relies on it."
+  },
+  {
+   "id": "X-108",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Every GPU-heavy action M1 adds (chapter renders, re-takes from Review, any GPU step of voice preparation or NQ) runs through the arbiter under lease v1, one at a time across the machine.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 1 (lines 401–416)"
+   ],
+   "spec_v1": [
+    "SPEC §10.3",
+    "SPEC §10.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/arbiter.py, lease.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-109",
+   "area": "GPU, lanes and unattended runs",
+   "text": "While a chapter renders, Booth and voice previews and Review re-takes go ahead of the chapter's next line, and the render carries on after them; nothing pre-empts a command in flight.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §6 Rule 1 (lines 404–405)",
+    "PLAN §9.5 (line 817)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.2",
+    "SPEC §10.5.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "arbiter.py priority classes recovery, interactive, production, background (arbiter.py:74–77).",
+   "port": null,
+   "notes": "Chapter renders and their retries are class production; Booth lines are interactive."
+  },
+  {
+   "id": "X-110",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A chapter render takes turns with LyreBird at line boundaries: when LyreBird waits for the lease, VoxPop lets it in after the current line before taking the lease again.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 1 (lines 414–415)",
+    "PLAN §6 Rule 4 (lines 478–481)"
+   ],
+   "spec_v1": [
+    "SPEC §10.3.7",
+    "SPEC §10.5.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/lease.py and arbiter.py (turn-taking); LyreBird's patch is committed (154858e).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-111",
+   "area": "GPU, lanes and unattended runs",
+   "text": "With NQ on the CPU, the judge runs beside the parity host, and admission counts both: the parity host's measured loading peak (5,329 MiB of RAM) and the CPU judge's (about 4.1 GB), within WSL's 27 GB and the 4 GB headroom.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 2 (lines 433–434)",
+    "PLAN §6 Rule 3 (lines 466–469)",
+    "PLAN §17 (line 1928)"
+   ],
+   "spec_v1": [
+    "SPEC §10.7",
+    "SPEC §16.4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/admission.py. Open: the headroom values aren't settings, and the perf store's RAM figures aren't wired (followups-open.md:48–50).",
+   "port": null,
+   "notes": "Figures: gpu-window-1.md:77–80 (parity host) and :234 (CPU judge's high-water mark 4,145.7 MB)."
+  },
+  {
+   "id": "X-112",
+   "area": "GPU, lanes and unattended runs",
+   "text": "The CPU NQ worker and every ffmpeg helper mark themselves first to go under memory pressure (oom_score_adj +500 and +700), so the kernel kills a helper, never the GPU host.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 3 (lines 470–471)"
+   ],
+   "spec_v1": [
+    "SPEC §10.7.4",
+    "SPEC §10.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The helpers exist, but neither raise_oom_score_adj(500) nor choom_argv(argv, 700) is called (followups-open.md:49).",
+   "port": null,
+   "notes": "Matters from M1b, when the CPU judge and mastering run beside the parity host for a whole chapter."
+  },
+  {
+   "id": "X-113",
+   "area": "GPU, lanes and unattended runs",
+   "text": "The render queue accounts for the CPU judge running beside generation (parity generation slowed by 30% and the judge ran at RTF 1.05): backpressure keeps the unchecked backlog bounded, and the ETA uses both measured rates.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §6 Rule 2 (lines 431–436)",
+    "PLAN §9.5 (lines 821–822)"
+   ],
+   "spec_v1": [
+    "SPEC §16.8",
+    "SPEC §10.5"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "No backpressure in engine/voxpop_engine/scheduler.py.",
+   "port": null,
+   "notes": "gpu-window-1.md:37–41: 'M1's scheduler should take it into account.'"
+  },
+  {
+   "id": "X-114",
+   "area": "GPU, lanes and unattended runs",
+   "text": "If M1c's calibration shows GPU fp16 is more accurate, NQ moves to a GPU host for every engine, and under Tier 1 a chapter renders in passes: TTS, then NQ, then retries.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §6 Rule 2 (lines 431–439)",
+    "PLAN §15 M1c (lines 1678–1679)"
+   ],
+   "spec_v1": [
+    "SPEC §10.6.1",
+    "SPEC §16.4",
+    "SPEC §16.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "settings nq_placement 'cpu' or 'gpu' (settings.py:118), read only at start (followups-open.md:59).",
+   "port": null,
+   "notes": "SPEC §16.4 leaves the pass scheduling to M1. A move changes chapter timing, and so the 'one sitting' estimate."
+  },
+  {
+   "id": "X-115",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A host switch or a reload after the idle unload is announced on the button with Now, After this chapter or Queue, and a host stays loaded for its minimum residency unless the owner forces a switch.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §6 Rule 2 (lines 427–430)",
+    "PLAN §9.5 (lines 817–818)"
+   ],
+   "spec_v1": [
+    "SPEC §10.5.3",
+    "SPEC §10.5.5",
+    "SPEC §6.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "arbiter.py implements after_chapter (arbiter.py:83, 416–420); Tier 1 confirm and switch_needed are deferred (followups-open.md:162).",
+   "port": null,
+   "notes": "In M1 a switch happens only if NQ moves to a GPU host; reloads happen after every idle unload."
+  },
+  {
+   "id": "X-116",
+   "area": "GPU, lanes and unattended runs",
+   "text": "The foreign-GPU guard runs before every context creation in M1's real runs, and a 'proceed while <app> is loaded (unproven)' choice is remembered per app and written into every incident note.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 4 (lines 483–492)",
+    "PLAN §19.13 (lines 2043–2047)"
+   ],
+   "spec_v1": [
+    "SPEC §10.8",
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/guard.py, foreign_apps.py; the gpu_guard_decisions setting.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-117",
+   "area": "GPU, lanes and unattended runs",
+   "text": "The guard's idle baseline is measured again on a truly idle card before M1's real chapter runs.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 4 (lines 485–486)",
+    "docs/research/2026-12-16-gpu-window-1.md:90–92",
+    "docs/STATUS.md:184–185"
+   ],
+   "spec_v1": [
+    "SPEC §10.8.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "gpu.idle_baseline is stored but the key isn't registered in settings.py (followups-open.md:41).",
+   "port": null,
+   "notes": "Window 1's baseline (2,676 MiB) includes the RoboStock worker's idle CUDA context."
+  },
+  {
+   "id": "X-118",
+   "area": "GPU, lanes and unattended runs",
+   "text": "An incident during a chapter render follows Rule 5: admission stops, every host stops, VRAM settles, a canary passes, lines in flight are requeued as infrastructure retries (at most 2 each, then quarantined), and the chapter carries on.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 495–502)"
+   ],
+   "spec_v1": [
+    "SPEC §10.9.2",
+    "SPEC §10.9.3",
+    "SPEC §10.9.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/incidents.py; scenarios/test_fault_cuda_incident.py and test_fault_poison_pill.py (Booth lines).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-119",
+   "area": "GPU, lanes and unattended runs",
+   "text": "M0's fault scenarios also pass with a chapter render in flight (production class), not only Booth lines: another app holds the lease, a CUDA incident, VRAM never settles, a line crashes its host twice, a hung host, the engine killed mid-write, and a restart mid-chapter.",
+   "kind": "test",
+   "plan": [
+    "PLAN §6 Rules 1 and 5 (lines 401–527)",
+    "PLAN §17 (line 1922)",
+    "PLAN §15 M1b (lines 1666–1667)"
+   ],
+   "spec_v1": [
+    "SPEC §9.11",
+    "SPEC §10.11.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/tests/scenarios/test_fault_*.py drive Booth (interactive) lines only.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-120",
+   "area": "GPU, lanes and unattended runs",
+   "text": "The engine records the time of the owner's last state-changing UI request, so breaker B2 (2 incidents in 60 minutes while unattended) protects unattended chapter renders.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 503–504)"
+   ],
+   "spec_v1": [
+    "SPEC §10.9.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "incidents.is_unattended (incidents.py:480) exists, but last_user_action is never recorded, so a live engine always counts as unattended (followups-open.md:40).",
+   "port": null,
+   "notes": "Must be fixed before the first unattended chapter render."
+  },
+  {
+   "id": "X-121",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A tripped breaker, a failed canary, a wedged GPU or a hung host during an unattended run pauses the GPU lane and notifies; resuming is the owner's action, and the canary runs first.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 503–508)",
+    "PLAN §6 Rule 6 (line 535)"
+   ],
+   "spec_v1": [
+    "SPEC §10.9.4",
+    "SPEC §10.9.6",
+    "SPEC §10.9.7",
+    "SPEC §10.10.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/incidents.py; launcher tray alerts.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-122",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A host that hangs during a chapter render is never killed: it is marked hung, GPU work stops, the lease stays held, and the owner chooses 'Keep waiting' or 'Stop it (may need a WSL restart, which you run)'.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 510–512)"
+   ],
+   "spec_v1": [
+    "SPEC §10.4",
+    "SPEC §18.8.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/scenarios/test_fault_hung_host.py; POST /api/v1/hosts/{host_key}/decision (routes/gpu.py:154).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-123",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Overnight runs survive sleep: VoxPop keeps Windows awake while busy, and if Windows sleeps anyway, admission stops at a line boundary and a canary passes in a fresh host after resume before the render continues.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 520–521)"
+   ],
+   "spec_v1": [
+    "SPEC §4.9",
+    "SPEC §10.9.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "launcher/VoxPop.cs SetKeepAwake and PowerModeChanged (VoxPop.cs:951, 4050); the engine's resume backstop (incidents.py, host_pool.py).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-124",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Closing the window during a render keeps the work running in the background by default, with a tray balloon saying so, and VoxPop quits when the work is done.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §4.4 (lines 262–265)",
+    "PLAN §5.1 (line 274)"
+   ],
+   "spec_v1": [
+    "SPEC §4.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "settings close_behaviour 'keep_running' (settings.py:115); launcher/VoxPop.cs background mode.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-125",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Quitting during a render drains ('Finishing the current line…' for up to that call's expected time, then the host counts as hung), and queued work stays queued, paused, for next time.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (lines 515–517)",
+    "PLAN §9.5 (line 811)"
+   ],
+   "spec_v1": [
+    "SPEC §4.10",
+    "SPEC §10.4",
+    "SPEC §18.8.3"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "chip.py:207 ('Finishing the current line…'); the engine's drain (protocol.py, __main__.py drain_seconds); the launcher's quit chain.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-126",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A restart mid-chapter comes back paused with circled and approved work intact, and resuming continues the chapter without re-rendering finished lines.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §9.5 (line 811)",
+    "PLAN §15 M1b (line 1666)"
+   ],
+   "spec_v1": [
+    "SPEC §10.9.9",
+    "SPEC §12.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/recovery.py; the lane starts paused with reason 'restart'.",
+   "port": null,
+   "notes": "SPEC covers the paused start; the chapter-level resume is M1b's."
+  },
+  {
+   "id": "X-127",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Idle hosts hold no CUDA context, and an idle model unloads after 10 minutes with its process exiting.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 1 (lines 417–421)",
+    "PLAN §6 Rule 3 (line 472)"
+   ],
+   "spec_v1": [
+    "SPEC §10.6.1",
+    "SPEC §10.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "host_pool.py IDLE_UNLOAD_S 600 (host_pool.py:74); T1 self-checks assert no context.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-128",
+   "area": "GPU, lanes and unattended runs",
+   "text": "M1 runs Tier 1, one GPU host process at a time; several engines stay loaded together only after a residency probe passes for that pair (M4), and two processes never generate at the same moment.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §3 (line 136)",
+    "PLAN §6 Rule 2 (lines 424–426, 457–458)",
+    "PLAN §19.14 (lines 2048–2052)"
+   ],
+   "spec_v1": [
+    "SPEC §10.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Tier 1 only (arbiter.py, host_pool.py); keep_models_loaded setting defaults to false.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-129",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Out of memory during a render is not an incident: VoxPop frees memory, unloads idle models and retries once.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 5 (line 527)"
+   ],
+   "spec_v1": [
+    "SPEC §10.7.5",
+    "SPEC §10.9.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "arbiter.py's oom retry with its retry id.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-130",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A wait for the lease or a shared card during a production run raises an info notice after 15 minutes, naming who holds the GPU.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §6 Rule 6 (line 534)",
+    "PLAN §6 Rule 1 (lines 412–413)"
+   ],
+   "spec_v1": [
+    "SPEC §10.10.7",
+    "SPEC §10.12"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/evidence.py and arbiter.py raise the long-wait notices.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-131",
+   "area": "GPU, lanes and unattended runs",
+   "text": "A changed driver, WSL kernel or torch/CUDA version pauses the lane at start and asks the owner to re-run the smoke tests or continue, so unattended renders never start on an unproven stack.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 6 (lines 536–537)"
+   ],
+   "spec_v1": [
+    "SPEC §10.10.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "The version record exists; settings.py doesn't register gpu.versions (followups-open.md:41).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-132",
+   "area": "GPU, lanes and unattended runs",
+   "text": "Every load and line logs device, load time, generation time, RTF, peak VRAM, RAM and errors, and a line whose RTF passes twice its median is flagged as a possible memory spill.",
+   "kind": "perf",
+   "plan": [
+    "PLAN §6 Rule 6 (line 533)",
+    "PLAN §6 Rule 3 (lines 473–475)"
+   ],
+   "spec_v1": [
+    "SPEC §10.7.6",
+    "SPEC §10.12",
+    "SPEC §8.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "Telemetry from the hosts; the perf store and SpillWatch's median aren't wired (followups-open.md:49–50).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-133",
+   "area": "Claude and GPT",
+   "text": "M1 makes no Claude or GPT call and builds no LLM stage: NQ gate v1 is Whisper alone with every uncertain mismatch sent to Review, and the text-prep passes (front and back matter, the pronunciation scan, heteronyms) arrive with M2's 'Prepare script'.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §14 (lines 1522–1535)",
+    "PLAN §15 M1a (lines 1645–1646)",
+    "PLAN §15 M2 (lines 1709–1713)",
+    "PLAN §15 M6 (lines 1836–1837)"
+   ],
+   "spec_v1": [
+    "SPEC §5.5.7",
+    "SPEC §6.13"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "No anthropic or openai package in setup/envs/control/requirements.in; paid/guard.py makes paid SDK constructors raise in tests, fake and dev mode.",
+   "port": null,
+   "notes": "NQ adjudication by an LLM is M6. PLAN §1: Claude and GPT never write the book."
+  },
+  {
+   "id": "X-134",
+   "area": "Claude and GPT",
+   "text": "M1 adds no LLM router, keys form, budget or spend meter, and no 'ant auth login' step: Settings shows no Keys or LLM-stage section, and the first-run checklist has no keys step.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §14 (lines 1505–1507, 1545–1554)",
+    "PLAN §4.4 (line 255)",
+    "PLAN §15 M2 (lines 1711–1713)"
+   ],
+   "spec_v1": [
+    "SPEC §6.13",
+    "SPEC §18.9.2",
+    "SPEC §5.4.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-135",
+   "area": "Claude and GPT",
+   "text": "Where PLAN gives an LLM a part in an M1 feature, M1 ships the deterministic part only and shows no LLM control: the lexicon is filled by hand and by rules, and heteronyms get no disambiguation pass.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §9.2 (lines 750–752)",
+    "PLAN §15 M1b (lines 1653–1654)",
+    "PLAN §15 M2 (lines 1709–1711)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "So in M1 a heteronym misread is caught only by the owner's listening; M1c reports heteronym misses without gating them (PLAN §15, lines 1677–1678)."
+  },
+  {
+   "id": "X-136",
+   "area": "Claude and GPT",
+   "text": "Tests, fake mode and dev mode still refuse every paid SDK constructor, and M1 adds no paid SDK to the control environment.",
+   "kind": "test",
+   "plan": [
+    "PLAN §14 (line 1543)",
+    "PLAN §2 rule 7 (lines 106–108)"
+   ],
+   "spec_v1": [
+    "SPEC §5.5.2",
+    "SPEC §9.7.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/conftest.py's paid guard; engine/voxpop_engine/paid/guard.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-137",
+   "area": "Claude and GPT",
+   "text": "Every new M1 route, event, log line, error, backup and worker environment keeps secrets out: errors and logs pass the redaction filter, and workers get only the allowlisted environment.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §14 (lines 1555–1558)",
+    "PLAN §18 (lines 1990–1993)"
+   ],
+   "spec_v1": [
+    "SPEC §5.4.3",
+    "SPEC §5.4.4",
+    "SPEC §5.4.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/redact.py; hostenv.py (allowlist). Open: 500 handlers should use redact.new_error_ref() (followups-open.md:68).",
+   "port": null,
+   "notes": "The key store itself is M2's."
+  },
+  {
+   "id": "X-138",
+   "area": "Port ledger",
+   "text": "SPEC gains the port ledger it doesn't yet have: one row per module in both audits' port-verdict tables, each mapped to a VoxPop section and milestone, or marked 'Dropped: reason'.",
+   "kind": "data",
+   "plan": [
+    "PLAN §16 (lines 1898–1901)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Tables: docs/research/2026-12-04-chapterstream-narration-nq-audit.md:345–375 and 2026-12-04-chapterstream-soundbooth-post-audit.md:378–415. Extra rows the review asked for: plan-review.md:1168–1175. SPEC v1 only refers to the ledger (§9.12)."
+  },
+  {
+   "id": "X-139",
+   "area": "Port ledger",
+   "text": "M1's exit closes every ledger row mapped to M1: each names the VoxPop file it was ported to, or the milestone it moved to and why.",
+   "kind": "done_when",
+   "plan": [
+    "PLAN §15 (lines 1582–1583)",
+    "PLAN §16 (lines 1900–1901)"
+   ],
+   "spec_v1": [
+    "SPEC §9.12"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "A review step at sign-off."
+  },
+  {
+   "id": "X-140",
+   "area": "Port ledger",
+   "text": "The first ledger records M0's rows as closed, since M0 exited without a ledger: the Chatterbox server patches and model download, the launch and setup scripts (adapted into the parity environment's clone), and requirements.txt (replaced by pinned locks).",
+   "kind": "data",
+   "plan": [
+    "PLAN §16 (lines 1900–1901)",
+    "PLAN §15 M0 (lines 1601–1603)"
+   ],
+   "spec_v1": [
+    "SPEC §15.3",
+    "SPEC §14.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/backends/chatterbox_patches.py; setup/envs/chatterbox/.",
+   "port": "tools/chatterbox_server/server.py, download_model.py, launch.sh, launch_pool.sh, setup_env.sh, requirements.txt",
+   "notes": "launch_pool.sh's two-instance pool isn't ported: VoxPop runs one host at a time (Tier 1)."
+  },
+  {
+   "id": "X-141",
+   "area": "Port ledger",
+   "text": "M1a's candidate rows are confirmed in the ledger and closed at M1a's exit: the NQ scorer (gate v1), the clip gate, the composite and primary reference rules, the Soundbooth endpoints and page (the Voices room), the NQ badge, and the Chatterbox piece loop with gap excision and seam stitching.",
+   "kind": "data",
+   "plan": [
+    "PLAN §15 M1a (lines 1644–1649)"
+   ],
+   "spec_v1": [
+    "SPEC §16.5",
+    "SPEC §15.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "M0 built its own VerdictBadge (ui/src/kit/Badge.tsx), which may replace NqBadge.tsx.",
+   "port": "backend/services/narration_quality.py; backend/services/soundbooth_clips.py; backend/services/soundbooth_profiles.py; backend/routers/soundbooth.py; frontend/app/soundbooth/page.tsx; frontend/components/NqBadge.tsx, frontend/lib/nq.ts; backend/services/soundbooth_engine.py",
+   "notes": "Mapping derived from PLAN M1a's scope; soundbooth_engine.py may split between M1a (take path) and M1b (assembly). The 'Generate a Chatterbox clip' row (plan-review.md:1169) belongs here too."
+  },
+  {
+   "id": "X-142",
+   "area": "Port ledger",
+   "text": "M1b's candidate rows are confirmed and closed at M1b's exit: import, spoken-form normalisation and chunking, the deterministic dictionary and acronym expansion, the chunk state machine with assembly and anchor rebuild, anchors and MP3 durations, two-pass loudnorm, loudness and the ACX checks, the narration runner, the room-tone and bed-loop logic, the respelling rule, and the dictionary pipeline test.",
+   "kind": "data",
+   "plan": [
+    "PLAN §15 M1b (lines 1652–1663)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/document_text.py; backend/services/book_import/parse.py; backend/services/tts_service.py (chunk_text, preprocess_text, number and date handling, two-pass loudnorm); backend/services/tts_script_prep.py; backend/services/podcast_narrator.py (dictionary regex, chunking); backend/services/chapter_narration.py; backend/services/narration_anchors.py; backend/services/audio_duration.py; backend/services/loudness.py; backend/services/acx_audio.py; backend/routers/batch_producer.py (narration runner); backend/services/segment_ambient_mixer.py (room tone); backend/audio/loop_and_level.py; backend/services/sof_pronunciation.py; backend/scripts/test_pron_dict_pipeline.py; backend/services/chunk_store.py, job_store.py, feature_flags.py (rewritten as VoxPop's transactions, queue and config); backend/routers/chapter_narration.py, backend/routers/audio.py (rewritten as local routes)",
+   "notes": "Uncertain: whether the constant bed reuses segment_ambient_mixer.py's room-tone logic and loop_and_level.py, or is new."
+  },
+  {
+   "id": "X-143",
+   "area": "Port ledger",
+   "text": "M1c's candidate rows are confirmed and closed at M1c's exit: the narration tab's chunk, retry and edit flow with its 'why?' panel and verdicts, the ACX badge, and the calibration report.",
+   "kind": "data",
+   "plan": [
+    "PLAN §15 M1c (lines 1669–1680)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "frontend/components/story/NarrationTab.tsx (with its AcxBadge); frontend/components/story/NarrationSettings.tsx; backend/scripts/analyze_narration_quality.py",
+   "notes": "NarrationTab's useRecorder belongs to M3."
+  },
+  {
+   "id": "X-144",
+   "area": "Port ledger",
+   "text": "Rows that stay open past M1 are re-mapped explicitly, each with its milestone: e.g. pitch and pitch calibration (M2 or M6), the guided recording script and manual takes (M3), dialogue attribution (M6), Google TTS (M4b), filters and FilterPicker (Post, §12), and the podcast and show modules (M7).",
+   "kind": "data",
+   "plan": [
+    "PLAN §15 M2 (lines 1703–1706)",
+    "PLAN §15 M3 (lines 1736–1749)",
+    "PLAN §15 M6 (lines 1833–1839)",
+    "PLAN §15 M7 (lines 1853–1856)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_pitch.py, voice_pitch_calibration.py, soundbooth_script.py, dialogue_attribution.py, multi_voice_narration.py, google_tts.py, scene_directions.py; frontend/components/FilterPicker.tsx",
+   "notes": "Whether gate v1 already ports the pitch penalty (PLAN §18, line 1964) is for the M1a spec."
+  },
+  {
+   "id": "X-145",
+   "area": "Port ledger",
+   "text": "Dropped rows carry their reason and the owner's sign-off: Read Aloud, Azure TTS, ChapterStream's Kokoro path, ElevenLabs' Projects API and stock-voice list, the breath gate and static de-ess EQ as defaults (optional Post filters instead), the 25 Serially voices, every module the audits mark Skip, and music_generator.py, because VoxPop never calls another app.",
+   "kind": "data",
+   "plan": [
+    "PLAN §16 (lines 1902–1915)",
+    "PLAN §19.16 (lines 2061–2064)",
+    "PLAN §19.3 (lines 2004–2005)",
+    "PLAN §1 (line 67)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/audio/music_generator.py; the Skip modules (e.g. backend/services/media_storage.py, gpu_hosts.py, book_import/__init__.py, extract.py)",
+   "notes": "The soundbooth audit marks music_generator.py 'Adapt'; dropping it follows PLAN §1 (LyreBird makes music; VoxPop imports its files) and rule 1. Flag it at sign-off."
+  },
+  {
+   "id": "X-146",
+   "area": "Risks",
+   "text": "M1's chapter renders keep every mitigation of the WSL CUDA risk unchanged: the machine-wide lease, one GPU-heavy action at a time, Tier 1, incident handling with kernel-log capture, the resumable queue, and no kill inside a GPU section.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §17 (line 1922)"
+   ],
+   "spec_v1": [
+    "SPEC §10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "lease.py, arbiter.py, incidents.py, evidence.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-147",
+   "area": "Risks",
+   "text": "The parity environment stays frozen (never rebuilt or installed into), and the golden set stays its regression baseline, compared by duration, WER and speaker similarity within tolerances, never by hash.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §17 (line 1925)",
+    "PLAN §7 Notes (lines 596–597, 609–613)"
+   ],
+   "spec_v1": [
+    "SPEC §14.6",
+    "SPEC §15.10"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "setup/envs/chatterbox/ (cloned); engine/tests/fixtures/golden/parity-v1-builtin.json.",
+   "port": null,
+   "notes": "The golden set is the built-in-voice version until the owner kit exists."
+  },
+  {
+   "id": "X-148",
+   "area": "Risks",
+   "text": "M1 generates segment by segment within the engine's safe length (350 characters for parity), never a whole chapter in one call.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §17 (line 1926)",
+    "PLAN §9.4 (lines 794–798)"
+   ],
+   "spec_v1": [
+    "SPEC §15.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "scheduler.py refuses a line over the model's safe_chars (scheduler.py:761–765).",
+   "port": null,
+   "notes": "Segmentation itself is M1b's (PLAN §9.4)."
+  },
+  {
+   "id": "X-149",
+   "area": "Risks",
+   "text": "One NQ judge serves every engine (CPU int8 for now), and M1c re-calibrates its verdicts against the owner's listening.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §17 (line 1929)",
+    "PLAN §6 Rule 2 (lines 431–439)"
+   ],
+   "spec_v1": [
+    "SPEC §16.2",
+    "SPEC §16.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/nq_worker.py; judge j_57d9ecf7dcd9a7c7 (faster-whisper large-v3, cpu_int8).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-150",
+   "area": "Risks",
+   "text": "Approval rests on the owner's listening: no automatic score approves a chapter or replaces the QC listen.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §17 (line 1931)",
+    "PLAN §9.7 (lines 882–885)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "The approval gate itself is M1c's (PLAN §15, lines 1672–1673)."
+  },
+  {
+   "id": "X-151",
+   "area": "Lessons (PLAN §18)",
+   "text": "Chatterbox pieces are at most 350 characters.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (lines 1943–1944)"
+   ],
+   "spec_v1": [
+    "SPEC §15.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "scheduler.py (safe_chars check); capabilities/chatterbox.json safe_chars 350.",
+   "port": null,
+   "notes": "M1a (the Booth's limit) and M1b (segmentation)."
+  },
+  {
+   "id": "X-152",
+   "area": "Lessons (PLAN §18)",
+   "text": "The NQ retry gap threshold and the excision gap threshold are the same value, 2.0 s.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1945)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/soundbooth_engine.py:585 (_EXCISABLE_GAP_THRESHOLD_S = 2.0)",
+   "notes": "M1a (gate v1, take path) and M1b (assembly)."
+  },
+  {
+   "id": "X-153",
+   "area": "Lessons (PLAN §18)",
+   "text": "Excision keeps 0.8 s of natural pause.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1945)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/soundbooth_engine.py:600 (_NATURAL_PAUSE_PAD_S = 0.8)",
+   "notes": ""
+  },
+  {
+   "id": "X-154",
+   "area": "Lessons (PLAN §18)",
+   "text": "No audio path uses ffmpeg's silenceremove.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1946)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/soundbooth_engine.py:323–328 (the reverted silenceremove stage)",
+   "notes": "Testable as a source scan."
+  },
+  {
+   "id": "X-155",
+   "area": "Lessons (PLAN §18)",
+   "text": "Every retry uses a new seed.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1947)",
+    "PLAN §9.5 (line 834)"
+   ],
+   "spec_v1": [
+    "SPEC §15.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/seeds.py (derived seeds; project base seeds are M1a, followups-open.md:153–156).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-156",
+   "area": "Lessons (PLAN §18)",
+   "text": "Settings are read with 'is None' checks, never 'or', so a 0 or an empty value is never replaced by a default.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1947)"
+   ],
+   "spec_v1": [
+    "SPEC §15.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "registry.py resolves parameter defaults from ParamSpec before a host call; no test checks for 'or' defaults.",
+   "port": null,
+   "notes": "Applies to every M1 settings reader, not only the parity adapter."
+  },
+  {
+   "id": "X-157",
+   "area": "Lessons (PLAN §18)",
+   "text": "Text prep turns numbers into words but leaves ordinals as digits for NQ.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1949)",
+    "PLAN §9.2 (line 736)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py (preprocess_text)",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-158",
+   "area": "Lessons (PLAN §18)",
+   "text": "Text prep handles clock times such as '8:00 a.m.' explicitly.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1950)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-159",
+   "area": "Lessons (PLAN §18)",
+   "text": "Text prep turns semicolons into full stops.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1951)",
+    "PLAN §9.2 (line 738)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-160",
+   "area": "Lessons (PLAN §18)",
+   "text": "'---' markers are never spoken.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1952)",
+    "PLAN §9.2 (line 739)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-161",
+   "area": "Lessons (PLAN §18)",
+   "text": "Text prep removes doubled terminators.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1953)",
+    "PLAN §9.2 (line 740)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-162",
+   "area": "Lessons (PLAN §18)",
+   "text": "Text prep really normalises curly quotes, checked by a test on real curly-quote input.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1954)",
+    "PLAN §9.2 (line 741)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-163",
+   "area": "Lessons (PLAN §18)",
+   "text": "The lexicon is applied by deterministic regex, never by an LLM.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1955)",
+    "PLAN §14 (line 1538)",
+    "PLAN §9.2 (line 748)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/podcast_narrator.py (dictionary regex); backend/services/tts_script_prep.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-164",
+   "area": "Lessons (PLAN §18)",
+   "text": "Lexicon keys containing punctuation match flexibly (e.g. with or without a full stop or apostrophe).",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1955)",
+    "PLAN §9.2 (line 748)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/podcast_narrator.py (dictionary regex)",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-165",
+   "area": "Lessons (PLAN §18)",
+   "text": "The lexicon editor proposes ordinary-English respellings by default; IPA stays optional, for engines that take it.",
+   "kind": "ux",
+   "plan": [
+    "PLAN §18 (line 1956)",
+    "PLAN §9.2 (lines 745–746)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/sof_pronunciation.py (its ordinary-English respelling rule)",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-166",
+   "area": "Lessons (PLAN §18)",
+   "text": "Whisper runs with condition_on_previous_text=False.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1959)"
+   ],
+   "spec_v1": [
+    "SPEC §16.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/backends/faster_whisper.py:153.",
+   "port": null,
+   "notes": "Every M1 Whisper use: NQ, the clip transcripts, chapter proof."
+  },
+  {
+   "id": "X-167",
+   "area": "Lessons (PLAN §18)",
+   "text": "Whisper's leading spaces are stripped before any length check.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1960)"
+   ],
+   "spec_v1": [
+    "SPEC §16.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/textnorm.py re-joins words with single spaces before WER.",
+   "port": "backend/services/narration_quality.py",
+   "notes": "M1a: the ported scorer's own length checks."
+  },
+  {
+   "id": "X-168",
+   "area": "Lessons (PLAN §18)",
+   "text": "NQ catches inserted runs such as 'Thank you for watching'.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1961)"
+   ],
+   "spec_v1": [
+    "SPEC §9.5.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "The fake TTS's `insert` fault produces such a run (fake_tts.py:209–212); gate v0 doesn't classify it.",
+   "port": "backend/services/narration_quality.py",
+   "notes": "M1a."
+  },
+  {
+   "id": "X-169",
+   "area": "Lessons (PLAN §18)",
+   "text": "A segment's NQ score is the score of its worst piece.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1962)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_quality.py",
+   "notes": "M1a."
+  },
+  {
+   "id": "X-170",
+   "area": "Lessons (PLAN §18)",
+   "text": "NQ penalties are severity-weighted, with dropped words weighted ×1.5.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1963)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_quality.py",
+   "notes": "M1a."
+  },
+  {
+   "id": "X-171",
+   "area": "Lessons (PLAN §18)",
+   "text": "NQ applies a catastrophic-gap floor.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1963)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_quality.py",
+   "notes": "M1a."
+  },
+  {
+   "id": "X-172",
+   "area": "Lessons (PLAN §18)",
+   "text": "Pitch counts as a penalty against the voice's own 95th percentile.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1964)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_pitch.py; backend/services/voice_pitch_calibration.py",
+   "notes": "M1a or M2: PLAN M2 adds pitch offsets to the voice-consistency triggers (lines 1703–1705)."
+  },
+  {
+   "id": "X-173",
+   "area": "Lessons (PLAN §18)",
+   "text": "Loudness normalisation is always two-pass: measure first, then apply.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1967)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/tts_service.py (two-pass loudnorm); backend/services/loudness.py",
+   "notes": "M1b mastering and chapter files."
+  },
+  {
+   "id": "X-174",
+   "area": "Lessons (PLAN §18)",
+   "text": "Every ffmpeg command that writes audio pins its output sample rate.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1967)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/loudness.py (the audit's fix: pin -ar)",
+   "notes": "M1b; testable as a check on every ffmpeg argv the engine builds."
+  },
+  {
+   "id": "X-175",
+   "area": "Lessons (PLAN §18)",
+   "text": "Trimming happens before any denoising.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1968)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Matters for M1a's clip clean-up if any; mostly M3."
+  },
+  {
+   "id": "X-176",
+   "area": "Lessons (PLAN §18)",
+   "text": "An assembled TTS chapter is never denoised.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1969)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1b's mastering chain."
+  },
+  {
+   "id": "X-177",
+   "area": "Lessons (PLAN §18)",
+   "text": "Masters target peaks of −3.5 dB, because MP3 encoding overshoots.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1970)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1b. Window 1 found 11 of 30 parity renders at full scale (gpu-window-1.md:58–60)."
+  },
+  {
+   "id": "X-178",
+   "area": "Lessons (PLAN §18)",
+   "text": "ffmpeg astats output is parsed without anchoring to the start of a line.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1971)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/acx_audio.py",
+   "notes": "M1b."
+  },
+  {
+   "id": "X-179",
+   "area": "Lessons (PLAN §18)",
+   "text": "Audio is joined with ffmpeg's concat filter only.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1972)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1b assembly."
+  },
+  {
+   "id": "X-180",
+   "area": "Lessons (PLAN §18)",
+   "text": "MP3 durations are measured by walking the frames.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1972)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/audio_duration.py",
+   "notes": "M1b chapter files and pre-delivery QA."
+  },
+  {
+   "id": "X-181",
+   "area": "Lessons (PLAN §18)",
+   "text": "Timing-map anchors fall every 4 words.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1975)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/narration_anchors.py",
+   "notes": "M1b; the done-when's 0.5 s bar assumes it (PLAN §15, lines 1665–1666)."
+  },
+  {
+   "id": "X-182",
+   "area": "Lessons (PLAN §18)",
+   "text": "Stale anchors are cleared when the audio they describe changes.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1976)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "backend/services/chapter_narration.py (anchor rebuild)",
+   "notes": "M1b–M1c."
+  },
+  {
+   "id": "X-183",
+   "area": "Lessons (PLAN §18)",
+   "text": "Timestamps are re-mapped after every splice.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §18 (line 1977)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "M1c fixes re-take single lines inside a master."
+  },
+  {
+   "id": "X-184",
+   "area": "Lessons (PLAN §18)",
+   "text": "Writes to shared state are transactional.",
+   "kind": "data",
+   "plan": [
+    "PLAN §18 (line 1978)"
+   ],
+   "spec_v1": [
+    "SPEC §12.7"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/db.py (write transactions); takes.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-185",
+   "area": "Lessons (PLAN §18)",
+   "text": "Pruning keeps an age floor.",
+   "kind": "data",
+   "plan": [
+    "PLAN §18 (line 1979)"
+   ],
+   "spec_v1": [
+    "SPEC §13.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "settings purge_age_floor_days (default 14).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-186",
+   "area": "Lessons (PLAN §18)",
+   "text": "A work item's status is committed before its command is sent.",
+   "kind": "data",
+   "plan": [
+    "PLAN §18 (line 1980)"
+   ],
+   "spec_v1": [
+    "SPEC §12.6.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/scheduler.py (dispatch commits first).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-187",
+   "area": "Lessons (PLAN §18)",
+   "text": "Every process M1 adds (ffmpeg, encoders, helpers) belongs to VoxPop's process tree and ends when the engine ends, so a closed window can't orphan it.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §18 (lines 1986–1987)"
+   ],
+   "spec_v1": [
+    "SPEC §3.1",
+    "SPEC §3.7",
+    "SPEC §4.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "launcher Job Object and stdin lifeline; engine/tests/test_worker_orphans.py; helpers.py run_helper.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-188",
+   "area": "Lessons (PLAN §18)",
+   "text": "Free VRAM is never taken as permission to start beside another app; the guard looks for loaded models.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §18 (line 1988)",
+    "PLAN §6 Rule 4 (lines 483–488)"
+   ],
+   "spec_v1": [
+    "SPEC §10.8"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/guard.py.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-189",
+   "area": "Lessons (PLAN §18)",
+   "text": "Error text reaching the UI is redacted first.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §18 (line 1993)"
+   ],
+   "spec_v1": [
+    "SPEC §5.4.4"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/voxpop_engine/redact.py; open: 500 handlers and redact.new_error_ref() (followups-open.md:68).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-190",
+   "area": "Decisions (PLAN §19)",
+   "text": "M1's spec marks every choice that rests on a §19 default Claude adopted while the owner was away (items 18, 19, 20 and 23 bear on M1) as 'default adopted, owner to review'.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19 (lines 2022–2024)",
+    "docs/STATUS.md:41–47"
+   ],
+   "spec_v1": [
+    "SPEC §20"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "SPEC §20 indexes 'decided here' items but not which PLAN defaults are still open."
+  },
+  {
+   "id": "X-191",
+   "area": "Decisions (PLAN §19)",
+   "text": "M1a's first voice is new: nothing is imported from Serially, and VoxPop never reads ChapterStream's voices or database.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.3 (lines 2004–2005)",
+    "PLAN §15 M1a (lines 1647–1648)",
+    "PLAN §3 (line 135)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-192",
+   "area": "Decisions (PLAN §19)",
+   "text": "Narration on the parity engine is English t3_cfg only; Multilingual V2 is refused everywhere but the Lab, so no M1 screen offers it.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.15 (lines 2053–2060)",
+    "PLAN §7 Notes (lines 603–608)"
+   ],
+   "spec_v1": [
+    "SPEC §15.9"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "registry.py marks chatterbox-mtl-v2 lab_only; scheduler.py refuses it ('is for the Lab only', scheduler.py:758–760).",
+   "port": null,
+   "notes": "The Lab arrives in M4a, so V2 appears nowhere in M1."
+  },
+  {
+   "id": "X-193",
+   "area": "Decisions (PLAN §19)",
+   "text": "NQ calibration's targets are fixed before labelling starts: by default at least 95% recall and at most 20% false flags for derailment, truncation, missing or extra words and invented audio, with heteronym and prosody misses reported, not gated.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.18 (lines 2073–2076)",
+    "PLAN §15 M1c (lines 1674–1678)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 4"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Open, default adopted (STATUS.md:44–47); QX-2."
+  },
+  {
+   "id": "X-194",
+   "area": "Decisions (PLAN §19)",
+   "text": "A chapter is approved only after a full QC listen (at least 98% of its runtime heard, at up to 1.25×) or an explicit waiver printed on the QA report as 'not proof-listened'.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.19 (lines 2077–2082)",
+    "PLAN §9.7 (lines 882–885)",
+    "PLAN §15 M1c (lines 1672–1673)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Open, default adopted; QX-3."
+  },
+  {
+   "id": "X-195",
+   "area": "Decisions (PLAN §19)",
+   "text": "New projects default to Chatterbox parity as the narrator engine, and nothing changes that default automatically.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.20 (lines 2083–2085)",
+    "PLAN §7 (lines 570–571)"
+   ],
+   "spec_v1": [
+    "SPEC §18.9.2"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/envs.py lists Chatterbox first as the default narrator engine, with pilot 'baseline' (envs.py:182–184, 223); settings.py has no default-narrator key.",
+   "port": null,
+   "notes": "Open, default adopted; QX-4. Parity carries no 'Not yet piloted' tag (PLAN §7, lines 566–568)."
+  },
+  {
+   "id": "X-196",
+   "area": "Decisions (PLAN §19)",
+   "text": "Line lists stay in M7: M1 adds no 'Line list' project kind.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §19.23 (lines 2108–2111)",
+    "PLAN §15 M7 (line 1857)"
+   ],
+   "spec_v1": [
+    "SPEC §12.9.6"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Open, default adopted; QX-6."
+  },
+  {
+   "id": "X-197",
+   "area": "Session rules and machine notes",
+   "text": "Every M1 session reads docs/STATUS.md, then docs/PLAN.md, and checks a research note's file:line references before relying on them.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:600–601"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-198",
+   "area": "Session rules and machine notes",
+   "text": "No M1 unit or session commits; the owner commits.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:602",
+    "docs/build/M0-PLAN.md:44"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-199",
+   "area": "Session rules and machine notes",
+   "text": "No M1 unit calls, starts, stops or changes ChapterStream or LyreBird; LyreBird's lease patch is committed (154858e), and any further LyreBird change needs the owner's approval with the diff shown first.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:603–604",
+    "docs/STATUS.md:104–105",
+    "PLAN §2 rule 1 (lines 78–79)"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 15",
+    "SPEC §11"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-200",
+   "area": "Session rules and machine notes",
+   "text": "Before any real GPU step, an idle check runs (Windows nvidia-smi samples plus a process scan on both sides); the RoboStock worker's idle context is allowed, but while it is active no new load or generation starts, and any other app on the card blocks.",
+   "kind": "safety",
+   "plan": [
+    "docs/STATUS.md:51–54",
+    "docs/STATUS.md:175–185",
+    "docs/STATUS.md:605",
+    "docs/build/M0-PLAN.md:82–86"
+   ],
+   "spec_v1": [
+    "SPEC §17.1",
+    "SPEC §9.7.3"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "tools/gpu_window.py preflight and idle checks.",
+   "port": null,
+   "notes": "SPEC predates the RoboStock allowance (2026-12-16 14:45)."
+  },
+  {
+   "id": "X-201",
+   "area": "Session rules and machine notes",
+   "text": "Only one GPU process runs at a time: an M1 GPU step starts only when nothing else runs, and nothing else starts while it runs, because a second CUDA process during generation crashes both.",
+   "kind": "safety",
+   "plan": [
+    "docs/build/M0-PLAN.md:66, 88",
+    "PLAN §6 (lines 383–385)"
+   ],
+   "spec_v1": [
+    "SPEC §17.1",
+    "SPEC §10.6.1"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none (a build-runner rule).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-202",
+   "area": "Session rules and machine notes",
+   "text": "Progress is saved to files as each phase finishes, and every M1 unit can restart from its own files and done markers.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:607",
+    "docs/build/M0-PLAN.md:51–78"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "docs/build/done/ and m0-units.json for M0.",
+   "port": null,
+   "notes": "The owner may run out of usage mid-session (weekly and 5-hour limits)."
+  },
+  {
+   "id": "X-203",
+   "area": "Session rules and machine notes",
+   "text": "M1's units follow M0's unit rules: each owns its files, records spec mismatches in docs/build/spec-errata/<unit>.md, reads its dependencies' follow-ups, and is done only when its own tests and then the whole T0 suite pass.",
+   "kind": "rule",
+   "plan": [
+    "docs/build/M0-PLAN.md:40–49",
+    "docs/STATUS.md:243–246"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-204",
+   "area": "Session rules and machine notes",
+   "text": "M1's exit sweeps every unit's follow-ups into one open list, as m0-fake-exit did.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:247–248",
+    "docs/build/followups-open.md:1–13"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "docs/build/followups-open.md (M0's sweep, 2026-12-15).",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-205",
+   "area": "Session rules and machine notes",
+   "text": "No M1 step changes the machine: no sudo; no installing, removing or upgrading system packages; no change to /usr/local/cuda (13.3), update-alternatives, /etc/ld.so.conf.d or the default gcc and g++; anything system-wide that is missing becomes a blocker for the owner.",
+   "kind": "safety",
+   "plan": [
+    "docs/STATUS.md:136–146",
+    "docs/build/M0-PLAN.md:107"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "engine/tests/test_setup_scripts.py (no forbidden installs).",
+   "port": null,
+   "notes": "Other apps' models (Flux, other TTS apps, Whisper) share this WSL."
+  },
+  {
+   "id": "X-206",
+   "area": "Session rules and machine notes",
+   "text": "A JIT compile that hits CUDA 12.8's nvcc failure on glibc 2.43 is recorded as a finding, never fixed by patching system headers; a VoxPop-owned workaround is allowed if recorded as decided by Claude.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:147–155"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Matters only if an M1 dependency compiles CUDA code; ZONOS3 is M4."
+  },
+  {
+   "id": "X-207",
+   "area": "Session rules and machine notes",
+   "text": "Every model M1 downloads goes to E:\\AI Models (/mnt/e/AI Models), never into WSL's disk or a cache folder; the nine models already in ~/.local/share/voxpop/models stay where they are.",
+   "kind": "data",
+   "plan": [
+    "docs/STATUS.md:161–168",
+    "docs/STATUS.md:112–117"
+   ],
+   "spec_v1": [
+    "SPEC §1.8.5",
+    "SPEC §14.9"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "setup/download_models.py still writes to the ext4 folder (STATUS.md:116).",
+   "port": null,
+   "notes": "M1 may need no new model; any it does need follows this rule."
+  },
+  {
+   "id": "X-208",
+   "area": "Session rules and machine notes",
+   "text": "The model manager accepts E:\\AI Models (Hugging Face layout) as a model root, supports more than one root or a per-model link, and measures a model's load time from /mnt/e before relying on it there.",
+   "kind": "feature",
+   "plan": [
+    "docs/STATUS.md:169–174",
+    "docs/STATUS.md:113–115"
+   ],
+   "spec_v1": [
+    "SPEC §1.8.5",
+    "SPEC §4.3",
+    "SPEC §14.9"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "config.py accepts a model cache under /mnt/ (SPEC §4.3); a single root only.",
+   "port": null,
+   "notes": "Whisper turbo loaded in 4.8 s from ext4 and 61 s from E: (STATUS.md:113–114)."
+  },
+  {
+   "id": "X-209",
+   "area": "Session rules and machine notes",
+   "text": "The desktop icon stays in demo mode (VoxPop.exe --fake) until M1a lands, and M1a's exit switches it to real mode with install.ps1 (without -Fake).",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:125–128",
+    "docs/STATUS.md:96–99"
+   ],
+   "spec_v1": [
+    "SPEC §4.13"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "setup/install.ps1 -Fake points the shortcut at VoxPop.exe --fake.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-210",
+   "area": "Session rules and machine notes",
+   "text": "Nobody tells the owner that a feature works in real mode unless it was checked in real mode; a check made in fake mode is reported as such.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:126–128"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "Claude's slip recorded in STATUS.md:126–128: it told the owner a line could be performed in real mode, which only fake mode allowed."
+  },
+  {
+   "id": "X-211",
+   "area": "Session rules and machine notes",
+   "text": "When the owner is away, agents choose sensible defaults and record each as 'decided by Claude, owner to review'; paid calls, commits and anything touching ChapterStream still wait for the owner.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:41–43",
+    "docs/STATUS.md:65–66"
+   ],
+   "spec_v1": [
+    "SPEC §20"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-212",
+   "area": "Session rules and machine notes",
+   "text": "Real mode logs no repeating noise: the gpu.idle_baseline, gpu.versions and gpu.wedged_at keys are registered, and an unknown stored key warns once, not about 8 times a second.",
+   "kind": "ux",
+   "plan": [
+    "docs/build/followups-open.md:72",
+    "docs/build/followups-open.md:41"
+   ],
+   "spec_v1": [
+    "SPEC §12.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "1,289 'unknown key' warnings in 3 minutes on 2026-12-18 (engine-20261218.log, per followups-open.md:72).",
+   "port": null,
+   "notes": "Fix before the icon switches to real mode at M1a's exit."
+  },
+  {
+   "id": "X-213",
+   "area": "Images",
+   "text": "Any new picture M1 needs is made offline with FLUX through the local ComfyUI: a script in tools/ posts a fixed graph with a fixed seed per picture to 127.0.0.1:8188, and saves the result as a committed static file.",
+   "kind": "rule",
+   "plan": [
+    "docs/STATUS.md:132–133",
+    "PLAN §4.1 (lines 175–176)"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "scripts/genre_banners.py (the pattern: a FLUX graph per picture, a fixed seed from the key, WebP out)",
+   "notes": "The owner's note of 2026-12-22. PLAN §4.1 says everything is drawn in code, so M1's default is no pictures at all (QX-5)."
+  },
+  {
+   "id": "X-214",
+   "area": "Images",
+   "text": "SPEC records the exception that lets a development tool in tools/ (never the engine, a host or a test) call the owner's ComfyUI on 127.0.0.1:8188 to make pictures.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 1 (lines 73–74)",
+    "docs/STATUS.md:132–133"
+   ],
+   "spec_v1": [
+    "SPEC §0 rule 1",
+    "SPEC §1.7.2"
+   ],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": null,
+   "notes": "As written, SPEC §0 rule 1 and §1.7.2 forbid connecting to another app's port, ComfyUI's 8188 included; PLAN §2 rule 1 names only ChapterStream, Serially and LyreBird."
+  },
+  {
+   "id": "X-215",
+   "area": "Images",
+   "text": "Making a picture is GPU work under the one-process rule: it runs only on an idle card, never while VoxPop or another app uses the GPU, and VoxPop's guard treats a running ComfyUI as a foreign app.",
+   "kind": "safety",
+   "plan": [
+    "docs/STATUS.md:132–133",
+    "PLAN §6 Rule 4 (lines 486–488)",
+    "docs/build/M0-PLAN.md:82–88"
+   ],
+   "spec_v1": [
+    "SPEC §10.8"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "engine/voxpop_engine/foreign_apps.py detects ComfyUI (foreign_apps.py:143–147).",
+   "port": null,
+   "notes": "SPEC §10.8.5 lists ComfyUI; making pictures isn't in SPEC."
+  },
+  {
+   "id": "X-216",
+   "area": "Images",
+   "text": "A session that starts ComfyUI to make pictures checks the card is idle first, and closes ComfyUI (or unloads its models) before any VoxPop GPU work, because the guard waits while ComfyUI holds a model.",
+   "kind": "safety",
+   "plan": [
+    "PLAN §6 Rule 4 (lines 483–491)",
+    "docs/STATUS.md:605"
+   ],
+   "spec_v1": [
+    "SPEC §10.8.5",
+    "SPEC §10.8.6"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "foreign_apps.py detects ComfyUI; SPEC §10.8.5's hint for it is 'Close ComfyUI'.",
+   "port": null,
+   "notes": "ComfyUI keeps models loaded after first use (SPEC §10.8.5)."
+  },
+  {
+   "id": "X-217",
+   "area": "Images",
+   "text": "The running app never calls ComfyUI: port 8188 stays reserved, and pictures ship as static files.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §2 rule 1 (lines 73–74)"
+   ],
+   "spec_v1": [
+    "SPEC §1.7.2"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "none",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-218",
+   "area": "Images",
+   "text": "The app icon, the splash and the UI icons stay drawn in code; FLUX never replaces them.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §4.1 (lines 175–176)",
+    "docs/STATUS.md:132–133"
+   ],
+   "spec_v1": [
+    "SPEC §18.5"
+   ],
+   "spec_v1_coverage": "full",
+   "m0_code": "setup/make_icon.py; ui/src/kit/icons.ts; ui/tests/icons.test.ts.",
+   "port": null,
+   "notes": ""
+  },
+  {
+   "id": "X-219",
+   "area": "Images",
+   "text": "Each picture keeps its prompt, seed and model with it, and shows no text and no real person.",
+   "kind": "data",
+   "plan": [
+    "docs/STATUS.md:132–133"
+   ],
+   "spec_v1": [],
+   "spec_v1_coverage": "none",
+   "m0_code": "none",
+   "port": "scripts/genre_banners.py (keeps the prompt and seed in ComfyUI's original; asks for no lettering and no real person)",
+   "notes": ""
+  }
+ ],
+ "owner_questions": [
+  {
+   "id": "QX-1",
+   "question": "Which chapter should M1's acceptance run use, and how long may 'one sitting' be?",
+   "default": "A real chapter you choose, of typical length (about 3,000–5,000 words, 20–35 minutes finished), in one session with no app restart: rendering and checking take roughly 1–1.5 times the runtime on Chatterbox with the CPU judge, chapter proof about 0.9 times, and your QC listen about 1.2 times, so about 2–3 hours in all. The render may run while you do other things in VoxPop.",
+   "why": "PLAN §15 (lines 1683–1685) names neither the chapter nor its length, and the spec must define the acceptance test. Length dominates the time: parity generates at about RTF 0.74–0.96, slower beside the CPU judge, which runs at about RTF 1.05 under load (gpu-window-1.md:37–41)."
+  },
+  {
+   "id": "QX-2",
+   "question": "Do you confirm NQ calibration's targets before labelling: at least 95% recall and at most 20% false flags for derailment, truncation, missing or extra words and invented audio?",
+   "default": "Yes, PLAN §19.18's default, adopted by Claude on 2026-12-08; heteronym and prosody misses are reported, not gated.",
+   "why": "PLAN §15 M1c (lines 1676–1678) needs targets you confirm before labelling, so the bar can't move afterwards; the spec writes them into M1c's pass rule. The M1c gatherer asks the same as QC-1 (req-m1c.json)."
+  },
+  {
+   "id": "QX-3",
+   "question": "Must every chapter have a full QC listen before approval (at least 98% heard at up to 1.25×), or an explicit waiver printed as 'not proof-listened'?",
+   "default": "Yes, required, as PLAN §19.19's default.",
+   "why": "It sets M1c's approval gate, what the chapter player logs as heard, and the QA report's waiver text (PLAN §9.7, lines 882–885). The M1c gatherer asks the same as QC-5 (req-m1c.json)."
+  },
+  {
+   "id": "QX-4",
+   "question": "Should new projects default to Chatterbox parity as the narrator engine, or should you choose the engine in every new project?",
+   "default": "Default to Chatterbox parity (PLAN §19.20), changed only by you; in M1 it is the only narrator engine.",
+   "why": "It decides whether New project asks for an engine, and what Settings › Defaults shows (SPEC §18.9.2)."
+  },
+  {
+   "id": "QX-5",
+   "question": "Do you want FLUX pictures anywhere in M1's screens (for example the empty rooms or the first-run page), or should M1 stay wholly drawn in code as PLAN §4.1 says?",
+   "default": "Stay drawn in code in M1. Make a FLUX picture only when a screen clearly needs one, offline through ComfyUI as genre_banners.py does, committed as a static file, on an idle card.",
+   "why": "PLAN §4.1 (lines 175–176) says everything is drawn in code, so you never supply art; your note of 2026-12-22 allows local FLUX pictures. The spec must know whether to plan pictures, a tools/ script and the GPU time they take."
+  },
+  {
+   "id": "QX-6",
+   "question": "Should line lists (a list of lines rendered as takes, the best saved as a named file per line) come early, beside M1's first chapter, or stay in M7?",
+   "default": "Stay in M7, PLAN §19.23's default, adopted by Claude.",
+   "why": "PLAN §19.23 (lines 2108–2111) offers adding them beside M1's first chapter as a cheap option; if you want that, M1 gains a project kind and its screens."
+  },
+  {
+   "id": "QX-7",
+   "question": "Should the M1 walkthrough's screenshots come from your real acceptance run (the real engine and your chapter), from fakes through the screenshot tool, or both?",
+   "default": "Both: the shooter's repeatable pack on fakes covers every room and state, plus a few screenshots taken during your real acceptance run.",
+   "why": "SPEC §18.11.4 reuses the mock-based shooter, which can't show your real chapter; PLAN (lines 1685–1686) asks you to sign off screenshots of each room. Real screenshots need the shooter to drive the real app with your data."
+  }
+ ]
+}

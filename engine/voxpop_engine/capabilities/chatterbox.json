@@ -1,0 +1,2673 @@
+{
+ "schema": 1,
+ "engine_key": "chatterbox",
+ "written_at": "2026-12-16T16:39:41.075Z",
+ "written_by": "w1-decide (script kept at library:Lab/gpu-windows/20261216-w1/w1-decide/)",
+ "source": {
+  "window_id": "20261216-w1",
+  "golden_set": "parity-v1-builtin",
+  "judge_id": "j_57d9ecf7dcd9a7c7",
+  "golden_manifest": "engine/tests/fixtures/golden/parity-v1-builtin.json",
+  "provisional": true,
+  "why_provisional": "D13: built-in conditionals, no owner kit; the style test waits for the owner's blind picks"
+ },
+ "models": {
+  "chatterbox-en": {
+   "capabilities": {
+    "expected_call_s": 64,
+    "expected_load_s": 137,
+    "determinism_class": "seed_reproducible",
+    "determinism": {
+     "state": "pass",
+     "judge_id": "j_57d9ecf7dcd9a7c7",
+     "pairs": {
+      "SS_in": {
+       "pairs": 6,
+       "identical": 6,
+       "equivalent": 0,
+       "different": 0,
+       "unknown": 0
+      },
+      "SS_x": {
+       "pairs": 30,
+       "identical": 30,
+       "equivalent": 0,
+       "different": 0,
+       "unknown": 0
+      },
+      "DS": {
+       "pairs": 30,
+       "identical": 0,
+       "equivalent": 7,
+       "different": 23,
+       "unknown": 0
+      }
+     },
+     "reason": "every same-seed pair is equivalent or identical, and seeds change the output",
+     "note": null
+    },
+    "safe_chars": 350,
+    "safe_length": {
+     "state": "pass",
+     "safe_length": 500,
+     "provisional": true,
+     "tell_owner": false,
+     "message": null
+    }
+   },
+   "probes": {
+    "cfg_weight": {
+     "effect": false,
+     "kind": "pace",
+     "state": "fail",
+     "reason": "no metric shows a measurable effect",
+     "levels": {
+      "low": 0.2,
+      "default": 0.35,
+      "high": 0.6
+     },
+     "metrics": [
+      {
+       "metric": "articulation_rate",
+       "state": "fail",
+       "sign_ok": false,
+       "positive": 6,
+       "negative": 2,
+       "median_high_minus_low": 0.028431538809596812,
+       "noise": 0.1932550208412276,
+       "min_effect": 0.1936938277483483,
+       "default_median": 3.8738765549669663,
+       "effect_ok": false
+      },
+      {
+       "metric": "duration_s",
+       "state": "fail",
+       "sign_ok": false,
+       "positive": 4,
+       "negative": 5,
+       "median_high_minus_low": -0.040000000000000036,
+       "noise": 0.39999999999999947,
+       "min_effect": 0.309,
+       "default_median": 6.18,
+       "effect_ok": false
+      }
+     ],
+     "owner_picks": null,
+     "info_other_kind": {
+      "kind": "style",
+      "state": "fail",
+      "note": "for information only; §17.7 judges a pace control by pace metrics",
+      "metrics": {
+       "f0_sd_st": "fail",
+       "energy_range_db": "fail"
+      }
+     }
+    },
+    "exaggeration": {
+     "effect": false,
+     "kind": "style",
+     "state": "fail",
+     "reason": "no metric shows a measurable effect",
+     "levels": {
+      "low": 0.25,
+      "default": 0.5,
+      "high": 0.9
+     },
+     "metrics": [
+      {
+       "metric": "f0_sd_st",
+       "state": "fail",
+       "sign_ok": true,
+       "positive": 9,
+       "negative": 1,
+       "median_high_minus_low": 0.6342553812435829,
+       "noise": 2.4836386330697877,
+       "min_effect": 0.5146004875423155,
+       "default_median": 5.146004875423154,
+       "effect_ok": false
+      },
+      {
+       "metric": "energy_range_db",
+       "state": "fail",
+       "sign_ok": true,
+       "positive": 0,
+       "negative": 10,
+       "median_high_minus_low": -1.0458617210388184,
+       "noise": 1.6946983337402344,
+       "min_effect": 1.0,
+       "default_median": 10.444689273834229,
+       "effect_ok": false
+      }
+     ],
+     "owner_picks": null,
+     "info_other_kind": {
+      "kind": "pace",
+      "state": "pass",
+      "note": "for information only; §17.7 judges a style control by style metrics",
+      "metrics": {
+       "articulation_rate": "pass",
+       "duration_s": "pass"
+      }
+     }
+    }
+   },
+   "evidence": {
+    "times": {
+     "rule": "§15.8: call = 40 s x the measured 99th-percentile RTF + 15 s; load = the measured load plus warm-up x 1.5 (the worst of the window's fresh hosts); rounded up",
+     "rtf_renders": 146,
+     "rtf_p99": 1.216615,
+     "rtf_median": 0.7229,
+     "rtf_max": 1.4657,
+     "rtf_sources": [
+      "parity_smoke (chatterbox-en)",
+      "golden_a (A, A_repeat, capability, safe_length)",
+      "golden_b (B, with the CPU judge beside it)"
+     ],
+     "load_plus_warmup_s": {
+      "parity_smoke": 90.671,
+      "golden_a": 59.137,
+      "golden_b": 38.483
+     },
+     "load_used_s": 90.671
+    },
+    "determinism_pairs": [
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g05-s1"
+      ],
+      "b": [
+       "A_repeat",
+       "g05-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g05-s2"
+      ],
+      "b": [
+       "A_repeat",
+       "g05-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g05-s3"
+      ],
+      "b": [
+       "A_repeat",
+       "g05-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g08-s1"
+      ],
+      "b": [
+       "A_repeat",
+       "g08-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g08-s2"
+      ],
+      "b": [
+       "A_repeat",
+       "g08-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_in",
+      "a": [
+       "A",
+       "g08-s3"
+      ],
+      "b": [
+       "A_repeat",
+       "g08-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g01-s1"
+      ],
+      "b": [
+       "B",
+       "g01-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g01-s2"
+      ],
+      "b": [
+       "B",
+       "g01-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g01-s3"
+      ],
+      "b": [
+       "B",
+       "g01-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g02-s1"
+      ],
+      "b": [
+       "B",
+       "g02-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g02-s2"
+      ],
+      "b": [
+       "B",
+       "g02-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g02-s3"
+      ],
+      "b": [
+       "B",
+       "g02-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g03-s1"
+      ],
+      "b": [
+       "B",
+       "g03-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g03-s2"
+      ],
+      "b": [
+       "B",
+       "g03-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g03-s3"
+      ],
+      "b": [
+       "B",
+       "g03-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g04-s1"
+      ],
+      "b": [
+       "B",
+       "g04-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g04-s2"
+      ],
+      "b": [
+       "B",
+       "g04-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g04-s3"
+      ],
+      "b": [
+       "B",
+       "g04-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g05-s1"
+      ],
+      "b": [
+       "B",
+       "g05-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g05-s2"
+      ],
+      "b": [
+       "B",
+       "g05-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g05-s3"
+      ],
+      "b": [
+       "B",
+       "g05-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g06-s1"
+      ],
+      "b": [
+       "B",
+       "g06-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g06-s2"
+      ],
+      "b": [
+       "B",
+       "g06-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g06-s3"
+      ],
+      "b": [
+       "B",
+       "g06-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g07-s1"
+      ],
+      "b": [
+       "B",
+       "g07-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g07-s2"
+      ],
+      "b": [
+       "B",
+       "g07-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g07-s3"
+      ],
+      "b": [
+       "B",
+       "g07-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g08-s1"
+      ],
+      "b": [
+       "B",
+       "g08-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g08-s2"
+      ],
+      "b": [
+       "B",
+       "g08-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g08-s3"
+      ],
+      "b": [
+       "B",
+       "g08-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g09-s1"
+      ],
+      "b": [
+       "B",
+       "g09-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g09-s2"
+      ],
+      "b": [
+       "B",
+       "g09-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g09-s3"
+      ],
+      "b": [
+       "B",
+       "g09-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g10-s1"
+      ],
+      "b": [
+       "B",
+       "g10-s1"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g10-s2"
+      ],
+      "b": [
+       "B",
+       "g10-s2"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "SS_x",
+      "a": [
+       "A",
+       "g10-s3"
+      ],
+      "b": [
+       "B",
+       "g10-s3"
+      ],
+      "identical": true,
+      "equivalent": true,
+      "same_sha256": true,
+      "max_abs_diff": 0.0
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g01-s1"
+      ],
+      "b": [
+       "A",
+       "g01-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g01-s1"
+      ],
+      "b": [
+       "A",
+       "g01-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g01-s2"
+      ],
+      "b": [
+       "A",
+       "g01-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g02-s1"
+      ],
+      "b": [
+       "A",
+       "g02-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g02-s1"
+      ],
+      "b": [
+       "A",
+       "g02-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g02-s2"
+      ],
+      "b": [
+       "A",
+       "g02-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g03-s1"
+      ],
+      "b": [
+       "A",
+       "g03-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g03-s1"
+      ],
+      "b": [
+       "A",
+       "g03-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g03-s2"
+      ],
+      "b": [
+       "A",
+       "g03-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g04-s1"
+      ],
+      "b": [
+       "A",
+       "g04-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g04-s1"
+      ],
+      "b": [
+       "A",
+       "g04-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g04-s2"
+      ],
+      "b": [
+       "A",
+       "g04-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g05-s1"
+      ],
+      "b": [
+       "A",
+       "g05-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g05-s1"
+      ],
+      "b": [
+       "A",
+       "g05-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g05-s2"
+      ],
+      "b": [
+       "A",
+       "g05-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g06-s1"
+      ],
+      "b": [
+       "A",
+       "g06-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g06-s1"
+      ],
+      "b": [
+       "A",
+       "g06-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g06-s2"
+      ],
+      "b": [
+       "A",
+       "g06-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g07-s1"
+      ],
+      "b": [
+       "A",
+       "g07-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g07-s1"
+      ],
+      "b": [
+       "A",
+       "g07-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g07-s2"
+      ],
+      "b": [
+       "A",
+       "g07-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g08-s1"
+      ],
+      "b": [
+       "A",
+       "g08-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g08-s1"
+      ],
+      "b": [
+       "A",
+       "g08-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g08-s2"
+      ],
+      "b": [
+       "A",
+       "g08-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g09-s1"
+      ],
+      "b": [
+       "A",
+       "g09-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g09-s1"
+      ],
+      "b": [
+       "A",
+       "g09-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g09-s2"
+      ],
+      "b": [
+       "A",
+       "g09-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g10-s1"
+      ],
+      "b": [
+       "A",
+       "g10-s2"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g10-s1"
+      ],
+      "b": [
+       "A",
+       "g10-s3"
+      ],
+      "identical": false,
+      "equivalent": true,
+      "same_sha256": false,
+      "max_abs_diff": null
+     },
+     {
+      "kind": "DS",
+      "a": [
+       "A",
+       "g10-s2"
+      ],
+      "b": [
+       "A",
+       "g10-s3"
+      ],
+      "identical": false,
+      "equivalent": false,
+      "same_sha256": false,
+      "max_abs_diff": null
+     }
+    ],
+    "safe_length": {
+     "base": 200,
+     "limit": 350,
+     "lengths": [
+      {
+       "nominal": 200,
+       "renders": 6,
+       "failures": 0,
+       "failed": [],
+       "state": "measured",
+       "reason": null
+      },
+      {
+       "nominal": 350,
+       "renders": 6,
+       "failures": 0,
+       "failed": [],
+       "state": "measured",
+       "reason": null
+      },
+      {
+       "nominal": 500,
+       "renders": 6,
+       "failures": 0,
+       "failed": [],
+       "state": "measured",
+       "reason": null
+      },
+      {
+       "nominal": 1000,
+       "state": "not_run",
+       "reason": "above the 1,000-token ceiling of about 40 s (§17.7)",
+       "renders": 0,
+       "failures": null,
+       "failed": []
+      },
+      {
+       "nominal": 2000,
+       "state": "not_run",
+       "reason": "above the 1,000-token ceiling of about 40 s (§17.7)",
+       "renders": 0,
+       "failures": null,
+       "failed": []
+      }
+     ],
+     "safe_length": 500,
+     "provisional": true,
+     "tell_owner": false,
+     "message": null,
+     "state": "pass",
+     "reason": null,
+     "renders": [
+      {
+       "nominal": 200,
+       "key": "p01.s1.200-s1",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "chars": 252,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 272,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.200-s1.flac"
+      },
+      {
+       "nominal": 200,
+       "key": "p01.s1.200-s2",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "chars": 252,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 287,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.200-s2.flac"
+      },
+      {
+       "nominal": 200,
+       "key": "p01.s1.200-s3",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her.",
+       "chars": 252,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 286,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.200-s3.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s1.350-s1",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper and the afternoon light fell in long bars across the reading tables.",
+       "chars": 366,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 422,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.350-s1.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s1.350-s2",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables.",
+       "chars": 366,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 402,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.350-s2.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s1.350-s3",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables.",
+       "chars": 366,
+       "start_sentence": 1,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 407,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.350-s3.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s1.500-s1",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper and the afternoon light fell in lawn bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "chars": 447,
+       "start_sentence": 1,
+       "wer": 0.011363636363636364,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 475,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.500-s1.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s1.500-s2",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air snult of dust and old paper and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "chars": 447,
+       "start_sentence": 1,
+       "wer": 0.011363636363636364,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 502,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.500-s2.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s1.500-s3",
+       "expected": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it over without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "transcript": "The library at the end of Station Road had been closed for nearly a year when Eleanor finally found the courage to ask for the key. The council clerk, a tall man with ink on his cuffs, handed it off without a word, as though he had been expecting her. Inside, the air smelt of dust and old paper, and the afternoon light fell in long bars across the reading tables. Someone had left a cup on the counter, its tea long since dried to a brown ring.",
+       "chars": 447,
+       "start_sentence": 1,
+       "wer": 0.011363636363636364,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 502,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s1.500-s3.flac"
+      },
+      {
+       "nominal": 200,
+       "key": "p01.s6.200-s1",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf and pencil was her own name written in the careful looping hand of a nine -year -old.",
+       "chars": 215,
+       "start_sentence": 6,
+       "wer": 0.023255813953488372,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 247,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.200-s1.flac"
+      },
+      {
+       "nominal": 200,
+       "key": "p01.s6.200-s2",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine -year -old.",
+       "chars": 215,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 241,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.200-s2.flac"
+      },
+      {
+       "nominal": 200,
+       "key": "p01.s6.200-s3",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf in pencil was her own name, written in the careful, looping hand of a nine -year -old.",
+       "chars": 215,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 282,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.200-s3.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s6.350-s1",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past and the windows rattled in their frames.",
+       "chars": 378,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 456,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.350-s1.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s6.350-s2",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf and pencil was her own name, written in the careful, looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past and the windows rattled in their their frames.",
+       "chars": 378,
+       "start_sentence": 6,
+       "wer": 0.027777777777777776,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 467,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.350-s2.flac"
+      },
+      {
+       "nominal": 350,
+       "key": "p01.s6.350-s3",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their their frames.",
+       "chars": 378,
+       "start_sentence": 6,
+       "wer": 0.013888888888888888,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 467,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.350-s3.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s6.500-s1",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "chars": 449,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 528,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.500-s1.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s6.500-s2",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "chars": 449,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 541,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.500-s2.flac"
+      },
+      {
+       "nominal": 500,
+       "key": "p01.s6.500-s3",
+       "expected": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine-year-old. Beneath it, in different ink, someone had added a single line: Come back when you are ready. Outside, a bus rumbled past, and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "transcript": "She stopped at the local history section and pulled out a thin blue volume she had not seen since she was a girl. On the flyleaf, in pencil, was her own name, written in the careful, looping hand of a nine -year -old. Beneath it, in different ink, someone had added a single line, Come back when you are ready. Outside, a bus rumbled past and the windows rattled in their frames. She sat down at the nearest table, opened the book, and began to read.",
+       "chars": 449,
+       "start_sentence": 6,
+       "wer": 0.0,
+       "failures": {
+        "classes": [],
+        "skips": [],
+        "hallucinations": [],
+        "catastrophic": false
+       },
+       "hit_token_cap": false,
+       "speech_tokens": 554,
+       "path": "library:Lab/gpu-windows/20261216-w1/golden_a/safe.p01.s6.500-s3.flac"
+      }
+     ]
+    },
+    "capability": {
+     "cfg_weight": {
+      "full": {
+       "control": "cfg_weight",
+       "kind": "pace",
+       "state": "fail",
+       "visible": false,
+       "reason": "no metric shows a measurable effect",
+       "metrics": [
+        {
+         "metric": "articulation_rate",
+         "state": "fail",
+         "pairs": 10,
+         "positive": 6,
+         "negative": 2,
+         "sign_ok": false,
+         "median_high_minus_low": 0.028431538809596812,
+         "noise": 0.1932550208412276,
+         "noise_factor": 2,
+         "min_effect": 0.1936938277483483,
+         "min_effect_rule": [
+          "relative",
+          0.05
+         ],
+         "default_median": 3.8738765549669663,
+         "effect_ok": false
+        },
+        {
+         "metric": "duration_s",
+         "state": "fail",
+         "pairs": 10,
+         "positive": 4,
+         "negative": 5,
+         "sign_ok": false,
+         "median_high_minus_low": -0.040000000000000036,
+         "noise": 0.39999999999999947,
+         "noise_factor": 2,
+         "min_effect": 0.309,
+         "min_effect_rule": [
+          "relative",
+          0.05
+         ],
+         "default_median": 6.18,
+         "effect_ok": false
+        }
+       ],
+       "owner_picks": null,
+       "levels": {
+        "low": 0.2,
+        "default": 0.35,
+        "high": 0.6
+       },
+       "info_other_kind": {
+        "kind": "style",
+        "state": "fail",
+        "note": "for information only; §17.7 judges a pace control by pace metrics",
+        "metrics": [
+         {
+          "metric": "f0_sd_st",
+          "state": "fail",
+          "pairs": 10,
+          "positive": 3,
+          "negative": 7,
+          "sign_ok": false,
+          "median_high_minus_low": -0.3470196709373523,
+          "noise": 2.4836386330697877,
+          "noise_factor": 2,
+          "min_effect": 0.5146004875423155,
+          "min_effect_rule": [
+           "relative",
+           0.1
+          ],
+          "default_median": 5.146004875423154,
+          "effect_ok": false
+         },
+         {
+          "metric": "energy_range_db",
+          "state": "fail",
+          "pairs": 10,
+          "positive": 4,
+          "negative": 6,
+          "sign_ok": false,
+          "median_high_minus_low": -0.3896970748901367,
+          "noise": 1.6946983337402344,
+          "noise_factor": 2,
+          "min_effect": 1.0,
+          "min_effect_rule": [
+           "absolute",
+           1.0
+          ],
+          "default_median": 10.444689273834229,
+          "effect_ok": false
+         }
+        ]
+       }
+      },
+      "renders": [
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 3.146853146853147,
+         "duration_s": 6.48,
+         "f0_median_st": -16.7,
+         "f0_sd_st": 8.042410537315563,
+         "energy_range_db": 12.079994201660156
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 3.3582089552238803,
+         "duration_s": 6.08,
+         "f0_median_st": -19.950000000000003,
+         "f0_sd_st": 4.719376271824671,
+         "energy_range_db": 11.518497467041016
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.42225392296719,
+         "duration_s": 14.4,
+         "f0_median_st": -21.1,
+         "f0_sd_st": 6.51361405042755,
+         "energy_range_db": 11.934836387634277
+        },
+        "wer": 0.016129032258064516,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.046997389033942,
+         "duration_s": 15.92,
+         "f0_median_st": -20.000000000000004,
+         "f0_sd_st": 4.7129253293420055,
+         "energy_range_db": 10.127882957458496
+        },
+        "wer": 0.016129032258064516,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.251012145748987,
+         "duration_s": 5.36,
+         "f0_median_st": -19.6,
+         "f0_sd_st": 6.981793230719054,
+         "energy_range_db": 11.287829399108887
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.183266932270917,
+         "duration_s": 5.44,
+         "f0_median_st": -17.2,
+         "f0_sd_st": 5.33035929835306,
+         "energy_range_db": 17.064430236816406
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.615384615384615,
+         "duration_s": 5.64,
+         "f0_median_st": -22.0,
+         "f0_sd_st": 9.430256727206057,
+         "energy_range_db": 14.445954322814941
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 4.181184668989547,
+         "duration_s": 6.12,
+         "f0_median_st": -22.900000000000002,
+         "f0_sd_st": 5.937292261569168,
+         "energy_range_db": 9.69618034362793
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 3.6842105263157894,
+         "duration_s": 6.2,
+         "f0_median_st": -23.1,
+         "f0_sd_st": 3.9386016879309893,
+         "energy_range_db": 12.01608657836914
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "low",
+        "value": 0.2,
+        "metrics": {
+         "articulation_rate": 3.6585365853658534,
+         "duration_s": 6.24,
+         "f0_median_st": -22.5,
+         "f0_sd_st": 5.609128677523145,
+         "energy_range_db": 10.407699584960938
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.low.g10-s2.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.103448275862069,
+         "duration_s": 6.52,
+         "f0_median_st": -21.9,
+         "f0_sd_st": 4.7455420043394705,
+         "energy_range_db": 9.801773071289062
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.2967032967032965,
+         "duration_s": 6.12,
+         "f0_median_st": -20.7,
+         "f0_sd_st": 7.229180637409258,
+         "energy_range_db": 13.006081581115723
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 4.460431654676259,
+         "duration_s": 14.52,
+         "f0_median_st": -21.299999999999997,
+         "f0_sd_st": 5.119580296495039,
+         "energy_range_db": 10.299495697021484
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 4.366197183098592,
+         "duration_s": 14.68,
+         "f0_median_st": -22.0,
+         "f0_sd_st": 5.172429454351269,
+         "energy_range_db": 9.959653854370117
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.9622641509433962,
+         "duration_s": 5.76,
+         "f0_median_st": -20.45,
+         "f0_sd_st": 3.8776808291496563,
+         "energy_range_db": 9.522528648376465
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 4.251012145748987,
+         "duration_s": 5.36,
+         "f0_median_st": -20.8,
+         "f0_sd_st": 7.2772839034593915,
+         "energy_range_db": 10.589882850646973
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 4.580152671755725,
+         "duration_s": 5.64,
+         "f0_median_st": -22.6,
+         "f0_sd_st": 9.609176603643,
+         "energy_range_db": 12.526569366455078
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.7854889589905363,
+         "duration_s": 6.8,
+         "f0_median_st": -19.200000000000003,
+         "f0_sd_st": 6.659392153288736,
+         "energy_range_db": 33.619354248046875
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.776978417266187,
+         "duration_s": 6.12,
+         "f0_median_st": -23.1,
+         "f0_sd_st": 5.000135175906109,
+         "energy_range_db": 10.25550365447998
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "default",
+        "value": 0.35,
+        "metrics": {
+         "articulation_rate": 3.7102473498233213,
+         "duration_s": 6.24,
+         "f0_median_st": -21.2,
+         "f0_sd_st": 4.659068671460255,
+         "energy_range_db": 11.950201988220215
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.default.g10-s2.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 3.1690140845070425,
+         "duration_s": 6.32,
+         "f0_median_st": -21.65,
+         "f0_sd_st": 7.397865162761405,
+         "energy_range_db": 11.207364082336426
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 3.3582089552238803,
+         "duration_s": 6.12,
+         "f0_median_st": -18.6,
+         "f0_sd_st": 8.849323451295549,
+         "energy_range_db": 15.153898239135742
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.668674698795181,
+         "duration_s": 13.76,
+         "f0_median_st": -21.7,
+         "f0_sd_st": 6.246719849648207,
+         "energy_range_db": 11.726964950561523
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.6476761619190405,
+         "duration_s": 13.88,
+         "f0_median_st": -22.4,
+         "f0_sd_st": 4.285780188246644,
+         "energy_range_db": 10.474947929382324
+        },
+        "wer": 0.016129032258064516,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.285714285714286,
+         "duration_s": 5.4,
+         "f0_median_st": -22.0,
+         "f0_sd_st": 5.38581085682546,
+         "energy_range_db": 14.881606101989746
+        },
+        "wer": 0.047619047619047616,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.30327868852459,
+         "duration_s": 5.36,
+         "f0_median_st": -21.349999999999998,
+         "f0_sd_st": 3.7682494026924878,
+         "energy_range_db": 11.230247497558594
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.615384615384615,
+         "duration_s": 5.64,
+         "f0_median_st": -21.65,
+         "f0_sd_st": 5.4258983301608135,
+         "energy_range_db": 13.874431610107422
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 4.109589041095891,
+         "duration_s": 6.28,
+         "f0_median_st": -21.1,
+         "f0_sd_st": 7.240032075880475,
+         "energy_range_db": 45.80925750732422
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 3.874538745387454,
+         "duration_s": 5.92,
+         "f0_median_st": -21.4,
+         "f0_sd_st": 7.105727449188928,
+         "energy_range_db": 10.270620346069336
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "high",
+        "value": 0.6,
+        "metrics": {
+         "articulation_rate": 3.5472972972972974,
+         "duration_s": 6.4,
+         "f0_median_st": -24.2,
+         "f0_sd_st": 5.45997010297467,
+         "energy_range_db": 9.049099922180176
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.cfg_weight.high.g10-s2.flac"
+       }
+      ]
+     },
+     "exaggeration": {
+      "full": {
+       "control": "exaggeration",
+       "kind": "style",
+       "state": "fail",
+       "visible": false,
+       "reason": "no metric shows a measurable effect",
+       "metrics": [
+        {
+         "metric": "f0_sd_st",
+         "state": "fail",
+         "pairs": 10,
+         "positive": 9,
+         "negative": 1,
+         "sign_ok": true,
+         "median_high_minus_low": 0.6342553812435829,
+         "noise": 2.4836386330697877,
+         "noise_factor": 2,
+         "min_effect": 0.5146004875423155,
+         "min_effect_rule": [
+          "relative",
+          0.1
+         ],
+         "default_median": 5.146004875423154,
+         "effect_ok": false
+        },
+        {
+         "metric": "energy_range_db",
+         "state": "fail",
+         "pairs": 10,
+         "positive": 0,
+         "negative": 10,
+         "sign_ok": true,
+         "median_high_minus_low": -1.0458617210388184,
+         "noise": 1.6946983337402344,
+         "noise_factor": 2,
+         "min_effect": 1.0,
+         "min_effect_rule": [
+          "absolute",
+          1.0
+         ],
+         "default_median": 10.444689273834229,
+         "effect_ok": false
+        }
+       ],
+       "owner_picks": null,
+       "levels": {
+        "low": 0.25,
+        "default": 0.5,
+        "high": 0.9
+       },
+       "info_other_kind": {
+        "kind": "pace",
+        "state": "pass",
+        "note": "for information only; §17.7 judges a style control by style metrics",
+        "metrics": [
+         {
+          "metric": "articulation_rate",
+          "state": "pass",
+          "pairs": 10,
+          "positive": 10,
+          "negative": 0,
+          "sign_ok": true,
+          "median_high_minus_low": 0.5774853801169593,
+          "noise": 0.1932550208412276,
+          "noise_factor": 2,
+          "min_effect": 0.1936938277483483,
+          "min_effect_rule": [
+           "relative",
+           0.05
+          ],
+          "default_median": 3.8738765549669663,
+          "effect_ok": true
+         },
+         {
+          "metric": "duration_s",
+          "state": "pass",
+          "pairs": 10,
+          "positive": 0,
+          "negative": 10,
+          "sign_ok": true,
+          "median_high_minus_low": -1.0599999999999996,
+          "noise": 0.39999999999999947,
+          "noise_factor": 2,
+          "min_effect": 0.309,
+          "min_effect_rule": [
+           "relative",
+           0.05
+          ],
+          "default_median": 6.18,
+          "effect_ok": true
+         }
+        ]
+       }
+      },
+      "renders": [
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.1358885017421603,
+         "duration_s": 6.48,
+         "f0_median_st": -22.5,
+         "f0_sd_st": 4.0899168400100425,
+         "energy_range_db": 11.215917587280273
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.225806451612903,
+         "duration_s": 6.24,
+         "f0_median_st": -23.25,
+         "f0_sd_st": 6.53203095456751,
+         "energy_range_db": 13.052879333496094
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 4.1610738255033555,
+         "duration_s": 15.6,
+         "f0_median_st": -23.1,
+         "f0_sd_st": 5.068404415556936,
+         "energy_range_db": 11.54246997833252
+        },
+        "wer": 0.016129032258064516,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 4.166666666666666,
+         "duration_s": 15.48,
+         "f0_median_st": -23.1,
+         "f0_sd_st": 4.520838405193827,
+         "energy_range_db": 10.54234504699707
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.9325842696629216,
+         "duration_s": 5.84,
+         "f0_median_st": -24.300000000000004,
+         "f0_sd_st": 4.5191708187331106,
+         "energy_range_db": 13.0352783203125
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.8321167883211675,
+         "duration_s": 5.92,
+         "f0_median_st": -20.299999999999997,
+         "f0_sd_st": 9.664493346516581,
+         "energy_range_db": 16.843116760253906
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 4.181184668989547,
+         "duration_s": 6.2,
+         "f0_median_st": -24.2,
+         "f0_sd_st": 4.6629487199680915,
+         "energy_range_db": 13.388971328735352
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.9215686274509802,
+         "duration_s": 6.56,
+         "f0_median_st": -24.6,
+         "f0_sd_st": 4.788562995142581,
+         "energy_range_db": 15.236069679260254
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.28125,
+         "duration_s": 7.0,
+         "f0_median_st": -23.599999999999998,
+         "f0_sd_st": 5.238216391548207,
+         "energy_range_db": 13.68478775024414
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "low",
+        "value": 0.25,
+        "metrics": {
+         "articulation_rate": 3.47682119205298,
+         "duration_s": 6.64,
+         "f0_median_st": -23.400000000000002,
+         "f0_sd_st": 5.745795017814105,
+         "energy_range_db": 11.1737642288208
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.low.g10-s2.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.103448275862069,
+         "duration_s": 6.52,
+         "f0_median_st": -21.9,
+         "f0_sd_st": 4.7455420043394705,
+         "energy_range_db": 9.801773071289062
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.2967032967032965,
+         "duration_s": 6.12,
+         "f0_median_st": -20.7,
+         "f0_sd_st": 7.229180637409258,
+         "energy_range_db": 13.006081581115723
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 4.460431654676259,
+         "duration_s": 14.52,
+         "f0_median_st": -21.299999999999997,
+         "f0_sd_st": 5.119580296495039,
+         "energy_range_db": 10.299495697021484
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 4.366197183098592,
+         "duration_s": 14.68,
+         "f0_median_st": -22.0,
+         "f0_sd_st": 5.172429454351269,
+         "energy_range_db": 9.959653854370117
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.9622641509433962,
+         "duration_s": 5.76,
+         "f0_median_st": -20.45,
+         "f0_sd_st": 3.8776808291496563,
+         "energy_range_db": 9.522528648376465
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 4.251012145748987,
+         "duration_s": 5.36,
+         "f0_median_st": -20.8,
+         "f0_sd_st": 7.2772839034593915,
+         "energy_range_db": 10.589882850646973
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 4.580152671755725,
+         "duration_s": 5.64,
+         "f0_median_st": -22.6,
+         "f0_sd_st": 9.609176603643,
+         "energy_range_db": 12.526569366455078
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.7854889589905363,
+         "duration_s": 6.8,
+         "f0_median_st": -19.200000000000003,
+         "f0_sd_st": 6.659392153288736,
+         "energy_range_db": 33.619354248046875
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.776978417266187,
+         "duration_s": 6.12,
+         "f0_median_st": -23.1,
+         "f0_sd_st": 5.000135175906109,
+         "energy_range_db": 10.25550365447998
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "default",
+        "value": 0.5,
+        "metrics": {
+         "articulation_rate": 3.7102473498233213,
+         "duration_s": 6.24,
+         "f0_median_st": -21.2,
+         "f0_sd_st": 4.659068671460255,
+         "energy_range_db": 11.950201988220215
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.default.g10-s2.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 1412717945,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 3.8461538461538463,
+         "duration_s": 5.24,
+         "f0_median_st": -13.200000000000003,
+         "f0_sd_st": 6.596089009627139,
+         "energy_range_db": 10.769125938415527
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g03-s1.flac"
+       },
+       {
+        "item": "g03",
+        "seed": 3938829692,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 3.488372093023256,
+         "duration_s": 5.68,
+         "f0_median_st": -16.799999999999997,
+         "f0_sd_st": 7.43666323627049,
+         "energy_range_db": 10.188457489013672
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g03-s2.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 2054771365,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.366197183098592,
+         "duration_s": 14.72,
+         "f0_median_st": -15.7,
+         "f0_sd_st": 5.548777324568697,
+         "energy_range_db": 9.145513534545898
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g05-s1.flac"
+       },
+       {
+        "item": "g05",
+        "seed": 675339393,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.798761609907121,
+         "duration_s": 13.36,
+         "f0_median_st": -16.7,
+         "f0_sd_st": 6.147825186504995,
+         "energy_range_db": 9.399395942687988
+        },
+        "wer": 0.03225806451612903,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g05-s2.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 1465580314,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.861111111111111,
+         "duration_s": 4.56,
+         "f0_median_st": -17.2,
+         "f0_sd_st": 4.830223144080869,
+         "energy_range_db": 12.663280487060547
+        },
+        "wer": 0.09523809523809523,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g07-s1.flac"
+       },
+       {
+        "item": "g07",
+        "seed": 463383545,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 5.147058823529411,
+         "duration_s": 4.44,
+         "f0_median_st": -17.9,
+         "f0_sd_st": 4.916833241022031,
+         "energy_range_db": 11.852968215942383
+        },
+        "wer": 0.047619047619047616,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g07-s2.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 1098824934,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.597701149425288,
+         "duration_s": 5.68,
+         "f0_median_st": -15.2,
+         "f0_sd_st": 5.761289570176252,
+         "energy_range_db": 12.440196990966797
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g09-s1.flac"
+       },
+       {
+        "item": "g09",
+        "seed": 4215778762,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.444444444444444,
+         "duration_s": 5.8,
+         "f0_median_st": -17.2,
+         "f0_sd_st": 4.824399135873815,
+         "energy_range_db": 14.895835876464844
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g09-s2.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 2276517293,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 4.338842975206612,
+         "duration_s": 5.28,
+         "f0_median_st": -15.7,
+         "f0_sd_st": 5.762519047280616,
+         "energy_range_db": 11.276284217834473
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g10-s1.flac"
+       },
+       {
+        "item": "g10",
+        "seed": 797041688,
+        "level": "high",
+        "value": 0.9,
+        "metrics": {
+         "articulation_rate": 3.7906137184115525,
+         "duration_s": 5.92,
+         "f0_median_st": -18.2,
+         "f0_sd_st": 6.490003124568862,
+         "energy_range_db": 10.22767448425293
+        },
+        "wer": 0.0,
+        "path": "library:Lab/gpu-windows/20261216-w1/golden_a/cap.exaggeration.high.g10-s2.flac"
+       }
+      ]
+     }
+    },
+    "style_features": {
+     "source": "w1_style_features.py (nq env, librosa 1.0.1)",
+     "frame_length": 2048,
+     "hop_length": 240,
+     "fmin_hz": 65.40639132514966,
+     "fmax_hz": 1046.5022612023945,
+     "method": "librosa.pyin + librosa.feature.rms",
+     "semitones_re_hz": 440.0,
+     "sd": "population (ddof 0)"
+    }
+   }
+  },
+  "chatterbox-mtl-v2": {
+   "capabilities": {
+    "expected_call_s": 58,
+    "expected_load_s": 80
+   },
+   "probes": {},
+   "evidence": {
+    "times": {
+     "rule": "§15.8: call = 40 s x the measured 99th-percentile RTF + 15 s; load = the measured load plus warm-up x 1.5 (the worst of the window's fresh hosts); rounded up",
+     "rtf_renders": 1,
+     "rtf_p99": 1.0587,
+     "load_plus_warmup_s": {
+      "v2_smoke": 53.319
+     },
+     "note": "one render (v2_smoke): provisional until more are measured"
+    },
+    "not_run": "determinism, safe length and capability: Lab only, not probed in window 1 (v2_smoke only)"
+   }
+  }
+ }
+}

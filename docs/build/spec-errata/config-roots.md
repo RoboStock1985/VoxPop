@@ -7,3 +7,11 @@
 - §3.6 vs skeleton: `Paths.models_dir` was `<install home>/models`; now `models_root` (VOXPOP_MODELS) else `<app home>/models` per §4.3. `RuntimeOptions.paths` default is now None (default_paths needs arguments in fake mode and may raise).
 - Windows-style app/home/models paths (`C:\...`) are relative on POSIX and so refused as relative; only the library accepts `C:\` forms.
 - Added `ConfigError(code, message)` (code `startup` or `library`) and `check_port()` with `ENGINE_PORTS`; the port constants for 8690-8696 are in config.
+
+## Added 2026-12-17: the model cache may lie under `/mnt/` (§4.3)
+- **Was:** the model cache was refused under `/mnt/`, like the install home and the app home.
+- **Now:** only the two homes are refused. The owner keeps every model in `E:\AI Models`
+  (2026-12-16) and chose that knowing loads from the USB drive are much slower.
+- **Why it's safe:** the cache holds only weights, with no SQLite database.
+- `<app home>/models` is a symlink to `/mnt/e/AI Models/VoxPop/models`, so the tools that use the
+  default path follow it unchanged. Fake mode still refuses the real cache: it compares real paths.

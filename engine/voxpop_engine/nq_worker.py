@@ -769,7 +769,10 @@ def build_host(args: Args, *, environ: Mapping[str, str] | None = None,
             fake_device.time_scale(env)
         except ValueError as exc:
             raise P.StartupError(str(exc), reason="bad_environment") from None
-        adapter: AsrAdapter = FakeAsrAdapter(args.home, gpu=args.gpu, environ=env)
+        def sleep(seconds: float) -> None:      # an ``asr_hang`` can't outlive the engine
+            P.sleep_unless_orphaned(seconds, environ=env)       # (worker-orphans errata)
+
+        adapter: AsrAdapter = FakeAsrAdapter(args.home, gpu=args.gpu, environ=env, sleep=sleep)
     else:
         try:
             adapter = load_adapter(args, environ=env, log=log)

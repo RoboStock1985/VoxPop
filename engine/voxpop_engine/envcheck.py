@@ -8,6 +8,7 @@ anything else that initialises CUDA.
 """
 import argparse
 import base64
+import contextlib
 import datetime
 import hashlib
 import importlib
@@ -230,23 +231,34 @@ def check_files(r, root, lockdoc=None, d=None):
         r.ok("files", ok, "site-packages.sha256 matches", "site-packages differs from site-packages.sha256")
         return
     import importlib.metadata as md
-    bad = []
-    n = 0
+    # A path two wheels both ship (flashinfer-python and torch-c-dlpack-ext each install a stray
+    # top-level build_backend.py) holds whichever was installed last: it passes when it matches
+    # one of the RECORDs that claim it, and the pass message counts such paths.
+    claims = {}
     for dist in md.distributions(path=[p for p in sys.path if p.startswith(root)]):
         for f in dist.files or []:
             h = f.hash
             if h is None:
                 continue
-            full = str(dist.locate_file(f))
-            n += 1
-            try:
-                digest = base64.urlsafe_b64encode(hashlib.new(h.mode, open(full, "rb").read()).digest()).rstrip(b"=").decode()
-            except OSError:
-                bad.append("missing " + full)
-                continue
-            if digest != h.value:
-                bad.append("hash mismatch " + full)
-    r.ok("files", not bad, "all %d RECORD hashes match" % n, "; ".join(bad[:10]) + (" (+%d more)" % (len(bad) - 10) if len(bad) > 10 else ""))
+            claims.setdefault(str(dist.locate_file(f)), []).append((h.mode, h.value))
+    bad = []
+    shared = 0
+    for full, wanted in claims.items():
+        try:
+            with open(full, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            bad.append("missing " + full)
+            continue
+        digests = {mode: base64.urlsafe_b64encode(hashlib.new(mode, data).digest()).rstrip(b"=").decode()
+                   for mode in {m for m, _ in wanted}}
+        if not any(digests[mode] == value for mode, value in wanted):
+            bad.append("hash mismatch " + full)
+        elif len(wanted) > 1:
+            shared += 1
+    n = sum(len(w) for w in claims.values())
+    note = "" if not shared else "; %d path(s) shipped by more than one distribution match one of their RECORDs" % shared
+    r.ok("files", not bad, "all %d RECORD hashes match%s" % (n, note), "; ".join(bad[:10]) + (" (+%d more)" % (len(bad) - 10) if len(bad) > 10 else ""))
 
 
 def check_sys_path(r, root, pydir):
@@ -469,6 +481,30 @@ def run(env, mode, app_home):
     return doc, stamp, root
 
 
+@contextlib.contextmanager
+def stdout_to_stderr():
+    """While the checks run, send stdout to stderr, both Python's and file descriptor 1, so
+    stdout carries only the JSON document. qwen-tts 0.1.1 prints a flash-attn banner on stdout
+    when it is imported (w2-spike-qwen3tts)."""
+    sys.stdout.flush()
+    try:
+        saved = os.dup(1)
+        os.dup2(2, 1)
+    except OSError:
+        saved = None
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        try:
+            sys.stdout.flush()      # anything written to the real stdout object goes to stderr too
+        except (OSError, ValueError):
+            pass
+        if saved is not None:
+            os.dup2(saved, 1)
+            os.close(saved)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m voxpop_engine.envcheck")
     p.add_argument("--env", required=True)
@@ -479,7 +515,8 @@ def main(argv=None):
     if not os.path.exists(os.path.join(REPO, "setup", "envs", a.env, "env.lock.json")):
         print("no such environment: %s" % a.env, file=sys.stderr)
         return 2
-    doc, stamp, root = run(a.env, a.mode, app_home)
+    with stdout_to_stderr():  # an import's banner must not break the JSON on stdout
+        doc, stamp, root = run(a.env, a.mode, app_home)
     if a.update_stamp and stamp is not None:
         key = "standard_check" if a.mode == "standard" else "full_check"
         stamp[key] = {"state": doc["state"], "at": doc["checked_at"]}

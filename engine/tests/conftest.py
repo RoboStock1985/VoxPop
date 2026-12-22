@@ -17,13 +17,23 @@ Fixtures (function-scoped: each test gets fresh, isolated state)
              a fresh folder in the Windows temp dir (drvfs, /mnt/c/...), removed afterwards.
              Skips when WSL interop is unavailable.
 
+Leftover processes (SPEC §9.8.3, §9.1 rule 6): every root made through
+``tests.helpers.roots.make_root`` in this session is remembered. After each test, any process of
+a root the test made (argv ``--home`` inside it, or ``VOXPOP_OWNER_HOME`` inside it) must be gone
+within ``LEFTOVER_GRACE_S``; otherwise the test fails, and only then are the fake ones SIGKILLed.
+At the end of the session every remembered root is checked once more, so no test-started worker
+outlives the run (unit worker-orphans).
+
 Modules are imported inside the fixtures so a module that does not exist yet (or is broken)
 only fails the tests that use it, instead of breaking collection of the whole suite.
 """
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -34,6 +44,134 @@ import pytest
 from tests.helpers import roots as _roots
 from voxpop_engine import netguard
 from voxpop_engine.paid import guard as paid_guard
+
+# ---------------------------------------------------------------------------
+# Leftover processes of this session's roots (SPEC §9.8.3; unit worker-orphans)
+# ---------------------------------------------------------------------------
+
+LEFTOVER_GRACE_S = 5.0          # a worker whose engine stopped drains well within this
+_SESSION_ROOTS: list[Path] = []
+_SESSION_LEFTOVERS: list[str] = []
+_make_root = _roots.make_root
+
+
+def _tracked_make_root(purpose: str = "test") -> Path:
+    root = _make_root(purpose)
+    _SESSION_ROOTS.append(root)
+    return root
+
+
+_roots.make_root = _tracked_make_root     # LiveEngine and the fixtures call it through the module
+
+
+def _inside(path: str, root: str) -> bool:
+    path = os.path.normpath(path)
+    return path == root or path.startswith(root + "/")
+
+
+def _home_arg(argv: list[str]) -> str | None:
+    for i, a in enumerate(argv):
+        if a == "--home" and i + 1 < len(argv):
+            return argv[i + 1]
+        if a.startswith("--home="):
+            return a[len("--home="):]
+    return None
+
+
+def leftover_processes(roots: list[Path]) -> list[tuple[int, str, str]]:
+    """``(pid, state, argv)`` of every live process (zombies excluded, never this one) whose argv
+    holds ``--home`` inside one of ``roots``, or whose environment holds ``VOXPOP_OWNER_HOME``
+    inside one. Reads ``/proc`` only."""
+    wanted = [os.path.normpath(str(r)) for r in roots]
+    me = os.getpid()
+    found: list[tuple[int, str, str]] = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit() or int(entry.name) == me:
+            continue
+        try:
+            argv = [a.decode("utf-8", "replace")
+                    for a in (entry / "cmdline").read_bytes().split(b"\0") if a]
+            stat = (entry / "stat").read_text(errors="replace")
+        except OSError:
+            continue
+        state = stat[stat.rfind(")") + 2:].split(" ", 1)[0]
+        if not argv or state in ("Z", "X"):
+            continue
+        home = _home_arg(argv)
+        mine = home is not None and any(_inside(home, r) for r in wanted)
+        if not mine and home is None:
+            try:
+                env = (entry / "environ").read_bytes().split(b"\0")
+            except OSError:
+                env = []
+            for item in env:
+                if item.startswith(b"VOXPOP_OWNER_HOME="):
+                    owner = item[len(b"VOXPOP_OWNER_HOME="):].decode("utf-8", "replace")
+                    mine = any(_inside(owner, r) for r in wanted)
+                    break
+        if mine:
+            found.append((int(entry.name), state, " ".join(argv)[:240]))
+    return found
+
+
+def settle_leftovers(roots: list[Path], grace_s: float = LEFTOVER_GRACE_S
+                     ) -> list[tuple[int, str, str]]:
+    """Wait up to ``grace_s`` for the processes of ``roots`` to go. Whatever is left is
+    returned, and the fake ones (argv holds ``--fake``) are SIGKILLed: test clean-up of the
+    test's own home (§9.1 rule 6), never anything outside it."""
+    deadline = time.monotonic() + grace_s
+    left = leftover_processes(roots)
+    while left and time.monotonic() < deadline:
+        time.sleep(0.05)
+        left = leftover_processes(roots)
+    for pid, _, argv in left:
+        if " --fake" in f" {argv} ":
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    return left
+
+
+@pytest.fixture(autouse=True)
+def _no_leftover_processes(request: pytest.FixtureRequest) -> Iterator[None]:
+    """§9.8.3: a test fails if a process of its root is left after it ends (its engine stopped,
+    its fixtures torn down); only then are the fake ones killed, so the next test starts clean.
+    Autouse, so it is torn down after the fixtures the test asked for."""
+    first = len(_SESSION_ROOTS)
+    yield
+    made = _SESSION_ROOTS[first:]
+    if not made:
+        return
+    left = settle_leftovers(made)
+    if not left:
+        return
+    text = "\n  ".join(f"{pid} [{state}] {argv}" for pid, state, argv in left)
+    _SESSION_LEFTOVERS.append(f"{request.node.nodeid}:\n  {text}")
+    failed = any(getattr(request.node, f"rep_{w}", None) is not None
+                 and getattr(request.node, f"rep_{w}").failed for w in ("setup", "call"))
+    if not failed:
+        pytest.fail(f"processes of this test's root outlived it (killed the fake ones):\n  {text}",
+                    pytrace=False)
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """The last check: nothing started under this session's roots outlives the run."""
+    if not _SESSION_ROOTS:
+        return
+    left = settle_leftovers(list(_SESSION_ROOTS), grace_s=2.0)
+    if left:
+        _SESSION_LEFTOVERS.append("end of session:\n  " + "\n  ".join(
+            f"{pid} [{state}] {argv}" for pid, state, argv in left))
+        if session.exitstatus == 0:
+            session.exitstatus = 1
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    if _SESSION_LEFTOVERS:
+        terminalreporter.section("leftover test processes (SPEC §9.8.3)")
+        for item in _SESSION_LEFTOVERS:
+            terminalreporter.write_line(item)
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)

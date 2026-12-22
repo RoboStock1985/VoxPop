@@ -38,6 +38,7 @@ import os
 import platform
 import re
 import select
+import signal
 import struct
 import sys
 import threading
@@ -279,8 +280,13 @@ class FakeAdapter(TtsAdapter):
                  environ: Mapping[str, str] | None = None) -> None:
         from . import fake_tts
         self._fake_tts = fake_tts
-        self.tts = fake_tts.FakeTts(app_home=app_home,
-                                    env=os.environ if environ is None else environ, host=host)
+        env = os.environ if environ is None else environ
+        # The fake's waits end once the engine is gone, so a ``hang`` can't outlive it
+        # (worker-orphans errata; §4.6 step 3: a hung host drains once the engine has exited).
+        def sleep(seconds: float) -> None:
+            P.sleep_unless_orphaned(seconds, environ=env)
+
+        self.tts = fake_tts.FakeTts(app_home=app_home, env=env, host=host, sleep=sleep)
         self._owners: dict[str, set[str]] = {}      # voice key -> the models caching it
 
     def ready_fields(self) -> dict[str, Any]:
@@ -341,9 +347,18 @@ class FakeAdapter(TtsAdapter):
 
     def generate(self, model: registry.ModelInfo, job: GenerateJob, ctx: P.CommandContext,
                  faults: Sequence[Mapping[str, Any]]) -> Generated:
-        result = self.tts.generate(model.model_key, job.text, voice_key=job.voice_key,
-                                   params=job.params, faults=faults, out_path=None,
-                                   cancel=ctx.step, progress=ctx.progress, req_id=ctx.req_id)
+        # A fake ``hang`` sets SIGTERM to SIG_IGN for its wait (§9.5.3); afterwards the host
+        # drains on SIGTERM again (§8.11.5), so PDEATHSIG still works (worker-orphans errata).
+        main = threading.current_thread() is threading.main_thread()
+        term = signal.getsignal(signal.SIGTERM) if main else None
+        try:
+            result = self.tts.generate(model.model_key, job.text, voice_key=job.voice_key,
+                                       params=job.params, faults=faults, out_path=None,
+                                       cancel=ctx.step, progress=ctx.progress,
+                                       req_id=ctx.req_id)
+        finally:
+            if term is not None and signal.getsignal(signal.SIGTERM) != term:
+                signal.signal(signal.SIGTERM, term)
         return Generated(samples=result.samples, sample_rate=result.sample_rate,
                          seed_used=result.seed_used, params_resolved=dict(result.params_resolved),
                          vram_peak_mb=float(result.vram_peak_mb))

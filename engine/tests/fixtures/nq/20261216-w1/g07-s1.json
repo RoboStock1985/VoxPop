@@ -1,0 +1,584 @@
+{
+ "schema": 1,
+ "key": "g07-s1",
+ "set": "F",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "golden_a",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 269404962,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  }
+ },
+ "expected_text": "She packed only three things: a torch, a map and a flask of tea; nothing else would fit in the bag.",
+ "audio": {
+  "audio_sha256": "c8938cc3e670403dcff53247522dd90d5bf4015e3439d0f8560fc08f7b69f4c6",
+  "duration_s": 5.44,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g07-s1.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "She packed only three things, a torch, a map, and a flask of tea. Nothing else would fit in the bag.",
+   "words": [
+    {
+     "end_s": 0.22,
+     "probability": 0.88037109375,
+     "start_s": 0.0,
+     "word": "She"
+    },
+    {
+     "end_s": 0.42,
+     "probability": 0.99560546875,
+     "start_s": 0.22,
+     "word": "packed"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.99853515625,
+     "start_s": 0.42,
+     "word": "only"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.896484375,
+     "start_s": 0.64,
+     "word": "three"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.9990234375,
+     "start_s": 0.9,
+     "word": "things,"
+    },
+    {
+     "end_s": 1.6,
+     "probability": 0.99609375,
+     "start_s": 1.44,
+     "word": "a"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 0.99755859375,
+     "start_s": 1.6,
+     "word": "torch,"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 0.998046875,
+     "start_s": 2.08,
+     "word": "a"
+    },
+    {
+     "end_s": 2.58,
+     "probability": 0.99951171875,
+     "start_s": 2.24,
+     "word": "map,"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.99609375,
+     "start_s": 2.6,
+     "word": "and"
+    },
+    {
+     "end_s": 2.74,
+     "probability": 0.9990234375,
+     "start_s": 2.68,
+     "word": "a"
+    },
+    {
+     "end_s": 3.04,
+     "probability": 0.99951171875,
+     "start_s": 2.74,
+     "word": "flask"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.99951171875,
+     "start_s": 3.04,
+     "word": "of"
+    },
+    {
+     "end_s": 3.32,
+     "probability": 0.99951171875,
+     "start_s": 3.14,
+     "word": "tea."
+    },
+    {
+     "end_s": 4.0,
+     "probability": 0.99658203125,
+     "start_s": 3.64,
+     "word": "Nothing"
+    },
+    {
+     "end_s": 4.26,
+     "probability": 0.99951171875,
+     "start_s": 4.0,
+     "word": "else"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 0.998046875,
+     "start_s": 4.26,
+     "word": "would"
+    },
+    {
+     "end_s": 4.58,
+     "probability": 0.99951171875,
+     "start_s": 4.4,
+     "word": "fit"
+    },
+    {
+     "end_s": 4.72,
+     "probability": 0.9970703125,
+     "start_s": 4.58,
+     "word": "in"
+    },
+    {
+     "end_s": 4.78,
+     "probability": 0.99853515625,
+     "start_s": 4.72,
+     "word": "the"
+    },
+    {
+     "end_s": 4.98,
+     "probability": 0.99951171875,
+     "start_s": 4.78,
+     "word": "bag."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.32,
+   "transcribe_s": 0.801
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "She packed only three things, a torch, a map, and a flask of tea. Nothing else would fit in the bag.",
+   "words": [
+    {
+     "end_s": 0.28,
+     "probability": 0.81591796875,
+     "start_s": 0.0,
+     "word": "She"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.99609375,
+     "start_s": 0.28,
+     "word": "packed"
+    },
+    {
+     "end_s": 0.74,
+     "probability": 0.99853515625,
+     "start_s": 0.52,
+     "word": "only"
+    },
+    {
+     "end_s": 0.96,
+     "probability": 0.9599609375,
+     "start_s": 0.74,
+     "word": "three"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.99951171875,
+     "start_s": 0.96,
+     "word": "things,"
+    },
+    {
+     "end_s": 1.68,
+     "probability": 0.99951171875,
+     "start_s": 1.5,
+     "word": "a"
+    },
+    {
+     "end_s": 2.02,
+     "probability": 1.0,
+     "start_s": 1.68,
+     "word": "torch,"
+    },
+    {
+     "end_s": 2.32,
+     "probability": 1.0,
+     "start_s": 2.2,
+     "word": "a"
+    },
+    {
+     "end_s": 2.6,
+     "probability": 0.99951171875,
+     "start_s": 2.32,
+     "word": "map,"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 0.9990234375,
+     "start_s": 2.66,
+     "word": "and"
+    },
+    {
+     "end_s": 2.8,
+     "probability": 1.0,
+     "start_s": 2.72,
+     "word": "a"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 0.9990234375,
+     "start_s": 2.8,
+     "word": "flask"
+    },
+    {
+     "end_s": 3.2,
+     "probability": 1.0,
+     "start_s": 3.1,
+     "word": "of"
+    },
+    {
+     "end_s": 3.48,
+     "probability": 1.0,
+     "start_s": 3.2,
+     "word": "tea."
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.9990234375,
+     "start_s": 3.82,
+     "word": "Nothing"
+    },
+    {
+     "end_s": 4.34,
+     "probability": 1.0,
+     "start_s": 4.1,
+     "word": "else"
+    },
+    {
+     "end_s": 4.46,
+     "probability": 0.9990234375,
+     "start_s": 4.34,
+     "word": "would"
+    },
+    {
+     "end_s": 4.66,
+     "probability": 1.0,
+     "start_s": 4.46,
+     "word": "fit"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.9990234375,
+     "start_s": 4.66,
+     "word": "in"
+    },
+    {
+     "end_s": 4.82,
+     "probability": 0.99951171875,
+     "start_s": 4.76,
+     "word": "the"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 0.99951171875,
+     "start_s": 4.82,
+     "word": "bag."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.34,
+   "transcribe_s": 0.295
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "She packed only three things, a torch, a map, and a flask of tea. Nothing else would fit in the bag.",
+   "words": [
+    {
+     "end_s": 0.22,
+     "probability": 0.8487080931663513,
+     "start_s": 0.0,
+     "word": "She"
+    },
+    {
+     "end_s": 0.44,
+     "probability": 0.9955305457115173,
+     "start_s": 0.22,
+     "word": "packed"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.9982352256774902,
+     "start_s": 0.44,
+     "word": "only"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.8883479833602905,
+     "start_s": 0.64,
+     "word": "three"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.999290943145752,
+     "start_s": 0.9,
+     "word": "things,"
+    },
+    {
+     "end_s": 1.6,
+     "probability": 0.9959623217582703,
+     "start_s": 1.44,
+     "word": "a"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 0.9973932504653931,
+     "start_s": 1.6,
+     "word": "torch,"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 0.9979336261749268,
+     "start_s": 2.08,
+     "word": "a"
+    },
+    {
+     "end_s": 2.58,
+     "probability": 0.9994875192642212,
+     "start_s": 2.24,
+     "word": "map,"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.9947322607040405,
+     "start_s": 2.58,
+     "word": "and"
+    },
+    {
+     "end_s": 2.74,
+     "probability": 0.9990630745887756,
+     "start_s": 2.68,
+     "word": "a"
+    },
+    {
+     "end_s": 3.04,
+     "probability": 0.9994188547134399,
+     "start_s": 2.74,
+     "word": "flask"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9996294975280762,
+     "start_s": 3.04,
+     "word": "of"
+    },
+    {
+     "end_s": 3.32,
+     "probability": 0.999384880065918,
+     "start_s": 3.14,
+     "word": "tea."
+    },
+    {
+     "end_s": 4.0,
+     "probability": 0.99577796459198,
+     "start_s": 3.64,
+     "word": "Nothing"
+    },
+    {
+     "end_s": 4.26,
+     "probability": 0.9995236396789551,
+     "start_s": 4.0,
+     "word": "else"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 0.9980286955833435,
+     "start_s": 4.26,
+     "word": "would"
+    },
+    {
+     "end_s": 4.6,
+     "probability": 0.9995481371879578,
+     "start_s": 4.4,
+     "word": "fit"
+    },
+    {
+     "end_s": 4.72,
+     "probability": 0.9966517090797424,
+     "start_s": 4.6,
+     "word": "in"
+    },
+    {
+     "end_s": 4.8,
+     "probability": 0.9981352090835571,
+     "start_s": 4.72,
+     "word": "the"
+    },
+    {
+     "end_s": 4.98,
+     "probability": 0.9994279742240906,
+     "start_s": 4.8,
+     "word": "bag."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.32,
+   "transcribe_s": 5.343
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "She packed only three things, a torch, a map, and a flask of tea. Nothing else would fit in the bag.",
+   "words": [
+    {
+     "end_s": 0.28,
+     "probability": 0.8454461693763733,
+     "start_s": 0.0,
+     "word": "She"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.9967910647392273,
+     "start_s": 0.28,
+     "word": "packed"
+    },
+    {
+     "end_s": 0.74,
+     "probability": 0.9989221096038818,
+     "start_s": 0.52,
+     "word": "only"
+    },
+    {
+     "end_s": 0.96,
+     "probability": 0.9617012143135071,
+     "start_s": 0.74,
+     "word": "three"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.9997645020484924,
+     "start_s": 0.96,
+     "word": "things,"
+    },
+    {
+     "end_s": 1.68,
+     "probability": 0.9997053742408752,
+     "start_s": 1.5,
+     "word": "a"
+    },
+    {
+     "end_s": 2.02,
+     "probability": 0.999789297580719,
+     "start_s": 1.68,
+     "word": "torch,"
+    },
+    {
+     "end_s": 2.32,
+     "probability": 0.9999258518218994,
+     "start_s": 2.2,
+     "word": "a"
+    },
+    {
+     "end_s": 2.6,
+     "probability": 0.9996147155761719,
+     "start_s": 2.32,
+     "word": "map,"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 0.9991952776908875,
+     "start_s": 2.66,
+     "word": "and"
+    },
+    {
+     "end_s": 2.8,
+     "probability": 0.9998308420181274,
+     "start_s": 2.72,
+     "word": "a"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 0.9992367625236511,
+     "start_s": 2.8,
+     "word": "flask"
+    },
+    {
+     "end_s": 3.2,
+     "probability": 0.9999126195907593,
+     "start_s": 3.1,
+     "word": "of"
+    },
+    {
+     "end_s": 3.48,
+     "probability": 0.9998553991317749,
+     "start_s": 3.2,
+     "word": "tea."
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.999355137348175,
+     "start_s": 3.9,
+     "word": "Nothing"
+    },
+    {
+     "end_s": 4.34,
+     "probability": 0.9999105930328369,
+     "start_s": 4.1,
+     "word": "else"
+    },
+    {
+     "end_s": 4.46,
+     "probability": 0.9990319013595581,
+     "start_s": 4.34,
+     "word": "would"
+    },
+    {
+     "end_s": 4.66,
+     "probability": 0.9998133778572083,
+     "start_s": 4.46,
+     "word": "fit"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.9992714524269104,
+     "start_s": 4.66,
+     "word": "in"
+    },
+    {
+     "end_s": 4.82,
+     "probability": 0.99950110912323,
+     "start_s": 4.76,
+     "word": "the"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 0.9996451139450073,
+     "start_s": 4.82,
+     "word": "bag."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.42,
+   "transcribe_s": 3.408
+  }
+ },
+ "planted": null,
+ "owner_verdict": null
+}

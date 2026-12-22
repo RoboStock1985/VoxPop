@@ -39,7 +39,7 @@
       "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
       "licence": "MIT",
       "use": "NQ transcription (ChapterStream's model). Copied from the Windows Hugging Face cache.",
-      "copy_from": ["%USERPROFILE%/.cache/huggingface/hub"],
+      "copy_from": ["/mnt/e/AI Models/HuggingFace/hub", "%USERPROFILE%/.cache/huggingface/hub"],
       "include": ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
     },
     {
@@ -48,7 +48,7 @@
       "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
       "licence": "MIT",
       "use": "Faster NQ candidate, measured against large-v3 in Milestone 0. Copied from the Windows Hugging Face cache.",
-      "copy_from": ["%USERPROFILE%/.cache/huggingface/hub"],
+      "copy_from": ["/mnt/e/AI Models/HuggingFace/hub", "%USERPROFILE%/.cache/huggingface/hub"],
       "include": ["config.json", "preprocessor_config.json", "model.bin", "tokenizer.json", "vocabulary.*"]
     },
     {

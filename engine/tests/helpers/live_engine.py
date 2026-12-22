@@ -26,6 +26,14 @@ ENGINE_DIR = Path(__file__).resolve().parents[2]
 LIVE_PORTS = (8691, 8692, 8693)
 SECRET = "s" * 43
 LOCK_WAIT_S = 900.0
+# Run before the engine's own exec: PR_SET_PDEATHSIG(SIGTERM), then exit 3 if this test process
+# is already gone, then exec the engine (same pid, same argv). A dev engine (--dev-no-auth)
+# doesn't watch stdin, so without this a killed test run left the engine, and with it its
+# workers, running (worker-orphans). SIGTERM is the engine's ordinary shutdown (§4.6).
+PDEATHSIG_EXEC = ("import ctypes, os, sys; "
+                  "ctypes.CDLL(None, use_errno=True).prctl(1, 15, 0, 0, 0); "
+                  "os.getppid() == int(sys.argv[1]) or sys.exit(3); "
+                  "os.execv(sys.argv[2], sys.argv[2:])")
 
 
 def lock_path(port: int) -> Path:
@@ -106,7 +114,8 @@ class LiveEngine:
         lock_fd = _acquire_port_lock(self.port)
         self.started_at = time.monotonic()
         try:
-            self.proc = subprocess.Popen(self.cmd, cwd=ENGINE_DIR, env=self.env,
+            argv = [sys.executable, "-c", PDEATHSIG_EXEC, str(os.getpid()), *self.cmd]
+            self.proc = subprocess.Popen(argv, cwd=ENGINE_DIR, env=self.env,
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                          stderr=subprocess.PIPE)
         except BaseException:

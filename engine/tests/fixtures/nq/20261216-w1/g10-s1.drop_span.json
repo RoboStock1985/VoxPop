@@ -1,0 +1,602 @@
+{
+ "schema": 1,
+ "key": "g10-s1.drop_span",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 3808320454,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g10-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g10-s1.flac"
+ },
+ "expected_text": "Forty-two pounds and fifty pence for a bowl of soup? Surely there must be some mistake, she said, reaching for her glasses.",
+ "audio": {
+  "audio_sha256": "84bdc79c0283fbcfb95d72f415a9b0e10afd447f0f8bd39fec45e8b3e7ce61f0",
+  "duration_s": 5.567333,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g10-s1.drop_span.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "Forty -two pounds and fifty pence for a bowl of soup, there must be some mistake, she said, reaching for her glasses.",
+   "words": [
+    {
+     "end_s": 0.32,
+     "probability": 0.6455078125,
+     "start_s": 0.0,
+     "word": "Forty"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.985107421875,
+     "start_s": 0.32,
+     "word": "-two"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.99951171875,
+     "start_s": 0.46,
+     "word": "pounds"
+    },
+    {
+     "end_s": 1.0,
+     "probability": 0.99560546875,
+     "start_s": 0.76,
+     "word": "and"
+    },
+    {
+     "end_s": 1.24,
+     "probability": 0.99267578125,
+     "start_s": 1.0,
+     "word": "fifty"
+    },
+    {
+     "end_s": 1.66,
+     "probability": 0.997802734375,
+     "start_s": 1.24,
+     "word": "pence"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.93408203125,
+     "start_s": 1.66,
+     "word": "for"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 1.0,
+     "start_s": 1.8,
+     "word": "a"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.99951171875,
+     "start_s": 1.9,
+     "word": "bowl"
+    },
+    {
+     "end_s": 2.18,
+     "probability": 1.0,
+     "start_s": 2.04,
+     "word": "of"
+    },
+    {
+     "end_s": 2.42,
+     "probability": 0.99951171875,
+     "start_s": 2.18,
+     "word": "soup,"
+    },
+    {
+     "end_s": 2.6,
+     "probability": 0.9970703125,
+     "start_s": 2.48,
+     "word": "there"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 1.0,
+     "start_s": 2.6,
+     "word": "must"
+    },
+    {
+     "end_s": 2.94,
+     "probability": 1.0,
+     "start_s": 2.76,
+     "word": "be"
+    },
+    {
+     "end_s": 3.12,
+     "probability": 1.0,
+     "start_s": 2.94,
+     "word": "some"
+    },
+    {
+     "end_s": 3.36,
+     "probability": 1.0,
+     "start_s": 3.12,
+     "word": "mistake,"
+    },
+    {
+     "end_s": 3.84,
+     "probability": 0.99951171875,
+     "start_s": 3.72,
+     "word": "she"
+    },
+    {
+     "end_s": 4.08,
+     "probability": 1.0,
+     "start_s": 3.84,
+     "word": "said,"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 1.0,
+     "start_s": 4.22,
+     "word": "reaching"
+    },
+    {
+     "end_s": 4.64,
+     "probability": 1.0,
+     "start_s": 4.4,
+     "word": "for"
+    },
+    {
+     "end_s": 4.74,
+     "probability": 1.0,
+     "start_s": 4.64,
+     "word": "her"
+    },
+    {
+     "end_s": 5.04,
+     "probability": 1.0,
+     "start_s": 4.74,
+     "word": "glasses."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.047619047619047616,
+   "cer": 0.06796116504854369,
+   "max_gap_s": 0.36,
+   "transcribe_s": 0.791
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "42 pounds and 50 pence for a bowl of soup, there must be some mistake, she said, reaching for her glasses.",
+   "words": [
+    {
+     "end_s": 0.36,
+     "probability": 0.771484375,
+     "start_s": 0.0,
+     "word": "42"
+    },
+    {
+     "end_s": 0.84,
+     "probability": 0.9833984375,
+     "start_s": 0.36,
+     "word": "pounds"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.99658203125,
+     "start_s": 0.84,
+     "word": "and"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.998046875,
+     "start_s": 1.08,
+     "word": "50"
+    },
+    {
+     "end_s": 1.7,
+     "probability": 0.99853515625,
+     "start_s": 1.36,
+     "word": "pence"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.98193359375,
+     "start_s": 1.7,
+     "word": "for"
+    },
+    {
+     "end_s": 1.94,
+     "probability": 1.0,
+     "start_s": 1.86,
+     "word": "a"
+    },
+    {
+     "end_s": 2.1,
+     "probability": 1.0,
+     "start_s": 1.94,
+     "word": "bowl"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 1.0,
+     "start_s": 2.1,
+     "word": "of"
+    },
+    {
+     "end_s": 2.48,
+     "probability": 1.0,
+     "start_s": 2.24,
+     "word": "soup,"
+    },
+    {
+     "end_s": 2.66,
+     "probability": 0.99755859375,
+     "start_s": 2.58,
+     "word": "there"
+    },
+    {
+     "end_s": 2.84,
+     "probability": 1.0,
+     "start_s": 2.66,
+     "word": "must"
+    },
+    {
+     "end_s": 2.96,
+     "probability": 1.0,
+     "start_s": 2.84,
+     "word": "be"
+    },
+    {
+     "end_s": 3.18,
+     "probability": 1.0,
+     "start_s": 2.96,
+     "word": "some"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.99951171875,
+     "start_s": 3.18,
+     "word": "mistake,"
+    },
+    {
+     "end_s": 3.9,
+     "probability": 0.998046875,
+     "start_s": 3.78,
+     "word": "she"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 1.0,
+     "start_s": 3.9,
+     "word": "said,"
+    },
+    {
+     "end_s": 4.5,
+     "probability": 0.99951171875,
+     "start_s": 4.32,
+     "word": "reaching"
+    },
+    {
+     "end_s": 4.7,
+     "probability": 1.0,
+     "start_s": 4.5,
+     "word": "for"
+    },
+    {
+     "end_s": 4.82,
+     "probability": 0.9990234375,
+     "start_s": 4.7,
+     "word": "her"
+    },
+    {
+     "end_s": 5.18,
+     "probability": 0.99951171875,
+     "start_s": 4.82,
+     "word": "glasses."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.047619047619047616,
+   "cer": 0.06796116504854369,
+   "max_gap_s": 0.16,
+   "transcribe_s": 0.336
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "Forty -two pounds and fifty pence for a bowl of soup, there must be some mistake, she said, reaching for her glasses.",
+   "words": [
+    {
+     "end_s": 0.32,
+     "probability": 0.6457842588424683,
+     "start_s": 0.0,
+     "word": "Forty"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.9888724684715271,
+     "start_s": 0.32,
+     "word": "-two"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9996658563613892,
+     "start_s": 0.46,
+     "word": "pounds"
+    },
+    {
+     "end_s": 1.0,
+     "probability": 0.9968801736831665,
+     "start_s": 0.76,
+     "word": "and"
+    },
+    {
+     "end_s": 1.26,
+     "probability": 0.9942141175270081,
+     "start_s": 1.0,
+     "word": "fifty"
+    },
+    {
+     "end_s": 1.66,
+     "probability": 0.9984550178050995,
+     "start_s": 1.26,
+     "word": "pence"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.9245648980140686,
+     "start_s": 1.66,
+     "word": "for"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 0.9998446702957153,
+     "start_s": 1.8,
+     "word": "a"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.9995810389518738,
+     "start_s": 1.9,
+     "word": "bowl"
+    },
+    {
+     "end_s": 2.18,
+     "probability": 0.9998846054077148,
+     "start_s": 2.04,
+     "word": "of"
+    },
+    {
+     "end_s": 2.42,
+     "probability": 0.9997475743293762,
+     "start_s": 2.18,
+     "word": "soup,"
+    },
+    {
+     "end_s": 2.6,
+     "probability": 0.9976457953453064,
+     "start_s": 2.48,
+     "word": "there"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 0.9999376535415649,
+     "start_s": 2.6,
+     "word": "must"
+    },
+    {
+     "end_s": 2.94,
+     "probability": 0.9999139308929443,
+     "start_s": 2.76,
+     "word": "be"
+    },
+    {
+     "end_s": 3.12,
+     "probability": 0.9998137354850769,
+     "start_s": 2.94,
+     "word": "some"
+    },
+    {
+     "end_s": 3.36,
+     "probability": 0.9997895359992981,
+     "start_s": 3.12,
+     "word": "mistake,"
+    },
+    {
+     "end_s": 3.86,
+     "probability": 0.9993293285369873,
+     "start_s": 3.72,
+     "word": "she"
+    },
+    {
+     "end_s": 4.08,
+     "probability": 0.9999384880065918,
+     "start_s": 3.86,
+     "word": "said,"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 0.9998773336410522,
+     "start_s": 4.22,
+     "word": "reaching"
+    },
+    {
+     "end_s": 4.64,
+     "probability": 0.9999473094940186,
+     "start_s": 4.4,
+     "word": "for"
+    },
+    {
+     "end_s": 4.74,
+     "probability": 0.99996018409729,
+     "start_s": 4.64,
+     "word": "her"
+    },
+    {
+     "end_s": 5.02,
+     "probability": 0.9998660087585449,
+     "start_s": 4.74,
+     "word": "glasses."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.047619047619047616,
+   "cer": 0.06796116504854369,
+   "max_gap_s": 0.36,
+   "transcribe_s": 4.689
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "42 pounds and 50 pence for a bowl of soup, there must be some mistake, she said, reaching for her glasses.",
+   "words": [
+    {
+     "end_s": 0.38,
+     "probability": 0.8059186935424805,
+     "start_s": 0.0,
+     "word": "42"
+    },
+    {
+     "end_s": 0.84,
+     "probability": 0.9809209108352661,
+     "start_s": 0.38,
+     "word": "pounds"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.9970953464508057,
+     "start_s": 0.84,
+     "word": "and"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.9984673857688904,
+     "start_s": 1.08,
+     "word": "50"
+    },
+    {
+     "end_s": 1.7,
+     "probability": 0.9983571171760559,
+     "start_s": 1.36,
+     "word": "pence"
+    },
+    {
+     "end_s": 1.86,
+     "probability": 0.9423505663871765,
+     "start_s": 1.7,
+     "word": "for"
+    },
+    {
+     "end_s": 1.94,
+     "probability": 0.9999613761901855,
+     "start_s": 1.86,
+     "word": "a"
+    },
+    {
+     "end_s": 2.1,
+     "probability": 0.9997897744178772,
+     "start_s": 1.94,
+     "word": "bowl"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 0.9999668598175049,
+     "start_s": 2.1,
+     "word": "of"
+    },
+    {
+     "end_s": 2.48,
+     "probability": 0.9998959302902222,
+     "start_s": 2.24,
+     "word": "soup,"
+    },
+    {
+     "end_s": 2.66,
+     "probability": 0.9979597330093384,
+     "start_s": 2.58,
+     "word": "there"
+    },
+    {
+     "end_s": 2.84,
+     "probability": 0.9999198913574219,
+     "start_s": 2.66,
+     "word": "must"
+    },
+    {
+     "end_s": 2.96,
+     "probability": 0.9999343156814575,
+     "start_s": 2.84,
+     "word": "be"
+    },
+    {
+     "end_s": 3.18,
+     "probability": 0.9998818635940552,
+     "start_s": 2.96,
+     "word": "some"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.9996368885040283,
+     "start_s": 3.18,
+     "word": "mistake,"
+    },
+    {
+     "end_s": 3.9,
+     "probability": 0.9979413151741028,
+     "start_s": 3.78,
+     "word": "she"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 0.999847412109375,
+     "start_s": 3.9,
+     "word": "said,"
+    },
+    {
+     "end_s": 4.5,
+     "probability": 0.9993966817855835,
+     "start_s": 4.32,
+     "word": "reaching"
+    },
+    {
+     "end_s": 4.7,
+     "probability": 0.9998569488525391,
+     "start_s": 4.5,
+     "word": "for"
+    },
+    {
+     "end_s": 4.8,
+     "probability": 0.9986841082572937,
+     "start_s": 4.7,
+     "word": "her"
+    },
+    {
+     "end_s": 5.18,
+     "probability": 0.9995222091674805,
+     "start_s": 4.8,
+     "word": "glasses."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.047619047619047616,
+   "cer": 0.06796116504854369,
+   "max_gap_s": 0.16,
+   "transcribe_s": 2.937
+  }
+ },
+ "planted": {
+  "kind": "drop_span",
+  "at_s": 2.581958,
+  "len_s": 0.632667
+ },
+ "owner_verdict": null
+}

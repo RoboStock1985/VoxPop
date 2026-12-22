@@ -244,9 +244,9 @@ def default_paths(library_root: str | Path | None = None,
     models = None
     if env.get("VOXPOP_MODELS"):
         models = _absolute(env["VOXPOP_MODELS"], "The model cache", "startup", env)
+    # The model cache may lie under /mnt/ (the owner keeps models in E:\AI Models, 2026-12-16): it holds
+    # only weights, so it costs slower loads, not safety. The homes above still need ext4.
     models_eff = models or home / "models"
-    if _under_mnt(models_eff):
-        raise ConfigError("startup", "The model cache must not lie under /mnt/.")
 
     # Lease directory.
     if fake:

@@ -1,0 +1,512 @@
+{
+ "schema": 1,
+ "key": "g03-s3",
+ "set": "F",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "golden_a",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 3333759904,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  }
+ },
+ "expected_text": "On the fourth of March, nineteen sixty-eight, the ferry left Dover at a quarter past nine, carrying two hundred and twelve passengers.",
+ "audio": {
+  "audio_sha256": "7252214372b8df6ecf4eaf7bc0f5c6e69331392a0ca6f1cdcf03fe09801528ba",
+  "duration_s": 6.12,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g03-s3.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "On the 4th of March, 1968, the ferry left Dover at a quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.97119140625,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.22,
+     "probability": 0.70947265625,
+     "start_s": 0.16,
+     "word": "the"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.994873046875,
+     "start_s": 0.22,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.99267578125,
+     "start_s": 0.46,
+     "word": "of"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.99853515625,
+     "start_s": 0.52,
+     "word": "March,"
+    },
+    {
+     "end_s": 1.42,
+     "probability": 0.998046875,
+     "start_s": 0.9,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.22,
+     "probability": 0.99951171875,
+     "start_s": 1.88,
+     "word": "the"
+    },
+    {
+     "end_s": 2.42,
+     "probability": 0.99169921875,
+     "start_s": 2.22,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.9990234375,
+     "start_s": 2.42,
+     "word": "left"
+    },
+    {
+     "end_s": 3.02,
+     "probability": 0.99951171875,
+     "start_s": 2.68,
+     "word": "Dover"
+    },
+    {
+     "end_s": 3.16,
+     "probability": 0.99951171875,
+     "start_s": 3.02,
+     "word": "at"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 0.91845703125,
+     "start_s": 3.16,
+     "word": "a"
+    },
+    {
+     "end_s": 3.42,
+     "probability": 0.99951171875,
+     "start_s": 3.24,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.97705078125,
+     "start_s": 3.42,
+     "word": "past"
+    },
+    {
+     "end_s": 3.98,
+     "probability": 0.8984375,
+     "start_s": 3.62,
+     "word": "nine,"
+    },
+    {
+     "end_s": 4.4,
+     "probability": 1.0,
+     "start_s": 4.08,
+     "word": "carrying"
+    },
+    {
+     "end_s": 5.1,
+     "probability": 0.98974609375,
+     "start_s": 4.4,
+     "word": "212"
+    },
+    {
+     "end_s": 5.64,
+     "probability": 1.0,
+     "start_s": 5.1,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.46,
+   "transcribe_s": 0.687
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "On the 4th of March, 1968, the ferry left Dover at a quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.2,
+     "probability": 0.9755859375,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.28,
+     "probability": 0.72119140625,
+     "start_s": 0.2,
+     "word": "the"
+    },
+    {
+     "end_s": 0.5,
+     "probability": 0.9970703125,
+     "start_s": 0.28,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.9873046875,
+     "start_s": 0.5,
+     "word": "of"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 1.0,
+     "start_s": 0.64,
+     "word": "March,"
+    },
+    {
+     "end_s": 1.72,
+     "probability": 0.99951171875,
+     "start_s": 1.04,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.3,
+     "probability": 0.99951171875,
+     "start_s": 2.02,
+     "word": "the"
+    },
+    {
+     "end_s": 2.5,
+     "probability": 0.99853515625,
+     "start_s": 2.3,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 1.0,
+     "start_s": 2.5,
+     "word": "left"
+    },
+    {
+     "end_s": 3.08,
+     "probability": 0.99755859375,
+     "start_s": 2.76,
+     "word": "Dover"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 1.0,
+     "start_s": 3.08,
+     "word": "at"
+    },
+    {
+     "end_s": 3.28,
+     "probability": 0.962890625,
+     "start_s": 3.24,
+     "word": "a"
+    },
+    {
+     "end_s": 3.5,
+     "probability": 0.9931640625,
+     "start_s": 3.28,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.97314453125,
+     "start_s": 3.5,
+     "word": "past"
+    },
+    {
+     "end_s": 4.04,
+     "probability": 0.904296875,
+     "start_s": 3.74,
+     "word": "nine,"
+    },
+    {
+     "end_s": 4.52,
+     "probability": 0.99951171875,
+     "start_s": 4.28,
+     "word": "carrying"
+    },
+    {
+     "end_s": 5.3,
+     "probability": 0.987060546875,
+     "start_s": 4.52,
+     "word": "212"
+    },
+    {
+     "end_s": 5.84,
+     "probability": 1.0,
+     "start_s": 5.3,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.3,
+   "transcribe_s": 0.352
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "On the 4th of March, 1968, the ferry left Dover at a quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.9742739796638489,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.22,
+     "probability": 0.6975748538970947,
+     "start_s": 0.16,
+     "word": "the"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.995011568069458,
+     "start_s": 0.22,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.992749810218811,
+     "start_s": 0.46,
+     "word": "of"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9988402724266052,
+     "start_s": 0.52,
+     "word": "March,"
+    },
+    {
+     "end_s": 1.42,
+     "probability": 0.9983000159263611,
+     "start_s": 0.9,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.22,
+     "probability": 0.9993071556091309,
+     "start_s": 1.88,
+     "word": "the"
+    },
+    {
+     "end_s": 2.44,
+     "probability": 0.99111407995224,
+     "start_s": 2.22,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.9988957643508911,
+     "start_s": 2.44,
+     "word": "left"
+    },
+    {
+     "end_s": 3.02,
+     "probability": 0.9995307326316833,
+     "start_s": 2.68,
+     "word": "Dover"
+    },
+    {
+     "end_s": 3.16,
+     "probability": 0.9996808767318726,
+     "start_s": 3.02,
+     "word": "at"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 0.9228354096412659,
+     "start_s": 3.16,
+     "word": "a"
+    },
+    {
+     "end_s": 3.42,
+     "probability": 0.999691367149353,
+     "start_s": 3.24,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.9748619198799133,
+     "start_s": 3.42,
+     "word": "past"
+    },
+    {
+     "end_s": 3.98,
+     "probability": 0.8952072858810425,
+     "start_s": 3.62,
+     "word": "nine,"
+    },
+    {
+     "end_s": 4.42,
+     "probability": 0.9998179078102112,
+     "start_s": 4.08,
+     "word": "carrying"
+    },
+    {
+     "end_s": 5.1,
+     "probability": 0.991950511932373,
+     "start_s": 4.42,
+     "word": "212"
+    },
+    {
+     "end_s": 5.62,
+     "probability": 0.9998109936714172,
+     "start_s": 5.1,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.46,
+   "transcribe_s": 5.228
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "On the 4th of March, 1968, the ferry left Dover at a quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.2,
+     "probability": 0.9725072383880615,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.28,
+     "probability": 0.7441306710243225,
+     "start_s": 0.2,
+     "word": "the"
+    },
+    {
+     "end_s": 0.5,
+     "probability": 0.9971528053283691,
+     "start_s": 0.28,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.64,
+     "probability": 0.9795233011245728,
+     "start_s": 0.5,
+     "word": "of"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.9998010993003845,
+     "start_s": 0.64,
+     "word": "March,"
+    },
+    {
+     "end_s": 1.72,
+     "probability": 0.9992513060569763,
+     "start_s": 1.04,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.3,
+     "probability": 0.9996531009674072,
+     "start_s": 2.02,
+     "word": "the"
+    },
+    {
+     "end_s": 2.5,
+     "probability": 0.9988070726394653,
+     "start_s": 2.3,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.78,
+     "probability": 0.9998249411582947,
+     "start_s": 2.5,
+     "word": "left"
+    },
+    {
+     "end_s": 3.08,
+     "probability": 0.9979472756385803,
+     "start_s": 2.78,
+     "word": "Dover"
+    },
+    {
+     "end_s": 3.24,
+     "probability": 0.999840259552002,
+     "start_s": 3.08,
+     "word": "at"
+    },
+    {
+     "end_s": 3.28,
+     "probability": 0.9671647548675537,
+     "start_s": 3.24,
+     "word": "a"
+    },
+    {
+     "end_s": 3.5,
+     "probability": 0.9944834113121033,
+     "start_s": 3.28,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.74,
+     "probability": 0.9701818227767944,
+     "start_s": 3.5,
+     "word": "past"
+    },
+    {
+     "end_s": 4.04,
+     "probability": 0.9125713109970093,
+     "start_s": 3.74,
+     "word": "nine,"
+    },
+    {
+     "end_s": 4.52,
+     "probability": 0.9997764229774475,
+     "start_s": 4.28,
+     "word": "carrying"
+    },
+    {
+     "end_s": 5.3,
+     "probability": 0.9889777302742004,
+     "start_s": 4.52,
+     "word": "212"
+    },
+    {
+     "end_s": 5.88,
+     "probability": 0.9998562335968018,
+     "start_s": 5.3,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.3,
+   "transcribe_s": 3.494
+  }
+ },
+ "planted": null,
+ "owner_verdict": null
+}

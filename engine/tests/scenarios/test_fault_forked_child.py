@@ -141,8 +141,6 @@ def test_a_forked_child_never_holds_the_lease_and_the_engine_releases_it_after_r
                     kids = children_of(pid)
                     if kids:
                         seen["child"] = kids[0]
-                        seen["child_fds"] = [os.stat(e) for e in Path(f"/proc/{kids[0]}/fd").iterdir()
-                                             if _stat_ok(e)]
                 return seen["child"] is not None
 
             await until(child_found, 90, "the host's forked child")
@@ -161,6 +159,11 @@ def test_a_forked_child_never_holds_the_lease_and_the_engine_releases_it_after_r
                 await asyncio.sleep(0.01)
             seen["samples"] = samples
             seen["child_alive_at_release"] = alive(child)
+            # its descriptors once its fork hooks have run: read in the instant after fork(), the
+            # child could still show the lease fd its after_in_child hook was about to close (a
+            # flaky sample, seen by worker-orphans), so they are read here, the child still alive
+            seen["child_fds"] = [os.stat(e) for e in Path(f"/proc/{child}/fd").iterdir()
+                                 if _stat_ok(e)] if alive(child) else []
             await until(lambda: notes(home) and notes(home)[0]["outcome"] != "open", 90,
                         "the incident to be recovered")
             seen["hosts"].add(client.pid or 0)

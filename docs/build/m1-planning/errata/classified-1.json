@@ -1,0 +1,2198 @@
+[
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "1a. The judge decodes the take file itself (PyAV 19 rejects metadata_errors)",
+  "target": [
+   "16.1",
+   "16.3"
+  ],
+  "kind": "spec_change",
+  "summary": "faster-whisper 1.2.1's decode_audio fails on every file under the nq lock's PyAV 19, so the backend decodes with faster-whisper's own steps minus metadata_errors and passes the array to transcribe.",
+  "code_check": "engine/voxpop_engine/backends/faster_whisper.py:181-208 judge_audio(): AudioResampler(format=\"s16\", layout=\"mono\", rate=16000), faster-whisper's _ignore_invalid_frames/_group_frames(…, 500000)/_resample_frames, float32 = s16 / 32768.0; no frames -> HostError bad_request; stubs without the helpers get the path unchanged. Used at :556 (whisper.transcribe(judge_audio(job.audio, …), …)). Proven in window 20261216-w1 (2 x 71 probe transcriptions + 114 M0-judge transcriptions, no error).",
+  "fold": "§16.1, bullet \"It judges the stored take file (the FLAC), decoded by faster-whisper itself (PyAV, resampled to 16 kHz mono)\": replace with: the worker decodes the stored take file itself (`backends/faster_whisper.py` `judge_audio()`) with faster-whisper 1.2.1's own frame helpers and PyAV resampler (s16, mono, 16 kHz, then float32 ÷ 32,768) but without `av.open(..., metadata_errors=…)`, which the `nq` lock's PyAV 19 rejects, and passes the array to `transcribe`; a file with no audio frames is `bad_request`. Keep the *Decided here:* (what is kept is what is judged, heard as faster-whisper's own decoder would hear it).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "1b. No T1 check decodes a real FLAC through the judge's decode path",
+  "target": [
+   "16.12",
+   "9.7.2"
+  ],
+  "kind": "code_followup",
+  "summary": "T0 runs on fakes and never reaches PyAV, which is why the decode clash went unseen; a T1 check in nq should decode one real FLAC through judge_audio.",
+  "code_check": "Not done: no envcheck row or T1 test calls judge_audio (grep judge_audio in engine/voxpop_engine/envcheck.py and engine/tests finds nothing; only backends/faster_whisper.py:181,556). Follow-up for the nq self-check/T1 owner; no SPEC edit until it is built.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "2. Same-day limit: GPU steps run only on the window's UTC day; CPU-only later_ok steps may run later",
+  "target": [
+   "17.1",
+   "9.7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "run lets only CPU-only later_ok steps run on a later day; GPU steps (nq_gpu, v2_smoke) must run on the window's own UTC date, else a continuation window with its own preflight.",
+  "code_check": "tools/gpu_window.py:1496-1513 check_steps_day(): if VOXPOP_GPU_WINDOW isn't the window's date, any step without later_ok is refused (wrong_window, \"run only on the window's own day\"); later_ok steps need a recorded go-ahead and a window dated on or before the flag. later_ok steps: known_bad, nq_cpu, wrap_up (w1), judge, wrap_up (w2) (:323-343). Docstring :19-30 (M0-PLAN D10): a window that can't finish within its UTC day goes on as <date>-w<n>b (then c...) with its own preflight; last-w<n> names the newest.",
+  "fold": "§17.1 Running, bullet \"`run` refuses to start unless §9's T2 go-ahead flag names this window's id\": add that the flag (today's UTC date, §9.7.3) must equal the window's date for any GPU step; only CPU-only steps marked `later_ok` (`known_bad`, `nq_cpu`, `judge`, `wrap_up`) may run on a later day, under the go-ahead recorded in `window.json`. A window that can't finish its GPU steps within its UTC day continues as `<YYYYMMDD>-w<n>b` (then `c`, …) with its own preflight; `--window last-w<n>` names a plan's newest window.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "3. v2_smoke not run ahead of the NQ steps",
+  "target": [
+   "17.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "v2_smoke could have run before the judge fix, but stays optional and last so an incident there can't cost the required nq_gpu.",
+  "code_check": "§17.4 already says v2_smoke is \"optional, last\"; the w1 plan keeps that order (tools/gpu_window.py:323-330 PLANS). The unit followed SPEC; v2_smoke later passed (item 8).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "4. G1 idle check with RoboStock allowed while idle (owner's decision of 2026-12-16)",
+  "target": [
+   "17.1",
+   "10.8.3"
+  ],
+  "kind": "already_in_spec",
+  "summary": "G1 found the card idle with the owner-allowed RoboStock worker holding an idle context; no GPU step was started because of item 1.",
+  "code_check": "G1 is M0-PLAN's build rule (docs/build/M0-PLAN.md:82-86), not SPEC's; the RoboStock permission is STATUS.md:175-185. The engine's guard judged the card as §10.8.3-§10.8.4 say (foreign memory against the measured baseline, which was measured with RoboStock's idle context present: verdict clear, 99 MiB foreign). No code or SPEC change; STATUS asks for the baseline to be re-measured on a truly idle card later (an operational follow-up).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "5a. The nq lock's CUDA_VISIBLE_DEVICES=\"\" hid the GPU from the GPU nq host",
+  "target": [
+   "14.8",
+   "14.4",
+   "16.4"
+  ],
+  "kind": "spec_change",
+  "summary": "§14.8's table gives CUDA_VISIBLE_DEVICES empty to CPU-mode nq only, but its note and §14.4 say every host of the env gets the lock's host_env; the GPU nq host must not get it.",
+  "code_check": "engine/voxpop_engine/worker_client.py:855-868 _environment(): for an nq host that isn't CPU-mode, lock_env.pop(\"CUDA_VISIBLE_DEVICES\") before hostenv.build (comment at :860-862). setup/envs/nq/env.lock.json keeps host_env {\"CUDA_VISIBLE_DEVICES\": \"\"}, so env_lock_sha256 is unchanged; hostenv.py:81-83 sets it for CPU nq anyway; envcheck.py:441-444 still requires it empty (standard check runs with CPU-mode values, §14.7). nq_gpu then passed in window 20261216-w1.",
+  "fold": "§14.8, note \"The fixed values are the env's `host_env` in `env.lock.json`\" and §14.4's `host_env` row \"fixed-value variables every host in this env gets\": add the exception that a GPU-mode `nq` host never gets the lock's `CUDA_VISIBLE_DEVICES` (the client drops it before `hostenv.build`), so `nq`'s `host_env` `{\"CUDA_VISIBLE_DEVICES\": \"\"}` applies to CPU mode only, as the table's Hosts column says; the lock and its hash are unchanged.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "5b. A fatal CUDA error before any context could exist counted as a device incident",
+  "target": [
+   "10.9.1",
+   "17.1"
+  ],
+  "kind": "code_followup",
+  "summary": "\"no CUDA-capable device is detected\" at the GPU nq host's load (a configuration fault) became a device incident; suggested: a host start-up failure instead.",
+  "code_check": "Not implemented: tools/gpu_window.py:952-964 _raise() still raises DeviceIncident(CUDA_ERROR) for any error with code cuda, whatever the cause; §10.9.1 (cuda_error: any host error with code cuda and fatal true) matches the code. If the owner adopts the suggestion, §10.9.1 and the window runner change together; the root cause (item 5a) is fixed.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "6. nq_cpu ran while the window was stopped by the incident",
+  "target": [
+   "17.1",
+   "17.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A device incident holds back only GPU steps; CPU-only steps can still run, and GPU steps resume only with --continue-after-incident, which runs the plan's canary first.",
+  "code_check": "tools/gpu_window.py:1871-1882: a window stopped by an owner stop (OWNER_STOPS = incident, hung, wedged, :171) refuses GPU steps (window_stopped) unless --continue-after-incident; that runs plan.canary first (:1200-1221; w1_canary :4526-4538: a fresh chatterbox host, one short line, §10.9.7's TTS check); a failed canary stops the window again. CPU-only steps run while stopped. threads_16 not_run (H not recorded without the kit, D13) is as §17.4's \"if time allows\".",
+  "fold": "§17.1 Running table, `run --window <id> --plan w1|w2 [--from <step>] [--only <step>]`: add `[--continue-after-incident]`. Stop rules, after \"the owner decides whether to continue after a canary\": a stopped window refuses GPU steps until `run` is given `--continue-after-incident`, which runs the plan's canary (a fresh `chatterbox` host, one short line, §10.9.7's check) before them; a failed canary stops it again; CPU-only steps still run while it is stopped.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "7. v2_smoke and wrap_up held back until nq_gpu could run",
+  "target": [
+   "17.4"
+  ],
+  "kind": "superseded",
+  "summary": "Both waited for nq_gpu after the incident; the window stayed open.",
+  "code_check": "Superseded by item 8 of the same file: after both fixes, nq_gpu re-ran after the canary, then golden_b, v2_smoke and wrap_up passed and window 20261216-w1 closed with every step pass.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "8. Third run: nq_gpu after the canary, golden_b re-run for rtf_cpu under load, v2_smoke, wrap_up",
+  "target": [
+   "16.8",
+   "17.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Run record: all steps passed; the CPU judge beside run B slowed parity generation by about a third (rtf_tts 0.73 to 0.96), rtf_cpu under load 1.052.",
+  "code_check": "§16.8 already records the parity slowdown while CPU NQ runs (\"Above 15% the note says so, and M1's scheduler is asked to take it into account\"), and §16.7 rtf_cpu during generation. The re-run moved the old folder to golden_b.aside-1 (tools/gpu_window.py:52-53 docstring). The ~31% slowdown is an M1 scheduling input, not a SPEC change here.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w1-nq-probe.md",
+  "item": "9. The drafted note counts wrap_up as running",
+  "target": [
+   "17.1",
+   "17.4"
+  ],
+  "kind": "code_followup",
+  "summary": "wrap_up drafts note-draft.md during its own run, so the summary says \"10 pass, 1 running\" though window.json ends all pass.",
+  "code_check": "Still so: tools/gpu_window.py:4483-4490 (wrap_up) calls draft_note() while its own state is running; draft_note() counts step states as stored (:1677-1703). Follow-up for the window-runner owner: count wrap_up as passing or redraft after its state is saved.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "1a. §15.4 step 6: the engine block's carrier, log line and notes",
+  "target": [
+   "15.4",
+   "8.9.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The adapter returns §15.4's engine block with each take, logs it as one stderr line per take, and turns its notable facts into the take's notes.",
+  "code_check": "engine/voxpop_engine/backends/chatterbox.py:218-222 ChatterboxGenerated.engine (ENGINE_TELEMETRY_FIELDS plus patch_version); :507-512 logs `chatterbox: <model> telemetry {json}` (sorted keys) and returns notes=call.notes; backends/chatterbox_patches.py:835-851 call_notes(): \"max_new_tokens capped <req> → <applied>\", the P6 mapping \"cfg_weight <req> applied as <applied> (0.1.7's CFG batch bug)\", \"hit the token cap at <n> speech tokens: a likely runaway\", \"longest same-token run <n>\" (at RUN_LOG_THRESHOLD or more).",
+  "fold": "§15.4 step 6 \"It reports §8's telemetry, plus this engine block\": add that the adapter returns the block with the take (`ENGINE_TELEMETRY_FIELDS` plus `patch_version`), logs it as one stderr line per take, `chatterbox: <model key> telemetry <json>`, and records its notable facts in `notes` (§8.9.3): a capped `max_new_tokens`, P6's mapping, a hit token cap, and a same-token run of 10 or more.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "1b. The engine block doesn't reach tts.generate's done",
+  "target": [
+   "8.9.3",
+   "15.4"
+  ],
+  "kind": "code_followup",
+  "summary": "§15.4 says the host reports the engine block, but gpu_worker's generate payload is fixed and drops it, so it reaches only the log.",
+  "code_check": "Still open: engine/voxpop_engine/gpu_worker.py:615-655 TtsHost._generate builds a fixed done payload and ignores out.engine; docs/build/followups-open.md:43 (gpu_worker owner) and :45 (take writer to record done.engine, M1a). When it lands, §8.9.3 gains a tts.generate field `engine` (object or null: the adapter's engine block, §15.4). SPEC §15.4 stays as the contract.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "2a. §12.5.2: how the take writer builds host_version",
+  "target": [
+   "12.5.2",
+   "8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The recipe's host_version is composed by the take writer from ready's app_version, host and adapter_version (1 when absent), not read whole from ready.",
+  "code_check": "engine/voxpop_engine/takes.py:307-308: host_version = ready.host_version or f\"{ready.app_version}+{host_key}.{ready.adapter_version or 1}\"; :315 patch_set = ready.patch_set. backends/chatterbox.py:60 ADAPTER_VERSION \"1\".",
+  "fold": "§12.5.2 `host_version` row, \"Comes from: the host's `ready` (§8)\": say the take writer composes it from `ready` as `<app_version>+<host>.<adapter_version>`, with `adapter_version` taken as 1 when the host's `ready` has none (the fakes).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "2b. ready doesn't carry patch_set and adapter_version",
+  "target": [
+   "8.5",
+   "12.5.2"
+  ],
+  "kind": "code_followup",
+  "summary": "The recipe reads patch_set (and the adapter version) from ready, which §8.5 lacks; the parity adapter supplies both, but build_ready drops them, so real takes record patch_set null.",
+  "code_check": "Still open: backends/chatterbox.py:263-278 ready_fields() returns patch_set \"chatterbox-parity-1\" and adapter_version \"1\" (ADAPTER_VERSION :60); gpu_worker.py:719-737 build_ready copies only torch, cuda_available, cuda_initialized. takes.py:307-315 builds host_version = ready.host_version or `<app_version>+<host>.<adapter_version or 1>` and patch_set = ready.patch_set (so null today). followups-open.md:43,45. When fixed, §8.5's table gains `patch_set` (string or null) and `adapter_version` (string), and §12.5.2's host_version row says it is composed from `app_version`, the host key and `adapter_version`.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "3. §15.12 T1: the self-test's module, output and checks",
+  "target": [
+   "15.12",
+   "9.7.2"
+  ],
+  "kind": "spec_change",
+  "summary": "The T1 self-test is `python -m voxpop_engine.backends.chatterbox --selftest` (D4), printing one JSON line with fixed checks; exit 0, 5 or 2.",
+  "code_check": "backends/chatterbox.py:682-711: USAGE `python -m voxpop_engine.backends.chatterbox --selftest`; P.claim_stdout() so library prints go to stderr; report {\"schema\": 1, \"kind\": \"selftest\", \"host\", \"python\", \"patch_version\", \"checks\", \"result\"}; exit 0 on pass, 5 (EXIT_SELFCHECK_FAILED) on fail, 2 for any other command line. Checks (run_checks install=True, :600-671): imports (with distribution versions), chatterbox_version (exactly 0.1.7), patch_targets, class_patches (P1 and P3-P5 at class level; a second install reports `already`), cuda_not_initialized.",
+  "fold": "§15.12 T1 row: replace `python -m voxpop_engine.hosts.chatterbox --selftest` with `python -m voxpop_engine.backends.chatterbox --selftest` and state its output: one JSON line on the claimed stdout, `{\"schema\": 1, \"kind\": \"selftest\", \"host\", \"python\", \"patch_version\", \"checks\", \"result\"}`, with checks `imports` (with versions), `chatterbox_version` (exactly 0.1.7), `patch_targets`, `class_patches` (P1 and P3–P5 at class level; a second install changes nothing) and `cuda_not_initialized`; exit 0 on pass, 5 on fail, 2 for any other command line.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "4. §15.12 T1: what \"the expected signatures\" means",
+  "target": [
+   "15.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "T1 checks the parameters VoxPop relies on (order of leading positionals, keywords taken by name), not byte-identical signatures, for P3-P5's targets and every library call the adapter makes.",
+  "code_check": "backends/chatterbox.py:100-110 LIBRARY_CALLS: from_local(ckpt_dir, device), prepare_conditionals(wav_fpath, exaggeration=), generate(text[, language_id], exaggeration, cfg_weight, temperature, repetition_penalty, min_p, top_p) for both classes; :540-573 signature_problems(): leading positional names in order, each keyword POSITIONAL_OR_KEYWORD or KEYWORD_ONLY (not only via **kwargs); chatterbox_patches.py:342 target_problems() for P3-P5.",
+  "fold": "§15.12 T1 row, \"the patch targets exist with the expected signatures in the installed 0.1.7\": define it: the check compares only what VoxPop relies on, the leading positional parameters in order and each keyword taken by name (not only through `**kwargs`), for P3–P5's targets and every library call the adapter makes (`from_local(ckpt_dir, device)`, `prepare_conditionals(wav_fpath, exaggeration=)`, `generate(text[, language_id], <the six sampler keywords>)`); a new optional parameter passes, a renamed or reordered one fails.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "5. §9.7.2 item 2: the parity backend's selfcheck(host)",
+  "target": [
+   "9.7.2",
+   "15.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "The real-imports self-check for chatterbox reports imports/versions, chatterbox_version, perth_watermarker, patch_targets, sm_120 and cuda_not_initialized, installs nothing, and gpu_worker adds env_lock and no_cuda_context.",
+  "code_check": "backends/chatterbox.py:674-679 selfcheck() = run_checks(install=False) (:600-671): imports, chatterbox_version, perth_watermarker (P2's precondition), patch_targets, sm_120, cuda_not_initialized (torch.cuda.is_initialized(); libcuda.so mapping only in its detail). compiled_arches() :576-589 reads torch.cuda.get_arch_list() (NVML-based with PYTORCH_NVML_BASED_CUDA_CHECK=1, no context) first, then torch._C._cuda_getArchFlags() when empty. gpu_worker.py:995-1017 adds env_lock and its own no_cuda_context row (libcuda.so mapped; passes when torch maps it but is_initialized() is false, decided in env-parity). Note for the fold: envcheck's own `cuda_arch` row reads only _cuda_getArchFlags() (env-clone-tools item, §14.7), and §14.7 keeps in-process get_arch_list() out of the standard check; the backend's NVML-based read is within §14.7's allowance for hosts (NVML is not a CUDA context), so word the two apart.",
+  "fold": "§9.7.2 item 2, after \"Torch hosts also check that `sm_120` is among torch's compiled architectures\": add that the parity backend's rows are `imports` (with versions), `chatterbox_version`, `perth_watermarker`, `patch_targets`, `sm_120` and `cuda_not_initialized` (`torch.cuda.is_initialized()` false), and that it installs no patch; the architectures come from `torch.cuda.get_arch_list()` (NVML-based, no context) or, when that is empty, `torch._C._cuda_getArchFlags()`; `gpu_worker` adds `env_lock` and its own `no_cuda_context` row (`libcuda.so` mapping).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "6a. §15.2: the load (from_local only, files stat'ed first, conds.pt required)",
+  "target": [
+   "15.2",
+   "8.7.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "Load calls only from_local(<snapshot>, \"cuda\"); the snapshot's files are stat'ed before any import; conds.pt is required because the registry declares a built-in voice; chatterbox.vc is imported (class only) by chatterbox/__init__.",
+  "code_check": "backends/chatterbox.py:331-380 load(): check_snapshot() (stat only, :121-150) before importing torch/chatterbox, then cls.from_local(str(folder), \"cuda\") (:352); never from_pretrained; no VC model built. SNAPSHOT_FILES :75-80: chatterbox-en ve.safetensors, t3_cfg.safetensors, s3gen.safetensors, tokenizer.json, conds.pt; chatterbox-mtl-v2 ve.pt, t3_mtl23ls_v2.safetensors, s3gen.pt, grapheme_mtl_merged_expanded_v1.json, conds.pt. A missing file is `load` naming it and `setup/download-models.sh --only <weights>`.",
+  "fold": "§15.2, after \"`from_pretrained` is never called\": add that `load` first checks, by `stat` only and before any import, that the snapshot holds every file `from_local` reads (§14.9's list less `Cangjie5_TC.json`), `conds.pt` included because the registry declares `default_voice: true`; a missing file fails with `load`, naming it and the download command. Importing `chatterbox.tts` also imports `chatterbox.vc` (the class only; no voice-conversion weights are loaded).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "6b. installed means every needed snapshot file, not only the folder",
+  "target": [
+   "8.6"
+  ],
+  "kind": "spec_change",
+  "summary": "ModelInfo.installed is true only when the pinned snapshot holds every file the load reads, not merely when the folder exists.",
+  "code_check": "backends/chatterbox.py:301-303 installed() = snapshot_problem(model, models_root) is None (every SNAPSHOT_FILES entry must be a file); gpu_worker.py:725-726 build_ready passes installed=bool(host.adapter.installed(m)); fakes report true.",
+  "fold": "§8.6 ModelInfo `installed` row, \"the pinned snapshot folder exists (§1.8.5); fakes: true\": change to: every file the model's `load` reads is present in the pinned snapshot folder (checked by `stat` only; §1.8.5, §14.9); fakes: true.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "6c. Cangjie5_TC.json isn't needed for a V2 load",
+  "target": [
+   "14.9",
+   "15.2"
+  ],
+  "kind": "spec_change",
+  "summary": "Cangjie5_TC.json is used only for Chinese text and fetched offline by hf_hub_download from the same cache, so it isn't required for a chatterbox-mtl-v2 load.",
+  "code_check": "backends/chatterbox.py:78-79 SNAPSHOT_FILES for chatterbox-mtl-v2 omits Cangjie5_TC.json; setup/models.lock.json:29 still downloads and verifies it.",
+  "fold": "§14.9 \"The files each M0 model needs\", `chatterbox-mtl-v2` row listing `Cangjie5_TC.json`: keep it in the download, but say it isn't required for a load: chatterbox 0.1.7 uses it only for Chinese text and fetches it with `hf_hub_download`, which resolves offline from the same cache.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "7. A model that renders at another rate fails its load",
+  "target": [
+   "15.2",
+   "8.7.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "If model.sr differs from the registry's sample_rate (24,000) the load fails with load, so a take is never written at an undeclared rate.",
+  "code_check": "backends/chatterbox.py:354-357: rate = built.sr; if rate != model.sample_rate -> HostError(\"load\", \"<key> renders at <rate> Hz, but the registry declares <sample_rate> Hz\"), with the half-built model released (:367-370).",
+  "fold": "§15.2: add that after `from_local` the host compares `model.sr` with the registry's `sample_rate` (24,000); a difference fails the load with `load`, so no take is ever written at a rate the registry doesn't declare.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "8. A failed or cancelled load keeps nothing",
+  "target": [
+   "8.12.3"
+  ],
+  "kind": "code_followup",
+  "summary": "TtsHost._load re-raises `from None`, but the error's __context__ still holds the failed load's frames (and model); the Chatterbox adapter clears them itself, gpu_worker doesn't.",
+  "code_check": "backends/chatterbox.py:314-327 _release_after_failure(): traceback.clear_frames(exc.__traceback__), gc.collect(), empty_cache(); untouched for a CUDA error (fatal); PatchError is `load` (:363-366). gpu_worker.py:549-559 still raises `failure from None` with no __context__/clear_frames handling: open in docs/build/followups-open.md:44 (gpu_worker owner). §8.12.3 already requires dropping the exception and its traceback, so the SPEC stays.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "9. §8.7.3 and §15.6: the reference (one file, soundfile-decodable, no duration limits, exaggeration 0.5)",
+  "target": [
+   "15.6",
+   "15.3",
+   "8.7.3"
+  ],
+  "kind": "spec_change",
+  "summary": "Chatterbox takes exactly one ref_audio file that soundfile can decode with samples (else voice_invalid); no duration limits; the file goes unchanged to prepare_conditionals with exaggeration 0.5.",
+  "code_check": "backends/chatterbox.py:395-413 reference(): count != 1 -> voice_invalid details {field: ref_audio, count}; sf.info failure or no frames -> voice_invalid {field: ref_audio}; :415-431 prepare() runs conds.prepare(..., exaggeration=cp.DEFAULT_EXAGGERATION) = 0.5 (chatterbox_patches.py:92-95: generate() re-applies each call's own exaggeration, so the prepared value doesn't change output).",
+  "fold": "§15.6, \"`prepare_conditionals` reads any format librosa can, and resamples it itself\": replace with: the host takes exactly one `ref_audio` file, which must decode with soundfile (WAV or FLAC, as the engine writes) and hold samples; two or more files, or an undecodable or empty file (an MP3 included), fail with `voice_invalid` (`details.field` `ref_audio`, and `count`). No duration limit applies. In §15.3 P7, \"exaggeration=<the voice's value>\" becomes `exaggeration=0.5`: each `generate` applies its own `exaggeration`, so the prepared value never changes output.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "10. P7: forget_voice works per model",
+  "target": [
+   "15.3",
+   "8.7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "Forgetting a voice drops only that model's conditionals entries the voice alone held; cache_mb is the bytes of the Conditionals' tensors.",
+  "code_check": "backends/chatterbox.py:433-440 forget_voice(model_key, voice_key): removes voice_key from that model's entries' owners; drops an entry when no voice key holds it; another model's entry for the same voice stays. conds_mb() gives size from the tensors of T3Cond and the S3Gen dict (prepare() :426).",
+  "fold": "§15.3 P7 row (\"a cache keyed by (model key, the reference file's SHA-256)\"): add that each entry is held by the voice keys that prepared it; when the host lets a voice go on a model, that model's entries no other voice key holds are dropped, never another model's; `cache_mb` (§8.7.3) is the bytes of the conditionals' tensors.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "11. §15.9: V2's language_id must match the command's language",
+  "target": [
+   "15.9",
+   "15.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "For a model with a language_id parameter, the resolved language_id (default en) must equal the primary subtag of the command's language, else bad_request; never changed silently.",
+  "code_check": "backends/chatterbox.py:464-471 _check_job(): chosen = params.language_id or its default; primary = language.split(\"-\")[0].lower(); mismatch -> HostError(bad_request, details {field: params, param: language_id}); nothing reaches the model. chatterbox-en has no language_id ParamSpec (registry.py:292-295, 326-328).",
+  "fold": "§15.9: add that for `chatterbox-mtl-v2` the resolved `language_id` (default `en`) must equal the primary subtag of the command's `language`; otherwise the command is refused with `bad_request` (`details.param` `language_id`) before anything reaches the model, and the value is never changed to fit. `chatterbox-en` has no `language_id`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "12. §15.5: the seed travels only in the command's seed",
+  "target": [
+   "15.5",
+   "8.7.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The parser refuses params.seed and copies the command's seed into params_resolved; the adapter also refuses a params.seed that differs; a null or out-of-range seed is refused by the patches.",
+  "code_check": "backends/chatterbox.py:461-463: params.seed != job.seed -> bad_request {field: params, param: seed}; the parser's refusal of params.seed and params_resolved.seed: protocol.py (protocol-messages item \"seed\"); chatterbox_patches check_seed refuses null and out-of-range seeds.",
+  "fold": "§15.5, first bullet: add that the seed travels only in the command's `seed`: a `params.seed` is refused with `bad_request` (`details.param` `seed`), `params_resolved.seed` is filled from the command's seed so it always equals `seed_used`, and a null or out-of-range seed is refused, never clamped.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "13. §15.4 step 5: who synchronises, and the peak reading",
+  "target": [
+   "15.4",
+   "8.9.3",
+   "8.10"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The adapter synchronises once generate returns (also before re-raising a cancel), converts the wav unchanged, and reads vram_peak_mb as max_memory_reserved after reset_peak_memory_stats at the call's start; the host's gpu_done synchronises again.",
+  "code_check": "backends/chatterbox.py:484-512: reset_peak_memory_stats() only when a context exists, synchronize() after the call (:504) and before re-raising GenerationCancelled (:499-501), peak = max_memory_reserved(); gpu_worker.py:641 ctx.gpu_done() synchronises again. §15.4 step 5 and its cancel bullet, §8.9.3's vram_peak_mb rule and §8.10 rule 2 already say this; who calls it inside the host is an implementation detail.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "14. Progress and cancel through P5's hook",
+  "target": [
+   "15.3",
+   "15.4",
+   "8.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "At each token P5's hook calls the host's step (liveness and cancel point) then reports progress speech_tokens / max_new_tokens_applied, an estimate; V2 has no hook, so no progress and cancel only between calls.",
+  "code_check": "backends/chatterbox.py:489-491 on_step: ctx.step() then ctx.progress(watch.progress); chatterbox_patches CallWatch.progress = steps / max_new_tokens_applied. Note: registry.py:306-313 still declares progress (\"synthesize\",) and cancel \"step\" for chatterbox-mtl-v2 too, though V2 reports no progress and cancels only between calls (§15.4); left for the registry owner.",
+  "fold": "§15.3 P5 row (`TokenHook`): add that at each token the hook first calls the host's step (the liveness stamp and cancel point), then reports `progress` with `frac` = steps ÷ `max_new_tokens_applied`, an estimate because a take usually stops before P4's cap. §15.4's V2 bullet: V2 reports no progress.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "15. §8.3 step 8: what the parity adapter imports at start-up",
+  "target": [
+   "15.2",
+   "8.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "create_adapter imports torch (ready shows torch_imported true) after setdefault-ing four offline/NVML variables; chatterbox and perth are imported by the first load; no CUDA API is called before it.",
+  "code_check": "backends/chatterbox.py:515-526 create_adapter(): env.setdefault for HOST_ENV (:86-89: PYTORCH_NVML_BASED_CUDA_CHECK=1, HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1, HF_HUB_DISABLE_TELEMETRY=1; an existing value wins), then import torch; ready_fields() cuda_available = NVML-based is_available() (:263-278); reserved_mb/synchronize/free_memory/peaks check torch.cuda.is_initialized() first (:253-299).",
+  "fold": "§15.2: add that at start-up (§8.3 step 8) the parity adapter imports torch only, after setting `PYTORCH_NVML_BASED_CUDA_CHECK`, `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` and `HF_HUB_DISABLE_TELEMETRY` to `1` where unset (an existing value wins); chatterbox and perth are imported by the first `load`. Every memory reading, synchronise and cache release first checks `torch.cuda.is_initialized()`, so nothing creates a context before the leased `load`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "16. §8.12.3: the parity adapter's out-of-memory markers",
+  "target": [
+   "8.12.3",
+   "15.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "Besides torch's OutOfMemoryError (matched by class name), the adapter documents \"CUDA out of memory\" for a library that re-raises it as a plain RuntimeError; \"CUDA error: out of memory\" stays fatal.",
+  "code_check": "backends/chatterbox.py:82-84 OOM_MARKERS = (\"CUDA out of memory\",); :230 oom_markers; protocol.classify_exception checks adapter markers before the CUDA markers (protocol-messages Errors item).",
+  "fold": "§8.12.3 first bullet (\"and any equivalent an adapter documents\"): add the parity adapter's: a `RuntimeError` whose text holds \"CUDA out of memory\" (torch's own message, re-raised by a library) is `oom`; \"CUDA error: out of memory\" stays fatal.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "17. Load notes reach only the log",
+  "target": [
+   "8.7.1",
+   "15.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The load's patch facts (patch version, TF32, watermark device, P3-P5) are logged, but load's done has no notes field.",
+  "code_check": "backends/chatterbox.py:376-380: note \"chatterbox-parity-1: tf32 <b>, watermark on <dev>, P3-P5 <classes>\" logged in `chatterbox: <key> built in … s from <folder>; warm-up … s; … MiB; <note>` and returned as Loaded.notes; gpu_worker.py:565-569 load's done has no notes.",
+  "fold": "§15.3, after the `PATCH_VERSION` bullet: add that each `load` logs one stderr line with the patches as applied (patch version, TF32, the watermarker's device, P3–P5's classes); `load`'s `done` (§8.7.1) has no `notes` field, so these facts are in the log only, and a take records the patch set through its recipe (§12.5.2).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "backend-chatterbox.md",
+  "item": "18. The engine holds 350 characters; the host holds 1,000",
+  "target": [
+   "15.4",
+   "15.8"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The 350-character safe length stays with the engine (pipeline-flow); the adapter enforces only the host's 1,000.",
+  "code_check": "chatterbox_patches.py:98-99 HOST_MAX_CHARS 1000 via parity_generate's check_text; scheduler.py:761-765 refuses a longer line against capability safe_chars (350). §15.4 step 1 and §15.8 already split it this way. Aside for the §15.8 fold: the engine's refusal code is `text_too_long` with limit_chars (scheduler.py:763), not §15.8's `bad_request` (another unit's erratum).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.5: the ComfyUI row misses the owner's ComfyUI (venv launcher, bare main.py)",
+  "target": [
+   "10.8.5",
+   "10.8.2"
+  ],
+  "kind": "spec_change",
+  "summary": "The owner's ComfyUI runs `venv\\Scripts\\python.exe main.py` inside C:\\repos\\ComfyUI, so the row also matches a bare main.py run by an interpreter inside a ComfyUI folder, and a python child of a matched python inherits its app; the PowerShell query adds ParentProcessId and ExecutablePath.",
+  "code_check": "engine/voxpop_engine/foreign_apps.py:143-155 _comfyui(): `ComfyUI\\main.py`/`ComfyUI/main.py` in the command line, or a Windows python running `main.py` whose executable sits in a `ComfyUI` folder; :208-227 match_windows(): a python*.exe child of a matched python*.exe inherits the parent's app (one level). guard.py:223-237 WINDOWS_SCAN_SCRIPT selects ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine (still one read-only call).",
+  "fold": "§10.8.5 `comfyui` row, \"`python.exe` whose command line contains `ComfyUI\\main.py` or `ComfyUI/main.py`\": add \"or that runs a bare `main.py` from an interpreter inside a folder named `ComfyUI`\", and add a rule under the table: a Windows Python process whose parent is a matched Windows Python process inherits the parent's app (one level), because a venv's `python.exe` launches the real interpreter, which holds the CUDA context. §10.8.2's PowerShell query selects `ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.5: Python names and case rules",
+  "target": [
+   "10.8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "Windows rows accept pythonw.exe and versioned names such as python3.11.exe, compared case-insensitively; WSL rows are case-sensitive substrings, as pkill -f matches them.",
+  "code_check": "foreign_apps.py:52 _PYTHON_EXE = re.compile(r\"^pythonw?[0-9.]*\\.exe$\", re.I); :127-133 Windows matches lower-case both sides; :117-120 WSL rows are plain `in` on the command line.",
+  "fold": "§10.8.5, under the table: add that a Windows row's `python.exe` means any `python*.exe` name (`pythonw.exe`, versioned names such as `python3.11.exe`) and Windows command lines compare case-insensitively; WSL rows match case-sensitive substrings of the command line, as `pkill -f` does.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.2: the Windows scan's listener query, encoding and empty list",
+  "target": [
+   "10.8.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "Get-NetTCPConnection runs in its own try, so its failure loses only the corroboration (listeners_error); the script forces UTF-8 output, a leading BOM is tolerated, and an empty process list counts as a failed scan.",
+  "code_check": "guard.py:227-237 WINDOWS_SCAN_SCRIPT ([Console]::OutputEncoding UTF8; try/catch around Get-NetTCPConnection -ErrorAction Stop setting listeners_error); :254-283 parse_windows_scan() strips a BOM, accepts PowerShell 5.1's bare-object/null forms, raises on no processes; :932-933 a listener error is only logged.",
+  "fold": "§10.8.2 \"Windows processes and listeners\" bullet: add that the listener query runs in its own `try`, so its failure loses only the corroboration (recorded as `listeners_error`) and the processes still count; the call sets UTF-8 output, a leading byte-order mark is ignored, and a scan that lists no process counts as failed (`not_measurable`).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.2: unreadable /proc/net/tcp only loses corroboration",
+  "target": [
+   "10.8.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "If neither /proc/net/tcp nor tcp6 can be read, the failure is logged; it doesn't make the verdict not_measurable, because listeners only corroborate.",
+  "code_check": "guard.py:339-352 wsl_listeners() returns Unreadable only when both tables fail; :934-937 the guard logs it and goes on with no WSL listeners.",
+  "fold": "§10.8.2 \"WSL listeners\" bullet: add that if neither `/proc/net/tcp` nor `/proc/net/tcp6` can be read the failure is logged and the guard goes on without WSL listeners; it never makes the verdict `not_measurable`, because ports only corroborate.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.2: the order of a run and the guarded reading",
+  "target": [
+   "10.8.2",
+   "10.8.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "A run reads the baseline's driver, takes the 5 samples, then the compute apps, the WSL, Windows and listener scans, then one WSL device-memory read, which is the guarded reading reuse compares against; about 5-8 s.",
+  "code_check": "guard.py:885-956 Guard._full(): baseline + windows.versions(), samples (5 x 1 s), compute_apps(), wsl_processes(), windows(), wsl_listeners(), then readings.device.read() kept as wsl_used_mb for reuse (:955). Running the PowerShell scan in parallel with the samples is an open optional follow-up (docs/build/followups-open.md:21).",
+  "fold": "§10.8.2: add the order of one run: the five samples, then the compute-app listing, then the WSL, Windows and listener scans, then one WSL device-memory reading, which is the \"guarded reading\" §10.8.1's reuse compares with. A run takes about 5–8 s.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.2-§10.8.3: no valid baseline, no samples",
+  "target": [
+   "10.8.3",
+   "10.8.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "Without a valid baseline the 5 samples aren't taken (they can't be judged), but the scans still run so the owner sees which apps are present.",
+  "code_check": "guard.py:904-918: samples only when baseline is not None; scans at :920-937 run regardless; judge() :632-634 gives not_measurable with NO_BASELINE (\"The card's idle baseline isn't measured yet\") and lists the apps found plus unknown.",
+  "fold": "§10.8.3 last bullet (\"Without a valid baseline, the memory test is `not_measurable`\"): add that the guard then takes no samples, but still runs the scans, so the verdict lists the apps it found (plus `unknown`).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.2: a failed sample stops the sampling",
+  "target": [
+   "10.8.2",
+   "10.8.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The first failed sample stops the sampling and the verdict is not_measurable; partial means are never used.",
+  "code_check": "guard.py:912-916: an Unreadable sample appends \"VoxPop can't read the card from Windows: <reason>\" and clears samples and busy flags, then breaks.",
+  "fold": "§10.8.2 last bullet (\"If the Windows tool or the interop call fails, the verdict is `not_measurable`\"): add that the first failed sample stops the sampling and no partial mean is ever used.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.3: where gpu.idle_baseline lives, and when it is stale",
+  "target": [
+   "10.8.3",
+   "12.8",
+   "10.10.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "gpu.idle_baseline is an internal settings row outside §6.7/§12.8's tables; the guard reads it through an injected callable on every run, validates it, and treats it as stale when marked \"stale\": true or measured on another driver (one extra nvidia-smi.exe query per run).",
+  "code_check": "guard.py:119-147 parse_baseline(): {measured_at, used_mb (integer MiB >= 0), util_p95_pct (0-100), driver_version}; stale -> reason \"The card's idle baseline is stale…\"; :890-902 versions() each run with a stored baseline; wiring.py:139-146 stored_setting() reads the settings row as is, :672-674 baseline() (a fake engine falls back to wiring.fake_baseline :131-136: used 0, util 0, driver `fake`). settings.py still doesn't register gpu.idle_baseline, so get_settings logs \"unknown key\" on every read: docs/build/followups-open.md:41,72 (separate code follow-up).",
+  "fold": "§10.8.3 \"Stored as the setting `gpu.idle_baseline` (§12)\": add that it is an internal settings row (not listed by §6.7 or §12.8's settings, never editable), read by the guard on every run so a newly measured baseline counts at once; a value that isn't `{measured_at, used_mb, util_p95_pct, driver_version}` is invalid; it is stale when it carries `\"stale\": true` (§10.10.5) or its `driver_version` differs from the driver `nvidia-smi.exe` reports at the run; invalid or stale means `not_measurable` with the reason shown. A fake engine (§9.6) uses a baseline of the empty fake card on driver `fake`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.3: computing the baseline (median, nearest-rank p95, at least 60 samples)",
+  "target": [
+   "10.8.3",
+   "17.4"
+  ],
+  "kind": "spec_change",
+  "summary": "The baseline is the median used_mb rounded halves-up and the nearest-rank 95th percentile of utilisation, from at least 60 samples; a GPU window takes and uses all 120.",
+  "code_check": "guard.py:150-174 percentile() (nearest rank) and compute_baseline() (needs BASELINE_MIN_SAMPLES = 60, :69; driver_version required; median floor(x + 0.5)); §17.4's idle_baseline step takes 120 one-second samples (M0-PLAN E6: all 120 used).",
+  "fold": "§10.8.3 first bullet, \"60 samples 1 s apart of the Windows query above\": change to at least 60 samples (window 1's `idle_baseline` step takes 120 and uses them all, §17.4); `used_mb` is their median rounded to the MiB (halves up) and `util_p95_pct` the nearest-rank 95th percentile of utilisation.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: foreign_mb rounded before the comparison",
+  "target": [
+   "10.8.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "foreign_mb is rounded to the MiB (halves up) and floored at 0 before it is compared with 1,536, so the number shown always agrees with the verdict.",
+  "code_check": "guard.py:637 foreign = max(0, floor(mean_used - baseline.used_mb - voxpop_mb + 0.5)); :652 compared with FOREIGN_MB_LIMIT 1536.",
+  "fold": "§10.8.4 `foreign_mb` bullet: add that it is rounded to the MiB (halves up) and floored at 0 before the comparison with 1,536, so the figure shown always agrees with the verdict.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: activity is the unrounded mean strictly above p95 + 10",
+  "target": [
+   "10.8.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "activity is the unrounded mean utilisation strictly greater than util_p95_pct + 10.",
+  "code_check": "guard.py:641 activity = mean_util > baseline.util_p95_pct + ACTIVITY_MARGIN_PCT (10.0), over the samples not marked busy. §10.8.4 already says \"more than 10 percentage points above the baseline's util_p95_pct\"; the busy-sample rule is its own item.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: `unknown` for activity alone",
+  "target": [
+   "10.8.4",
+   "10.8.6"
+  ],
+  "kind": "spec_change",
+  "summary": "Any shared verdict with no app found lists `unknown`, activity alone included (SPEC states it only for memory), so every shared verdict names an app for the notice.",
+  "code_check": "guard.py:654-656 judge(): a SHARED verdict with no listed app gets (FoundApp.unknown(),), whatever made it shared.",
+  "fold": "§10.8.4 verdict table, `shared` row, \"Memory above the threshold with no app found adds the app `unknown`\": change to: a `shared` verdict with no app found lists the app `unknown`, whether memory or activity made it shared, so §10.8.6's notice always names an app.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: a compute-app listing as evidence; unmatched compute apps",
+  "target": [
+   "10.8.4",
+   "10.8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A compute-app listing names its app (with compute_mb when nvidia-smi.exe reports it) but never changes the table's verdict rule; compute apps matching no row are recorded as unmatched_compute_apps and change nothing.",
+  "code_check": "guard.py:583-591 find_apps(): a compute app whose pid a Windows row matched adds evidence compute_app and sums used_mb into compute_mb; others go to unmatched; :651 only residency `process` blocks clear; to_record() :718-721 keeps compute_mb and unmatched_compute_apps for the lease log and incident notes.",
+  "fold": "§10.8.5 bullet \"`memory` means … residency is judged from `foreign_mb` (or a `compute_app` listing)\": change the parenthesis: a `compute_app` listing is evidence that names the app, and its memory is recorded when `nvidia-smi.exe` reports it, but a `memory` app never blocks `clear` by itself. Add: compute apps that match no row are recorded (`unmatched_compute_apps`, in the lease log and incident notes) and don't change the verdict, because the baseline already covers an always-on desktop CUDA app.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.5: a listener alone never names an app",
+  "target": [
+   "10.8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "Listeners only corroborate an app already found by its process, so LyreBird's engine port 8642 doesn't mark it resident when it has no GPU worker.",
+  "code_check": "guard.py:592-595: a listener adds evidence `listener` only to an app already in the evidence map.",
+  "fold": "§10.8.5 \"Listeners that corroborate\" bullet: add that a listener never names an app by itself; it adds `listener` evidence only to an app its process already matched (so LyreBird's engine port, with no GPU worker running, marks nothing).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: \"while no VoxPop command runs\" (the busy predicate)",
+  "target": [
+   "10.8.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "Samples taken while a VoxPop command ran count for memory but not activity; if every sample was busy the verdict is not_measurable; a busy check that raises counts as busy.",
+  "code_check": "guard.py:911-918 each sample is busy if busy() was true before or after it; :638-643 judge(): activity from the quiet samples only, BUSY_THROUGHOUT (\"A VoxPop command ran during every sample, so another app's activity can't be told apart\") when none; :958-965 a raising busy() counts as busy. wiring.py:685 busy = the arbiter's busy().",
+  "fold": "§10.8.4 `activity` bullet, \"while no VoxPop command runs\": add that a sample counts as busy when a VoxPop GPU command was running just before or after it (or the check fails); busy samples count for memory but not for activity; if every sample was busy the verdict is `not_measurable` with the reason \"A VoxPop command ran during every sample, so another app's activity can't be told apart\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.4: not_measurable lists apps plus unknown, with reason and reasons",
+  "target": [
+   "10.8.4",
+   "10.8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "A not_measurable verdict lists the apps found plus unknown, with `reason` the first failure and `reasons` all of them.",
+  "code_check": "guard.py:646-649 judge(): NOT_MEASURABLE with listed + (unknown,), reasons[0] and tuple(reasons); reason texts :85-90.",
+  "fold": "§10.8.4 `not_measurable` row: add that the verdict lists every app found plus `unknown`, with `reason` the first failure and `reasons` all of them (the reason texts are §10.8.6's, such as \"VoxPop can't read the card from Windows\").",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.5.6: the GPU status's guard object gains reason",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_change",
+  "summary": "The guard object in the GPU status carries `reason`, null unless the verdict is not_measurable.",
+  "code_check": "guard.py:695-706 GuardResult.as_status(): {verdict, checked_at, foreign_mb, activity, baseline_at, reason, apps[{app, label, evidence, remembered, hint}]}.",
+  "fold": "§10.5.6's GPU status example, `\"guard\": {\"verdict\": …, \"baseline_at\": …, \"apps\": …}`: add `\"reason\": null` after `baseline_at`, and a bullet: `guard.reason` is the first reason the verdict is `not_measurable`, else null.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.1: reuse also covers a shared verdict whose only app is the sister app",
+  "target": [
+   "10.8.1"
+  ],
+  "kind": "spec_change",
+  "summary": "Under §11.1 LyreBird holds a lease fd only for a worker, so after its turn the verdict is shared (process residency), never clear; reuse therefore also accepts a shared verdict without activity whose only app is LyreBird.",
+  "code_check": "guard.py:842-854 reusable(): sharing yes and a guarded reading, and either clear or shared with activity False and every app == lyrebird; :856-883 _try_reuse(): 60 s from the full check (never extended), WSL device memory within 512 MiB, the same WSL (app, pid) matches, sharing still yes.",
+  "fold": "§10.8.1 third bullet, \"a `clear` verdict is reused for 60 s\": change to a `clear` verdict, or a `shared` verdict without activity whose only app is LyreBird (whose worker exists whenever it holds a lease fd, §11.1), is reused for 60 s counted from the full check (a reuse never extends it), while WSL device memory stays within 512 MiB of the guarded reading, the same WSL `(app, pid)` matches are found, and `lyrebird_sharing` is still `yes`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.1: the guard's triggers",
+  "target": [
+   "10.8.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The triggers are named (context, handover, second_oom, admission_shortfall, settle_unaccounted, requested); only handover with previous holder lyrebird can reuse; the arbiter decides when each fires.",
+  "code_check": "guard.py:74-82 TRIGGERS; :829-830 an unknown trigger raises; :861-863 only TRIGGER_HANDOVER with previous_holder == lyrebird tries reuse.",
+  "fold": "§10.8.1: name the triggers as recorded with each run: `context` (before a host's first `load`), `handover`, `second_oom`, `admission_shortfall`, `settle_unaccounted` and `requested` (a T2 test or a GPU window); only `handover` from LyreBird may reuse a verdict.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.1: handover_is_foreign with an unknown mtime",
+  "target": [
+   "10.8.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The previous holder counts as foreign when a foreign holder was seen or the lease directory's mtime changed since VoxPop's last write; an unknown mtime also counts as foreign (the safe side); the check only stats the directory.",
+  "code_check": "guard.py:726-741 handover_is_foreign() and lease_dir_mtime_ns() (os.stat only; None when unreadable).",
+  "fold": "§10.8.1 second bullet, after \"has changed since VoxPop's own last write there\": add that an unknown modification time (never written, or the directory unreadable) also counts as foreign, so the guard runs.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7: a sister engine with neither a GPU worker nor a lease fd",
+  "target": [
+   "10.8.7"
+  ],
+  "kind": "spec_change",
+  "summary": "A LyreBird engine with no GPU worker and no lease fd counts as not_running: it holds no GPU memory and the patch can't be judged until a worker starts.",
+  "code_check": "guard.py:489-522 sister_sharing(): falls through to not_running when no lease fd and no sister worker.",
+  "fold": "§10.8.7 table, `not_running` row \"No LyreBird process\": change to: no LyreBird process, or only LyreBird processes with neither a GPU worker nor a lease fd (they hold no GPU memory, and the patch can't be judged until a worker starts).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7: the precedence of lyrebird_sharing values",
+  "target": [
+   "10.8.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "mismatch wins, then not_measurable (an unreadable fd directory or no lease identity to compare with), then yes, then no_patch, then not_running.",
+  "code_check": "guard.py:489-522 sister_sharing() in that order; an unreadable WSL process list is not_measurable (:498-499).",
+  "fold": "§10.8.7, under the table: add that when several rows apply the first of `mismatch`, `not_measurable` (a process's fd directory unreadable, or no lease identity to compare with), `yes`, `no_patch`, `not_running` wins.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7: what counts as a sister process and a lease fd",
+  "target": [
+   "10.8.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "A sister process is `python -m lyrebird_engine…` (any module of the package); a lease fd is an fd whose link target is nvidia0.lock in a directory named gpu-lease, \" (deleted)\" tolerated, compared by os.stat (st_dev, st_ino); VoxPop's fake-gpu-lease doesn't count.",
+  "code_check": "foreign_apps.py:105-114 is_sister_process()/is_sister_worker(); guard.py:302-307 is_lease_lock_target(); :367-385 lease_fds() follows each fd with os.stat.",
+  "fold": "§10.8.7 first paragraph, \"finds LyreBird's processes (§10.8.5)\": say that a LyreBird process is any `python -m lyrebird_engine…` (the engine and its workers), and that an fd counts when its link target is a file named `nvidia0.lock` in a directory named `gpu-lease` (a ` (deleted)` suffix allowed), compared with the lease identity by `os.stat` `(st_dev, st_ino)`; VoxPop's test lease directory, `fake-gpu-lease`, never matches.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7: fd failures affect only lyrebird_sharing",
+  "target": [
+   "10.8.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "A failure to read a sister process's fds affects only lyrebird_sharing; the guard's verdict still comes from the process listing.",
+  "code_check": "guard.py:504-517 an Unreadable fd list makes sharing not_measurable; the verdict path (find_apps/judge) doesn't use fds.",
+  "fold": "§10.8.7 `not_measurable` row (\"`/proc` couldn't be read\"): add that it concerns `lyrebird_sharing` only: the guard's verdict still comes from the process listing.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7 and §10.10.7: the sharing notices",
+  "target": [
+   "10.8.7",
+   "10.10.7"
+  ],
+  "kind": "spec_change",
+  "summary": "The guard sends notice `lease_no_patch` once per engine start and `lease_mismatch` on each change into mismatch, with texts in foreign_apps.py; §10.10.7's `lyrebird_not_sharing` kind isn't used, and both go out at level warn.",
+  "code_check": "guard.py:797-814 _set_sharing(); foreign_apps.py:41-47 NO_PATCH_NOTICE and MISMATCH_NOTICE; wiring.py:686 on_notice -> board.notify(key, \"warn\", text); evidence.py:156-162 still lists an unused `<sister>_not_sharing` kind.",
+  "fold": "§10.8.7 `no_patch` row, \"One info notice per engine start\", and §10.10.7's `lyrebird_not_sharing` row: replace with two notice kinds at level warn, neither shown in the tray: `lease_no_patch` (\"LyreBird isn't sharing the GPU lease yet (its patch isn't applied)\"), once per engine start, and `lease_mismatch`, on each change into `mismatch`.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.8.7: a mismatch doesn't pause the lane (arbiter's job, not built)",
+  "target": [
+   "10.8.7",
+   "10.5.6"
+  ],
+  "kind": "code_followup",
+  "summary": "The erratum leaves pausing the lane on mismatch (lease_problem) to the arbiter, but nothing pauses it: only the notice goes out.",
+  "code_check": "No caller pauses on lyrebird_sharing == mismatch: arbiter.py:1637 pauses lease_problem only on a LeaseError during dispatch, wiring.py:296,308-309 only for §10.2.2's start-up lease checks; arbiter.py:1336-1357 reads the sharing field for the status only. §10.8.7's \"Lane paused (`lease_problem`)\" stays the contract; follow-up for the arbiter owner.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "§10.11.1 and §9.6.1: the fake ProcessScan",
+  "target": [
+   "9.6.1",
+   "10.11.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "FakeProcessScan recognises apps from the record's command line through the table (ignoring `app`), takes optional argv, name, exe, parent, ports and lease_fd (same|other), reads foreign_procs on every scan and never runs PowerShell; scan failures can't be scripted in device.json.",
+  "code_check": "guard.py:388-473 _record_to_proc() and FakeProcessScan (fail={wsl|listeners|windows|fds: reason} for unit tests); :476-482 scan_for(fake=True) -> FakeProcessScan.from_device() reading device.json's foreign_procs each scan. fake_device.write_device refuses unknown top-level fields, so there is no device.json field for a scan failure (a possible later addition).",
+  "fold": "§9.6.1 `foreign_procs` row, \"`[{\"app\", \"pid\", \"cmdline\", \"side\": \"wsl\" or \"windows\"}]`\": add the optional fields `argv` (WSL), `name`, `exe`, `parent`, `ports` (its listeners) and `lease_fd` (`same` or `other`, for §10.8.7), and say that apps are recognised from `cmdline` through §10.8.5's table as in real mode; `app` is a label for the test's reader only. The fake scan reads the file on every scan and never runs PowerShell; a scan failure can't be scripted there (unit tests inject it).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "guard.md",
+  "item": "The `unknown` row",
+  "target": [
+   "10.8.5",
+   "10.8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The unknown app is shown as \"An app VoxPop can't identify\", with hint \"Look in Task Manager's GPU memory column for the app using the card\", residency memory.",
+  "code_check": "foreign_apps.py:192-195 UNKNOWN = ForeignApp(\"unknown\", \"An app VoxPop can't identify\", \"windows\", \"memory\", \"Look in Task Manager's GPU memory column for the app using the card\", …).",
+  "fold": "§10.8.5: add a last row (never matched by a process) for `unknown`: shown as \"An app VoxPop can't identify\", residency `memory`, hint \"Look in Task Manager's GPU memory column for the app using the card\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Framing: the 1 MiB limit, measured exactly, both ways",
+  "target": [
+   "8.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A line's bytes, newline not counted, may be at most 1,048,576, enforced however reads split it; the writer refuses a longer event or command too.",
+  "code_check": "engine/voxpop_engine/protocol.py:65 MAX_LINE_BYTES = 1 << 20; :309-349 read_lines() discards an oversized line up to its newline and yields None once, whatever the read sizes; :428-440 encode_line() raises EventError over the limit; :664-666 an oversized command is bad_request with details {limit_bytes}.",
+  "fold": "§8.4 first bullet, \"At most 1 MiB per line in either direction\": make it exact: a line's bytes, its newline not counted, may be at most 1,048,576, however the reads split it; a longer command is discarded up to its newline and refused (`details.limit_bytes`), and a host never writes a longer event (§8.8's writer guards).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Framing: naming the command in a refusal; the order of checks",
+  "target": [
+   "8.4",
+   "8.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "A refusal carries the line's req_id whenever it is well formed and unused, so the command still gets its terminal event; req_id is null only for a framing error or a missing, malformed or reused req_id; the first line carrying a req_id uses it up.",
+  "code_check": "protocol.py:656-704 CommandParser.parse(): loads_line, object check, _claim_req_id (:708-717, marks it used at once), cmd, unknown fields, then field types/values through _Refuser(req_id, name); req_id problems raise with req_id None but cmd named.",
+  "fold": "§8.4 bullet \"A host answers `error` `bad_request` to:\": add that the refusal carries the line's `req_id` whenever it is well formed and not yet used, so that command still gets its one terminal event; `req_id` is null only for a framing error or a missing, malformed or reused `req_id` (§8.8 rule 4). The first line that carries a `req_id` uses it up, even if refused for another reason. Checks run in this order: a JSON object; the `req_id` is claimed; `cmd` is a string naming a known command; a `req_id` problem is reported; unknown fields; then field types and values.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Framing: blank lines are skipped",
+  "target": [
+   "8.4"
+  ],
+  "kind": "spec_change",
+  "summary": "A line holding only whitespace is skipped with no answer, as LyreBird did, not answered with bad_request.",
+  "code_check": "protocol.py:387-392 is_blank(); :667-668 parse() returns None for a blank line (no event).",
+  "fold": "§8.4, the bad_request list (\"a line that isn't valid UTF-8 JSON\"): add the exception that a line holding only JSON whitespace is skipped with no answer.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Framing: strict JSON in both directions",
+  "target": [
+   "8.4",
+   "1.4.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "Lines are read strictly: a field given twice, a number that overflows a double, a lone surrogate, nesting too deep, NaN or Infinity are refused; lines are written as real UTF-8 and split only on \\n.",
+  "code_check": "protocol.py:394-425 loads_line(): object_pairs_hook=_no_duplicate_keys (:363-369), parse_constant refusal and _finite_float (:352-360), RecursionError caught (:419), _has_lone_surrogate (:372-384); :428-440 encode_line() json.dumps(ensure_ascii=False, allow_nan=False); read_lines splits on b\"\\n\" only.",
+  "fold": "§8.4 first bullet (\"following §1.4.2\"): add that both sides parse strictly: a field name given twice, a number too large for a double (such as `1e999`), a lone surrogate, nesting too deep for the parser, NaN and Infinity make the line invalid; lines are written as UTF-8 (not ASCII-escaped) and split only on `\\n`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: absent and null mean the same",
+  "target": [
+   "8.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "For every optional command field, absent and null mean the same; progress null means false.",
+  "code_check": "protocol.py:585-593 Command docstring (\"absent and null mean the same\"); :692-695 progress None -> False; :839-840 params None -> {}; :799 evict None -> [].",
+  "fold": "§8.7, before \"Fields every command may carry\": add that for every optional command field, absent and `null` mean the same (so `progress: null` is false and `evict: null` is `[]`).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: lease_wait_s only on the five leased commands",
+  "target": [
+   "8.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "lease_wait_s is allowed only on load, unload, voice.prepare, tts.generate and asr.transcribe, and must be at least 0; on cancel, ping or shutdown it is an unknown field.",
+  "code_check": "protocol.py:105-106 LEASED_COMMANDS; :579-582 allowed_fields() adds lease_wait_s only for them; :696-701 a non-null value must be a finite number >= 0.",
+  "fold": "§8.7 `lease_wait_s` bullet (\"leased commands; default null\"): name them, `load`, `unload`, `voice.prepare`, `tts.generate` and `asr.transcribe`, and say the value must be a number ≥ 0; on `cancel`, `ping` and `shutdown` it is an unknown field.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: fault in real and fake mode",
+  "target": [
+   "8.7",
+   "9.5.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "A real host refuses any non-null fault, [] included; a fake host checks only the shape ({name snake_case, at [a-z]+ or null, value finite or null}, missing at/value filled as null); the catalogue check is faults.py's.",
+  "code_check": "protocol.py:719-743 _fault(): None -> None; real mode refuses any other value; fake mode: a list of objects with only name/at/value, name [a-z][a-z0-9_]*, at [a-z]+ or null, value finite or null, normalised to {name, at, value}.",
+  "fold": "§8.7 `fault` bullet (\"A real host refuses a command whose `fault` is present and not null\"): add \"(an empty list included)\", and that a fake host's parser checks only the shape, a list of `{\"name\", \"at\", \"value\"}` with `name` snake_case, `at` `[a-z]+` or null and `value` a finite number or null (missing ones become null); the names and stages are checked against §9.5.3's catalogue by the fakes.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: seed only in the command's seed field",
+  "target": [
+   "8.7.4",
+   "8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The seed travels only in the command's own seed: params.seed is refused (details param seed), params_resolved.seed is filled from the command's seed, and seed is required for every model whose seed range isn't null.",
+  "code_check": "protocol.py:843-845 refuses \"seed\" in params with details param seed; :851-852 resolved[\"seed\"] = seed when the model has a seed ParamSpec; :977-990 _seed(): required unless model.seed is None, an integer within range.",
+  "fold": "§8.7.4 `seed` bullet: add that the seed travels only in this field: a `params.seed` is refused with `bad_request` (`details.param` `seed`), `params_resolved.seed` is filled from the command's `seed`, and `seed` is required for every model whose `seed` range isn't null (both Chatterbox models).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: text rules (fault token, NFC, control characters)",
+  "target": [
+   "8.7.4",
+   "9.5.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "A `{{fault:` token in text is refused in both modes (no token ever reaches a host); non-NFC text is refused, never normalised; \"control character\" means Unicode Cc (C0, DEL, C1) except \\n and \\t.",
+  "code_check": "protocol.py:939-958 _tts_text(): NFC check (refused), not blank, _TEXT_CONTROL_RE (:79, [\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f]), FAULT_TOKEN_MARK (:70) refused in both modes, max_chars with details limit_chars.",
+  "fold": "§8.7.4 `text` bullet: add that text that isn't NFC is refused, never normalised; a control character means Unicode category Cc (C0, DEL and C1) other than `\\n` and `\\t`; and a host refuses any text containing `{{fault:` in fake mode too, since the dispatcher removes tokens first (§9.5.1).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: the language grammars",
+  "target": [
+   "8.7.4",
+   "8.7.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "TTS language is BCP 47 checked as [a-z]{2,3}(-[A-Za-z0-9]{1,8})* with a lowercase primary subtag in the model's languages; ASR takes [a-z]{2} only, and null is refused.",
+  "code_check": "protocol.py:76-77 _BCP47_RE and _ISO639_1_RE; :961-974 _language(): null refused, pattern fullmatch, primary subtag in model.languages (details languages).",
+  "fold": "§8.7.4 `language` bullet: give the grammar `[a-z]{2,3}(-[A-Za-z0-9]{1,8})*` (lowercase primary subtag, which must be in `languages`); §8.7.5 `language`: exactly `[a-z]{2}`, in the model's `languages`; null is refused in both.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: voice.prepare's fields",
+  "target": [
+   "8.7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "voice_key is 1-64 characters of [a-z0-9_.:-] (req_id's grammar); voice.prepare needs at least one non-null input; embedding is a non-empty list of finite numbers (M4 may redefine it); preset is a name of at most 200 characters without control characters; ref_text must be NFC; ref_audio is a non-empty list of absolute paths.",
+  "code_check": "protocol.py:73 VOICE_KEY_RE = REQ_ID_RE; :809-827 _cmd_voice_prepare(); :893-936 _abs_paths/_key/_opt_text/_opt_name/_opt_numbers; inputs outside the model's voice.inputs are refused.",
+  "fold": "§8.7.3: add the field rules: `voice_key` 1–64 characters of `[a-z0-9_.:-]` (req_id's grammar, §1.2.3); at least one input not null; `ref_audio` a non-empty list of absolute, normalised paths; `ref_text` NFC with no control character but `\\n` and `\\t`; `preset` a name of at most 200 characters with no control character; `embedding` (M4, may be redefined then) a non-empty list of finite numbers.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: evict and unload.model_keys",
+  "target": [
+   "8.7.1",
+   "8.7.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "A listed key the host doesn't serve, or one listed twice, is refused; an absent or null evict means []; model_keys [] unloads nothing.",
+  "code_check": "protocol.py:761-776 _model_keys(): unknown key and duplicates refused; :797-803 load: evict None -> [], model_key in evict refused; :805-807 unload: None = every model, [] = nothing.",
+  "fold": "§8.7.1 `evict` bullet and §8.7.2: add that a key listed twice is refused, as is a key the host doesn't serve in `unload.model_keys`; an absent or null `evict` is `[]`, and `model_keys: []` unloads nothing (absent or null still unloads every model).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: output and input paths",
+  "target": [
+   "8.7.4",
+   "8.7.5",
+   "8.9.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "out_wav/out_json must be absolute and normalised, end in .wav/.json, resolve inside tmp_dir at any depth, not exist, and have an existing folder; input paths (audio, ref_audio) are checked for shape only, readability being the host's to report.",
+  "code_check": "protocol.py:778-793 _out_path(): _abs_path (:883-890: starts with /, no NUL, normpath-equal), suffix, realpath(parent) under realpath(tmp_dir) via commonpath, lexists refused, parent must be a directory; input paths go through _abs_path only.",
+  "fold": "§8.7.4 `out_wav` bullet (and §8.7.5's `out_json`): add that the path must be absolute and normalised, end in `.wav` (`.json`), and its folder, resolved, must lie inside `<app home>/tmp/` at any depth. Add: input paths (`audio`, `ref_audio`) are checked for shape only (absolute, normalised); whether they can be read is the host's to report (`voice_invalid`, or the command's own error).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Commands: an unknown model or one of the wrong task",
+  "target": [
+   "8.12.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "A model_key the host doesn't serve, or one of the wrong task for the command, is bad_request.",
+  "code_check": "protocol.py:747-759 _model(): unknown key refused naming the served models; a model whose task differs from the command's (tts for voice.prepare/tts.generate, asr for asr.transcribe) refused.",
+  "fold": "§8.12.1 `bad_request` row, \"an unknown model\": change to \"a model the host doesn't serve, or one of another task than the command's\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Events: every documented done field is required",
+  "target": [
+   "8.8",
+   "8.9.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "A done must carry every documented payload field (for asr.transcribe the union of §8.7.5 and §8.9.3); extra fields are allowed, since clients ignore unknown fields.",
+  "code_check": "protocol.py:134-153 DONE_FIELDS; :1078-1103 event_problems() reports missing documented fields and bad values, allows extra ones.",
+  "fold": "§8.8, after rule 1: add that a `done` carries every field its command documents (§8.7.1–§8.7.8; for `asr.transcribe` §8.7.5's and §8.9.3's together), `null` where empty; fields beyond them are allowed and ignored by clients (§1.6).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Events: the writer's guards",
+  "target": [
+   "8.8",
+   "8.11.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A malformed or unencodable terminal event is replaced by error internal for the same req_id and cmd; other malformed events are logged and dropped (a malformed ready fails start-up); nothing follows a terminal event; ready goes once; a broken pipe starts the drain once.",
+  "code_check": "protocol.py:466-536 ProtocolWriter.emit(): event_problems/encode_line; terminal -> error_event(req_id, cmd, \"internal\", …); ready -> EventError; _ended set drops later events; ready_sent; OSError sets broken and calls on_broken once (wired to the drain, §8.11.4).",
+  "fold": "§8.8, after rule 1: add the host's writer guards: a malformed or unencodable terminal event (NaN, over 1 MiB) is replaced by `error` `internal` for the same `req_id` and `cmd`, so rule 1 still holds; any other malformed event is logged and dropped, except `ready`, whose failure ends start-up; nothing is sent for a `req_id` after its terminal event; `ready` is sent once; the first failed write starts the drain (§8.11.4).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Events: progress limiting",
+  "target": [
+   "8.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "frac 0 at start and 1 at finish are always sent; updates in between are at least 0.1 s apart (1 µs tolerance); a decreasing or out-of-range value is held at the bounds and not sent, since progress is only a display (params are never clamped).",
+  "code_check": "protocol.py:1192-1247 ProgressLimiter: start() sends 0, finish() sends 1 once, update() clamps to [0, 1], drops values <= the last, >= 1 or sooner than 1/max_hz - 1e-6.",
+  "fold": "§8.8 rule 2: add that 0 and 1 are always sent (when progress was asked for), updates between them are at least 0.1 s apart, and a decreasing or out-of-range value from a backend is not sent: progress is a display, so it is held, never an error.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Events: the message text",
+  "target": [
+   "8.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "message is the first line with control characters turned into spaces, redacted before truncation, at most 1,000 characters ending \"…\"; an empty message becomes the code name.",
+  "code_check": "protocol.py:210-227 clean_message(): first line, _ANY_CONTROL_RE -> space, redact_text, then cut to 999 + \"…\"; :243 HostError: an empty message becomes the code.",
+  "fold": "§8.8 rule 3: add that control characters become spaces, redaction runs before the cut (so half a secret can't escape), a cut message ends with \"…\" within the 1,000 characters, and an empty message becomes the code's name.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Events: app_version from config.VERSION by a lazy import",
+  "target": [
+   "8.5",
+   "8.15"
+  ],
+  "kind": "already_in_spec",
+  "summary": "ready.app_version defaults to config.VERSION through a lazy import, because config.py isn't a worker-side module.",
+  "code_check": "protocol.py:1119-1123 ready_event() imports config.VERSION lazily when app_version isn't given; §8.5 already says app_version is config.VERSION, and §8.15 forbids only module-level imports beyond the standard library, numpy and soundfile.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "code_sha256: the files covered",
+  "target": [
+   "8.15",
+   "8.5"
+  ],
+  "kind": "spec_change",
+  "summary": "code_sha256 covers §8.15's list plus every backends/*.py, __init__.py, ids.py and redact.py (imported by worker-side modules); files that don't exist are skipped.",
+  "code_check": "protocol.py:186-190 WORKER_MODULES (__init__.py, protocol.py, gpu_worker.py, nq_worker.py, registry.py, lease.py, faults.py, fake_tts.py, fake_asr.py, fake_device.py, server_shim.py, netguard.py, ids.py, redact.py) and WORKER_MODULE_DIRS (backends); :1263-1270 worker_module_files() skips missing files. server_shim's own imports (hostenv, config, credentials) aren't covered: open follow-up docs/build/followups-open.md:64.",
+  "fold": "§8.15, \"`code_sha256` (§8.5) covers exactly these files\": add `__init__.py` (it runs in every worker), `ids.py` and `redact.py` (imported by worker-side modules) to the table and the hash, and say `backends/` means every `backends/*.py`; a listed file that doesn't exist is skipped.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "code_sha256: what \"concatenated in path order\" means",
+  "target": [
+   "8.5"
+  ],
+  "kind": "spec_change",
+  "summary": "For each file, sorted by relative path, the hash takes `<rel path>\\n<byte length>\\n<bytes>`, so moving code between files changes it.",
+  "code_check": "protocol.py:1273-1285 code_sha256(): digest.update(f\"{rel}\\n{len(data)}\\n\") then the bytes, files sorted by relative path (:1270).",
+  "fold": "§8.5 `code_sha256` row, \"concatenated in path order\": replace with: SHA-256 over, for each file of §8.15 sorted by its path relative to the package (`backends/chatterbox.py`), `<path>\\n<byte length>\\n<bytes>`, so moving code from one file to another still changes it.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "check_ready: a malformed protocol-1 ready is protocol_mismatch",
+  "target": [
+   "8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A ready that says protocol 1 but has shape problems is protocol_mismatch.",
+  "code_check": "protocol.py:1288-1301 check_ready(): not a ready, or protocol != 1, or event_problems() -> protocol_mismatch.",
+  "fold": "§8.5 check table, `protocol` row: add that a `ready` that says protocol 1 but lacks a field or has one of the wrong type is also `protocol_mismatch`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "check_ready: env_lock_sha256 null or no expected lock in real mode",
+  "target": [
+   "8.5"
+  ],
+  "kind": "already_in_spec",
+  "summary": "In real mode an env_lock_sha256 that is null or doesn't match is env_mismatch, including when the caller passed no expected lock.",
+  "code_check": "protocol.py:1309-1310. §8.5 already says real mode refuses an `env_lock_sha256` that isn't the lock §14 expects, and that null is accepted only in fake mode.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "check_ready: table order, first failure wins",
+  "target": [
+   "8.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The client's ready checks run in table order and the first failure is the one raised.",
+  "code_check": "protocol.py:1288-1315 check_ready() returns at the first failing check, in §8.5's table order.",
+  "fold": "§8.5, after the check table: add that the checks run in the table's order and the first that fails is the error raised.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Errors: OutOfMemoryError and AcceleratorError matched by class name",
+  "target": [
+   "8.12.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "torch's OutOfMemoryError and AcceleratorError are recognised by class name anywhere in the MRO, so the classifier never imports torch and stubs behave like the real classes.",
+  "code_check": "protocol.py:262-263 _class_names() over type(exc).__mro__; :289-295 classify_exception().",
+  "fold": "§8.12.3: add that `OutOfMemoryError` and `AcceleratorError` are recognised by class name anywhere in the exception's class hierarchy, so the classifier never imports torch.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Errors: CUDA markers only on RuntimeError",
+  "target": [
+   "8.12.3"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The CUDA text markers are tested only on RuntimeError and its subclasses.",
+  "code_check": "protocol.py:293-294; §8.12.3 already says \"a `RuntimeError` whose text holds one of LyreBird's markers\".",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Errors: CTranslate2's out-of-memory text holds a fatal marker",
+  "target": [
+   "8.12.3",
+   "16.2"
+  ],
+  "kind": "spec_change",
+  "summary": "\"CUDA failed with error out of memory\" contains the fatal marker \"CUDA failed with error\"; an adapter's documented out-of-memory equivalents (types or substrings) are checked before the CUDA markers, and the faster-whisper adapter declares CTranslate2's.",
+  "code_check": "protocol.py:266-302 classify_exception(oom=…): adapter markers first, then AcceleratorError/CUDA_ERROR_MARKERS (:162-166); gpu_worker.py:481 and nq_worker.py:634 pass adapter.oom_markers. backends/faster_whisper.py:88-92 OOM_MARKERS = (MemoryError, \"out of memory\", \"CUBLAS_STATUS_ALLOC_FAILED\", \"CUDNN_STATUS_ALLOC_FAILED\"), broader than the erratum's single string; :373 sets them.",
+  "fold": "§8.12.3 first bullet (\"and any equivalent an adapter documents\"): add that an adapter's documented equivalents (exception types or message substrings) are checked before the fatal markers, because CTranslate2's \"CUDA failed with error out of memory\" holds the fatal marker \"CUDA failed with error\"; the NQ adapter's are `MemoryError`, \"out of memory\", \"CUBLAS_STATUS_ALLOC_FAILED\" and \"CUDNN_STATUS_ALLOC_FAILED\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Errors: HostError holds only strings and plain data",
+  "target": [
+   "8.12.3"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A HostError keeps no reference to the exception, so an oom can drop the failed call's tensors (tested with a weakref).",
+  "code_check": "protocol.py:230-250 HostError stores code, message, fatal, details, req_id, cmd only. §8.12.3 already requires dropping every reference, the exception and its traceback included.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "protocol-messages.md",
+  "item": "Found elsewhere: registry progress holds call names, not command names",
+  "target": [
+   "8.6"
+  ],
+  "kind": "code_followup",
+  "summary": "registry.py sets progress [\"synthesize\"]/[\"transcribe\"], but §8.6 says progress lists the commands that report progress (tts.generate, asr.transcribe, load).",
+  "code_check": "Still open: registry.py:313 progress=(\"synthesize\",), :320 (\"transcribe\",), sent as-is in ready.models (registry.py:256); gpu_worker.py:63-65,134 maps them to command names as a shim. docs/build/followups-open.md:65 (registry owner + SPEC). §8.6 stays.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "1. §8.14 step 5: where the server's environment values come from",
+  "target": [
+   "8.14",
+   "5.4.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The shim builds the server's environment with hostenv.build from --home, the inherited VOXPOP_HOME and VOXPOP_MODELS, the inherited values of the names in the env lock's host_env, VOXPOP_LEASE_FD and the marker; nothing else from the supervisor passes.",
+  "code_check": "engine/voxpop_engine/server_shim.py:223-261: server_paths() (install home = inherited VOXPOP_HOME else the app home; model cache = inherited VOXPOP_MODELS else <app home>/models); lock_host_env_names() reads setup/envs/<key>/env.lock.json host_env; server_environment() = hostenv.build(paths, key, key, engine_environ=inherited, extra={carried host_env values, VOXPOP_LEASE_FD, VOXPOP_OWNER_HOST}, engine_pid=supervisor pid) plus VOXPOP_OWNER_HOME.",
+  "fold": "§8.14 step 5, \"Builds the server's environment from the same allowlist as a host's (§8.2)\": state the sources: `hostenv.build` (§5.4.5) for environment and host `<key>`, with app home `--home`, install home the inherited `VOXPOP_HOME` (else the app home), model cache the inherited `VOXPOP_MODELS` (else `<app home>/models`), the inherited values of the names listed in `setup/envs/<key>/env.lock.json`'s `host_env`, and `VOXPOP_LEASE_FD`; so the server gets exactly what a host of that environment gets, plus the marker, and nothing else from the supervisor.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "1 (gap). An engine with --home but no VOXPOP_HOME gives its servers the wrong PATH",
+  "target": [
+   "8.14",
+   "3.6",
+   "5.4.5"
+  ],
+  "kind": "code_followup",
+  "summary": "Hosts don't inherit the engine's install home unless VOXPOP_HOME is set, so a server of an engine started with --home alone gets <app home>/envs/<key>/bin on PATH.",
+  "code_check": "Still open: server_shim.py:223-230 falls back to the app home when VOXPOP_HOME isn't inherited; only PATH lookups inside the server are affected (the shim resolves the program itself, :273-285). Follow-up in docs/build/done/server-shim.md and docs/build/followups-open.md:64: export the engine's install home (e.g. VOXPOP_HOME) to every host.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "2. Credentials the supervisor passes",
+  "target": [
+   "8.14",
+   "5.4.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "Credential variables in the supervisor's environment are never copied; the shim logs one WARNING naming them (never their values) and still starts the server; a credential name among the lock's host_env names makes hostenv.build refuse and the shim exit 1 (env_not_allowed).",
+  "code_check": "server_shim.py:264-266 credential_names(); :308-311 WARNING \"not passing <names> to the server…\"; :305-307 hostenv.EnvNotAllowed -> exit 1.",
+  "fold": "§8.14 step 5: add that credential-named variables (§5.4.5) inherited from the supervisor are never copied: the shim logs one WARNING naming them, never their values, and starts the server anyway; a credential name among the lock's `host_env` names makes `hostenv.build` refuse, and the shim exits 1 (`env_not_allowed`).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "3. A server's VOXPOP_PARENT_PID is its supervisor's pid",
+  "target": [
+   "8.14",
+   "8.2",
+   "3.4"
+  ],
+  "kind": "spec_change",
+  "summary": "The sweep's orphan rule needs VOXPOP_PARENT_PID to name a server's actual parent, so a server's value is its supervisor's pid, not the engine's.",
+  "code_check": "server_shim.py:301-303 server_environment(..., supervisor_pid=first_ppid) -> hostenv.build(engine_pid=supervisor_pid); lifecycle.py:230-235 _is_orphan() compares the named pid with the parent.",
+  "fold": "§8.14 step 3: add that the server's `VOXPOP_PARENT_PID` is its supervisor's pid (the shim's parent), so §4.4's orphan rule holds for servers; in §8.2's variable table (\"the engine's pid | every host\") and §3.4's identity marks, note the exception for model servers.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "4. The race before PDEATHSIG is armed",
+  "target": [
+   "8.14",
+   "8.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "After arming PDEATHSIG the shim exits 1 (the server never starts) when its parent is pid 1 or changed since the shim started, or VOXPOP_PARENT_PID names a process that is neither the parent nor the parent's parent.",
+  "code_check": "server_shim.py:179-200 supervisor_gone(first_ppid, environ): pid 1, a changed parent, or VOXPOP_PARENT_PID neither the parent nor its parent (a subreaper reparenting); main() :290, :297-299.",
+  "fold": "§8.14 step 2: add §8.3 step 5's check for servers: after arming, the shim exits 1 and never starts the server when its parent is pid 1 or has changed since the shim started, or when `VOXPOP_PARENT_PID` names a process that is neither its parent nor its parent's parent (the supervisor's own pid, or the engine's when the supervisor passed its environment on).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "5. Inherited signal state is reset before arming",
+  "target": [
+   "8.14"
+  ],
+  "kind": "spec_gap",
+  "summary": "An ignored or blocked SIGTERM survives exec and would defeat PDEATHSIG, and Python starts with SIGPIPE and SIGXFSZ ignored, so the shim restores SIGTERM, SIGINT, SIGPIPE and SIGXFSZ to their defaults and unblocks them first.",
+  "code_check": "server_shim.py:63-66 RESET_SIGNALS; :145-150 reset_signals() (SIG_DFL, pthread_sigmask SIG_UNBLOCK); main() :295 before arm_pdeathsig.",
+  "fold": "§8.14 step 2: add that before arming, the shim sets SIGTERM, SIGINT, SIGPIPE and SIGXFSZ back to their default actions and unblocks them, because an ignored or blocked SIGTERM would survive `exec` and defeat PDEATHSIG.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "6. A PDEATHSIG that can't be armed",
+  "target": [
+   "8.14"
+  ],
+  "kind": "spec_gap",
+  "summary": "A server has no stdin-EOF fallback, so if PDEATHSIG can't be armed (or doesn't read back as SIGTERM) the shim exits 1.",
+  "code_check": "server_shim.py:153-168 arm_pdeathsig(): prctl(PR_SET_PDEATHSIG) then PR_GET_PDEATHSIG; any failure raises OSError -> exit 1 (:305-307).",
+  "fold": "§8.14 step 2: add that the shim reads the signal back with `PR_GET_PDEATHSIG`, and exits 1 if it can't be armed: unlike a host (§8.3 step 4), a server has no stdin EOF to fall back on.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "7. setsid() when the shim already leads its group",
+  "target": [
+   "8.14"
+  ],
+  "kind": "spec_gap",
+  "summary": "A supervisor using start_new_session=True makes setsid() fail with EPERM; that is accepted (and logged) when the shim already leads its own process group, else the shim exits 1.",
+  "code_check": "server_shim.py:133-142 lead_own_group(): PermissionError accepted if os.getpgrp() == os.getpid() (\"already leads its own process group\"), else ShimError -> exit 1.",
+  "fold": "§8.14 step 1: add that when `setsid()` fails because the shim already leads its own process group (a supervisor started it with `start_new_session=True`), that is accepted and logged; any other failure exits 1.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "8. The lease fd check (no --fake flag)",
+  "target": [
+   "8.14",
+   "10.3.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The shim has no --fake flag; it checks the fd as a real host does (open, a regular file named nvidia0.lock, via /proc/self/fd and fstat only); other inherited fds are left as passed.",
+  "code_check": "server_shim.py:207-215 keep_lease_fd(): protocol.check_lease_fd(fd, fake=False), then os.set_inheritable(fd, True). The fake supervisor has already refused the real lease for the same OFD.",
+  "fold": "§8.14 step 4: add that the shim checks the fd as a real host does (§8.3 step 6: open, a regular file named `nvidia0.lock`, by `/proc/self/fd` and `fstat` only) and makes it inheritable; it takes no `--fake`, since a fake supervisor has already refused the real lease. Other inherited fds are left as the supervisor passed them.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "9. The server's cwd and program",
+  "target": [
+   "8.14"
+  ],
+  "kind": "spec_gap",
+  "summary": "The server starts in its private HOME (<app home>/cache/<key>/home), never the repo; a bare program name is looked up on the server's own PATH, a name with a slash is made absolute against the shim's cwd; argv[0] is passed as given.",
+  "code_check": "server_shim.py:273-285 resolve_program(); :315-317 os.chdir(env[\"HOME\"]) then os.execve(program, list(args.argv), env). No --cwd option (done file: add one if a server needs another cwd).",
+  "fold": "§8.14 step 6: add that the server runs with its cwd in its private `HOME` (`<app home>/cache/<key>/home`, §5.4.5), never the repo's `engine/`; a bare program name is looked up on the server's own `PATH`, a name containing `/` is made absolute against the shim's cwd, and `argv[0]` is passed as given.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "10. Python servers aren't \"an executable under envs/<key>/\"",
+  "target": [
+   "4.4",
+   "10.4.8",
+   "8.14"
+  ],
+  "kind": "code_followup",
+  "summary": "A uv venv's bin/python resolves to <install home>/python/…, outside envs/, so lifecycle labels a Python server `helper`, not `model_server`; the sweep treats both the same, so nothing is mis-swept.",
+  "code_check": "Still so: engine/voxpop_engine/lifecycle.py:260-266 classifies model_server by os.readlink(/proc/<pid>/exe) under <install home>/envs/, else helper; the sweep gives every orphaned child role the same treatment (lifecycle.py:557-559, sweep errata 4). Follow-up in docs/build/done/server-shim.md: classify model_server by the VOXPOP_OWNER_HOST marker plus argv[0] under <install home>/envs/<key>/.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "server-shim.md",
+  "item": "11. The shim's command line",
+  "target": [
+   "8.14"
+  ],
+  "kind": "spec_gap",
+  "summary": "--host must be a registry environment that is a model host; --home an absolute existing directory; every failure, a bad argument included, exits 1 (argparse's 2 never used); unknown options such as --fake are refused.",
+  "code_check": "server_shim.py:92-126 _Parser.error raises ShimError (exit 1); --home absolute and a directory; --host in registry.ENVIRONMENTS with .host; --lease-fd a non-negative int; a server command must follow `--`.",
+  "fold": "§8.14, after the command line: add that `--host` must be a §1.1.4 environment key that is a model host, `--home` an absolute path to an existing directory, `--lease-fd` a descriptor number and the server's argv must follow `--`; any failure, a bad or unknown option (such as `--fake`) included, exits 1.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "1. §10.4.8's table against §4.4: how hosts and servers match",
+  "target": [
+   "10.4.8",
+   "4.4"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.4.8 matches hosts by TMPDIR and servers under <home>/envs/, but §4.4 decides on VOXPOP_OWNER_HOME and <install home>/envs/; the sweep follows §4.4 and never uses TMPDIR.",
+  "code_check": "engine/voxpop_engine/lifecycle.py:237-270 _classify(): engines by module and app home; every child by VOXPOP_OWNER_HOME (absolute, equal to the app home); model_server vs helper by /proc/<pid>/exe under <install home>/envs/ (paths.installs). No TMPDIR read anywhere.",
+  "fold": "§10.4.8's role table: replace the Host row's \"whose `TMPDIR` is this home's `tmp/`\" with \"whose environ has `VOXPOP_OWNER_HOME` equal to this app home (§4.4)\", and the Server row's \"under `<home>/envs/`\" with \"under `<install home>/envs/`\"; matching is §4.4's, and `TMPDIR` is never used.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "2. How \"lease-involved\" is detected at step 7",
+  "target": [
+   "10.4.8",
+   "10.3.8"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.3.8's holders need the lease identity, whose checks run only at step 13; the sweep instead counts a process as holding the lease when an fd on a file named nvidia0.lock (deleted included) has an fdinfo line for a held exclusive flock.",
+  "code_check": "lifecycle.py:389-422 _lease_fds() (name nvidia0.lock or with a suffix, fdinfo FLOCK WRITE not blocked); :433-447 lease_involvement(): holder if any fd of the process or a descendant holds. Covers the real lease, the test lease, and a replaced or deleted lock file; needs no lease directory.",
+  "fold": "§10.4.8, \"A candidate is **lease-involved** if it is a holder process (§10.3.8) or any of its descendants is\": define it for the sweep without the lease identity (step 13's checks haven't run yet): a process holds the lease when one of its fds is open on a file named `nvidia0.lock` (a deleted one included) and that fd's fdinfo lists a held exclusive `flock`. This is a superset of §10.3.8's holders and covers the real lease, the test lease and a replaced lock file; it errs towards never killing a holder.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "3. A new state, `waiting`, protects a draining host",
+  "target": [
+   "10.4.8",
+   "10.4.6"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.4.6 has a draining host wait for the lease while another app holds it, but §10.4.8 read literally would SIGKILL it after 10 s as lease-free; a child is also lease-involved (`waiting`) when it or a descendant has the lease file open while another process holds the lease, or that can't be told; engines keep the holder-only rule.",
+  "code_check": "lifecycle.py:433-447 lease_involvement() returns waiting when a lease-file fd's identity is held by some process (lease.find_holders) or unreadable; :611-626 step 2 leaves holder and waiting children to finish (SIGTERM only); :589-597 step 1 kills a waiting engine after 90 s (only LEASE_HOLDER blocks), since engines have no CUDA context and step 2 then protects their hosts.",
+  "fold": "§10.4.8 step 2: add that a child is also lease-involved (`waiting`) when it or a descendant has the lease file open while another process holds the lease, or when that can't be told, so a draining host waiting for another app's section (§10.4.6) is never killed; such a child gets SIGTERM only. Step 1 keeps the holder-only rule: an engine that is only waiting is killed after 90 s, because engines hold no CUDA context and step 2 then protects their hosts.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "4. Helpers are swept like the other children",
+  "target": [
+   "10.4.8",
+   "3.3"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.4.8 lists only engines, hosts and servers, but §3.3 says an abandoned helper is removed by the next start's sweep as a lease-free orphan; every orphaned child role (gpu_host, nq_worker, model_server, helper) gets step 2.",
+  "code_check": "lifecycle.py:51 CHILD_ROLES; :557-559 every non-engine match flagged orphan goes to _children() (step 2).",
+  "fold": "§10.4.8 step 2, \"Then hosts and servers left by an earlier run\": change to every orphaned child of this app home left by an earlier run (§4.4's GPU hosts, nq workers, model servers and helpers), so §3.3's abandoned helpers are removed here.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "5. Descendants and ancestors; servers with a context but no lease fd (M4)",
+  "target": [
+   "10.4.8",
+   "10.3.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "Descendants are found by ppid over all of this user's processes, unmarked ones included; an ancestor's lease doesn't count (a lease-free child of a holder host is killed after 10 s); open for M4: a model server with a CUDA context but no lease fd counts as free.",
+  "code_check": "lifecycle.py:355-386 _child_map() and _subtree() over every process of this uid; lease_involvement() looks only at the process and its descendants. A server started through the shim always holds the engine's OFD, so it is holder or waiting like a host (docs/build/done/server-shim.md); one keeping a context between sections with nobody holding the lease is still open for M4.",
+  "fold": "§10.4.8, after the lease-involved definition: add that descendants are found by parent pid over all of this user's processes, marked or not, and that an ancestor's lease doesn't count (a lease-free child of a holder host is still killed after its 10 s). In §10.3.9 (M4+), note what stays open: a server started through the shim holds the engine's open file description, so the sweep sees it as holder or waiting as it does a host, but one that keeps a CUDA context between sections while nobody holds the lease would count as lease-free.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "6. A lease-free engine that survives SIGKILL (state D)",
+  "target": [
+   "10.4.8",
+   "4.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The sweep doesn't fail the start for it: the stuck engine still holds engine.lock, so step 8 fails with stale_engine; it is logged at ERROR and kept in the leftovers, where the D rule applies.",
+  "code_check": "lifecycle.py:674-688 _kill(): waits kill_wait_s, logs ERROR \"survived SIGKILL\" and returns it as a leftover; :586-600 survivors; §4.5 step 8's flock then fails (stale_engine).",
+  "fold": "§10.4.8 step 1: add that an engine that survives `SIGKILL` (stuck in state `D`) is logged at ERROR and kept among the leftovers, where step 3's rule applies; the sweep itself doesn't fail the start, but the engine still holds `engine.lock`, so §4.5 step 8 fails with `stale_engine`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "7. Several stale engines",
+  "target": [
+   "10.4.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "Lease-free stale engines are killed first; then StaleEngine is raised naming the first engine that still holds the lease.",
+  "code_check": "lifecycle.py:586-599: each remaining engine is killed if not LEASE_HOLDER; holders collected; StaleEngine(holders[0].info.pid) raised after.",
+  "fold": "§10.4.8 step 1: add that with several stale engines, the lease-free ones are killed first, and then the start fails naming the first that is still lease-involved.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "8. The D rule's timing, and it latches",
+  "target": [
+   "10.4.8",
+   "10.9.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "\"Still in state D 60 s after SIGTERM\" is checked at every poll from 60 s after SIGTERM on, during the engine wait and later through the leftovers' poll; once tripped it latches, even after the process exits.",
+  "code_check": "lifecycle.py:469-477 _note_state_d(); :655-672 checked in every _wait poll; :497-505 Leftovers.poll() (wiring.py:567-575 polls about every second); :494, :504 the wedged list only grows.",
+  "fold": "§10.4.8 step 3: add that the check runs at every poll from 60 s after `SIGTERM` on, during the engine wait and afterwards while the leftover runs (polled about every second), and that it latches: the lane stays `wedged` even after the process exits.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "9. Timing details",
+  "target": [
+   "10.4.8",
+   "4.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A progress line goes out at the start of the engine wait, then every 15 s (SPEC asks at least every 30 s); the 10 s child grace is polled every second; after SIGKILL the sweep waits 2 s.",
+  "code_check": "lifecycle.py:311-316 ENGINE_WAIT_S 90, CHILD_GRACE_S 10, STATE_D_LIMIT_S 60, KILL_WAIT_S 2, POLL_S 1, PROGRESS_EVERY_S 15; :655-672 _wait().",
+  "fold": "§10.4.8: add the timings: engines and children are polled every second; a `VP_STARTING sweep` message goes out when the engine wait starts and then every 15 s (within §4.5 step 7's 30 s); after `SIGKILL` the sweep waits up to 2 s for the exit.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "10. Tier 1 and the GPU status: what \"finishing\" means",
+  "target": [
+   "10.4.8",
+   "10.6.1",
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "Leftovers.finishing is the lease-involved leftovers still running, not killed ones; they occupy the Tier 1 slot and give the GPU status text; a killed process stuck in D isn't finishing, it wedges the lane at 60 s.",
+  "code_check": "lifecycle.py:480-524 Leftovers (finishing excludes killed and lease-free; occupies_tier1; status_texts \"a VoxPop host from an earlier run (pid <n>) is finishing\"); wiring.py:565 (busy while finishing), :717 (pids for the status).",
+  "fold": "§10.4.8 step 2: add that only the lease-involved leftovers still running count as \"finishing\" (they hold the Tier 1 slot and give the status text); a killed process stuck in state `D` is not finishing, and wedges the lane at 60 s instead (step 3).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "sweep.md",
+  "item": "11. Copy hygiene: sister-app fixture placeholders",
+  "target": [
+   "1.1.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The sister-app sweep fixture uses {SISTER}, {SISTER_REPO} and {SB_} placeholders and the test builds the names from fragments, instead of a hygiene exception.",
+  "code_check": "engine/tests/fixtures/sweep/sister.json uses placeholders; §1.1.1's copy-hygiene rule is met without an exception (the rule allows listed exceptions but doesn't require one). Test-side choice only.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "m0-fake-exit.md",
+  "item": "1. Which shortcut stays on the Desktop after the fake exit",
+  "target": [
+   "4.13"
+  ],
+  "kind": "superseded",
+  "summary": "§4.13 doesn't say when a later install.ps1 without -Fake restores the real shortcut; the unit left VoxPop.lnk on --fake until M1's first real render.",
+  "code_check": "Superseded by events recorded in docs/STATUS.md:96-99 and :125-128: the shortcut ran the real engine 2026-12-17 to 2026-12-22 (the owner's D17 double-click was in real mode on 2026-12-18), then went back to `VoxPop.exe --fake` on 2026-12-22 (install.ps1 -Fake) until M1a adds voices. When to switch is an owner/STATUS matter; §4.13's mechanism (install.ps1 with or without -Fake) is as built.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "m0-fake-exit.md",
+  "item": "2. PLAN §15 \"Done when\": what counts as the fake part",
+  "target": [
+   "PLAN 15",
+   "9.10",
+   "9.11",
+   "9.7.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The fake exit covered the desktop icon and the end-to-end line on fakes, the fault tests, the isolation guarantee and \"nothing left running\"; the environment self-checks were left to the env units and the window preflights.",
+  "code_check": "Each part already has its SPEC home: §9.10 (slice), §9.11 (fault tests), §9.7.2 (T1 self-checks without a CUDA context), §17.4/§17.5 (window preflights rerun envcheck --mode full). Which unit ran which is a build-plan choice; M0 is complete (docs/STATUS.md).",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "m0-fake-exit.md",
+  "item": "3. §4.13 step 5: the self-test reads the card's memory",
+  "target": [
+   "4.12",
+   "4.10",
+   "4.13"
+  ],
+  "kind": "already_in_spec",
+  "summary": "VoxPop.exe --selftest reports \"VRAM a MB -> b MB\" around its quit chain, a read-only nvidia-smi.exe query with no lease and no CUDA context; allowed under \"never touch the real GPU\".",
+  "code_check": "launcher/VoxPop.cs:2593-2660 reads memory.used with Windows nvidia-smi.exe; the quit chain does this in §4.10 steps 1 and 6 (vram_before, settled vram_after), and the self-test runs the quit chain (§4.12 check 13). A query is not GPU use, so §4.12's \"needs no GPU\" and §4.13's \"never touches the GPU\" still hold.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "m0-fake-exit.md",
+  "item": "4. Ports: the self-test and the e2e suite share 8694",
+  "target": [
+   "1.7.1",
+   "9.8.2",
+   "4.12"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The launcher's SelfTestPort and e2ePort()'s default are both 8694, so install.ps1 -Fake and npm run e2e can't run at the same time; run them one after another.",
+  "code_check": "launcher/VoxPop.cs:221 SelfTestPort = 8694; ui/e2e/harness.ts:31-36 e2ePort() defaults to 8694. §1.7.1 (8694 for both), §4.12 (\"which it shares with the e2e harness\") and §9.8.2 (\"never while the self-test runs, because both use 8694\") already say so.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.2/§7.3: routing of segments.delta and take",
+  "target": [
+   "7.2",
+   "7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "Publishers send a line change under its class topic (booth; later chapter:<id>, lab:<id>) and the bus adds segment:<line id> itself; at each flush a stream gets a change under segment:<id> if subscribed, else under the class topic; a take goes to streams subscribed to booth or segment:<take.segment_id>, unchecked for being a Booth take in M0.",
+  "code_check": "engine/voxpop_engine/events.py:294-326 _merge_delta()/_flush_delta() (own = segment:<line id>, else the class topic); :201-206 take routing; wiring.py:149-154 segment_delta() publishes under booth or chapter:<id>.",
+  "fold": "§7.2: add how a line's topics are found: a publisher sends each `segments.delta` change under the line's class topic (`booth` in M0; `chapter:<id>` from M1b; `lab:<id>` from M4), and the bus derives `segment:<line id>` itself; at each flush a stream gets the change under `segment:<id>` if subscribed to it, else under the class topic. A `take` goes to streams subscribed to `booth` or to `segment:<take.segment_id>`; in M0 every line is a Booth line, so a take isn't checked for being one.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.2: \"applies from the next flush\"",
+  "target": [
+   "7.2",
+   "7.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Deltas are merged once, globally, and fanned out at each 250 ms flush using each stream's topics at that moment, so a PUT takes effect at the next flush; a delta first appears up to 250 ms after publish.",
+  "code_check": "events.py:294-326 (one global merge, per-stream fan-out at flush). §7.2 (\"A change of topics applies from the next flush\") and §7.4's Delta row (flushed every 250 ms) already say this.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.2: Lab topics are 404 before M4",
+  "target": [
+   "7.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "No Lab run exists before M4, so any well-formed lab: topic is 404.",
+  "code_check": "routes/events.py:74-75 parse_topics(): a lab: topic raises NotFound. §7.2 already makes a topic naming a missing record 404 `not_found`.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.2: the 65th topic",
+  "target": [
+   "7.2",
+   "7.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "More than 64 topics is 400 bad_request (details field topics), checked before existence; topics are de-duplicated before counting.",
+  "code_check": "routes/events.py:62-79 parse_topics(): dict.fromkeys de-duplication, then > MAX_TOPICS (64) -> BadRequest details {field: topics, limit: 64}, then the pattern, then existence (404).",
+  "fold": "§7.2, \"A stream has at most 64 topics\": add that duplicates are dropped first, and more than 64 is 400 `bad_request` (`details` `{\"field\": \"topics\", \"limit\": 64}`), checked before the pattern and existence checks.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.1: bye when shutdown is requested",
+  "target": [
+   "7.1",
+   "7.3",
+   "4.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The shutdown request closes the bus, which queues bye and ends every stream after it (so uvicorn's graceful shutdown doesn't wait on open streams); close() is idempotent and stop_services still calls it.",
+  "code_check": "app.py:439 request_shutdown() calls self.events.close(); events.py:160-171, :359-373 _close() queues bye {\"reason\": \"shutdown\"} and marks every stream closed. §7.1 and §7.3 (`bye` when shutdown begins) already say this.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.3: the gpu cadence",
+  "target": [
+   "7.3"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The route builds a gpu event per stream when none was delivered for 10 s; the 2 s cadence while a host is alive or the lane is busy belongs to the GPU publisher.",
+  "code_check": "Both built: routes/events.py:25,104 GPU_TICK_S 10 (bus.run on_tick per stream); wiring.py:62, :535-541 GPU_BUSY_EVERY_S 2.0 while a host, in-flight command, busy lane or finishing leftover exists (:562-565). §7.3's `gpu` row already says \"at least every 2 s while a host is alive or the GPU lane is busy, every 10 s otherwise\".",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.1: what ui_clients counts",
+  "target": [
+   "7.1",
+   "7.7"
+  ],
+  "kind": "spec_change",
+  "summary": "ui_clients counts the open streams not opened with the launcher header: cookie sessions, and the dev owner when auth is disabled.",
+  "code_check": "routes/events.py:52-59 owner_of() and :96-97 ui = owner != launcher; events.py:129-132 ui_clients.",
+  "fold": "§7.1, \"`ui_clients` (6.6) counts the open streams opened with a session cookie\": change to: counts the open streams not opened by the launcher (with its header): session-cookie streams, and every stream when auth is disabled (`--dev-no-auth`).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.1: frame safety",
+  "target": [
+   "7.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Every string in a frame passes redact_text and NaN/Infinity become null, as a second defence behind the publishers.",
+  "code_check": "routes/events.py:36-49 _scrub() and frame() (json.dumps allow_nan=False after scrubbing). §7.1 already requires that frames never hold NaN and that all text passes §5.4.4.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-stream.md",
+  "item": "§7.4: the notice count",
+  "target": [
+   "7.4",
+   "7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The first notice carries count 1 (unless the publisher set one); the held one carries the number of repeats (5 identical: 1 at once, then count 4).",
+  "code_check": "events.py:262-290 _notice(): first {..., count: data.count or 1}; repeats counted in win.count and released with that count.",
+  "fold": "§7.4 Notice row: add that the first is delivered with `count` 1 (or the publisher's own `count`), and the held one carries the number of repeats it stands for (five identical notices: one with `count` 1 at once, one with `count` 4 when the 10 s end).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "1. §9.7.2: the summary line's shape",
+  "target": [
+   "9.7.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "selfcheck.sh passes each worker's line through, then prints {\"schema\": 1, \"kind\": \"selfcheck_summary\", \"env\", \"steps\": [{\"name\", \"result\"}], \"result\"} with step names fake, real and no_torch.",
+  "code_check": "engine/selfcheck.sh:28-70: steps fake, real (not for control), no_torch (control); :67-69 the summary printf.",
+  "fold": "§9.7.2, \"`selfcheck.sh` prints one summary line per environment\": give its shape, `{\"schema\": 1, \"kind\": \"selfcheck_summary\", \"env\", \"steps\": [{\"name\", \"result\"}], \"result\"}`, with steps `fake`, `real` (not for `control`) and `no_torch` (`control` only), after passing each worker's own line through.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "2. §9.7.2 item 3: control's torch check",
+  "target": [
+   "9.7.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "Besides the chatterbox fake worker's no_torch check, selfcheck.sh runs `python -c \"import torch\"` in control itself and prints its own selfcheck line (check torch_absent).",
+  "code_check": "engine/selfcheck.sh:47-55: \"$PY\" -c \"import torch\" -> a line for host control, check torch_absent, pass when the import fails.",
+  "fold": "§9.7.2 item 3: add that `selfcheck.sh` runs `python -c \"import torch\"` with `control`'s interpreter and prints its own `selfcheck` line with the check `torch_absent` (pass when the import fails).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "3. A missing environment fails, it isn't skipped",
+  "target": [
+   "9.7.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "An environment with no interpreter reports a fail line (check `environment`) and a failing summary.",
+  "code_check": "engine/selfcheck.sh:32-35: no executable $HOME_DIR/envs/<env>/bin/python -> line check `environment`, \"no interpreter at …; run setup/setup-engine.sh <env>\", step fake fail. (All three M0 environments are now built.)",
+  "fold": "§9.7.2: add that an environment with no interpreter fails with a `selfcheck` line whose check is `environment` (naming the setup command) and a failing summary; it is never skipped.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "4. selfcheck.sh's exit codes",
+  "target": [
+   "9.7.2"
+  ],
+  "kind": "spec_change",
+  "summary": "Exit 0 when all pass, 1 when any fails, 2 for an unknown environment name (SPEC: \"non-zero\").",
+  "code_check": "engine/selfcheck.sh:16 unknown name -> exit 2 (accepts control, chatterbox, nq); FAILED -> exit 1 at the end.",
+  "fold": "§9.7.2, \"exits non-zero if any fails\": change to: exits 0 when every check passes, 1 when any fails, and 2 for an environment name other than `control`, `chatterbox` or `nq`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "5. §9.13 dev-engine.sh",
+  "target": [
+   "9.13",
+   "9.8.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "\"Prints the root\" is `dev root: <path>` on stdout; the 24 h clean-up removes only /tmp/vp-dev-<8 lowercase hex> directories owned by the user; extra arguments pass through to the engine; HOME isn't changed, so py.sh finds the real control environment.",
+  "code_check": "engine/dev-engine.sh:9-29: find -user, -mmin +1440, the vp-dev-[0-9a-f]{8} case guard, never a symlink; echo \"dev root: $ROOT\"; \"$@\" appended after --library.",
+  "fold": "§9.13 `engine/dev-engine.sh` row: add that the clean-up removes only directories named `/tmp/vp-dev-<8 lowercase hex>` owned by this user (never a symlink), the root is printed as `dev root: <path>`, extra arguments are passed on to the engine, and `HOME` is left alone so `py.sh` finds the installed `control`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "6. §9.8.3 procs.py",
+  "target": [
+   "9.8.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "Zombies aren't leftovers; the test run's own process is skipped; assert_none_left waits a 2 s grace for draining hosts, then kills only --fake matches.",
+  "code_check": "engine/tests/helpers/procs.py:69-90 find() skips os.getpid() and states Z/X; :92-103 kill_fake(); :105-120 assert_none_left(grace_s=2.0) then kill_fake and fail.",
+  "fold": "§9.8.3, the procs bullet: add that zombies and the checking process itself are never counted, and that a check waits a 2 s grace for hosts still draining before it fails; only then does it SIGKILL the home's `--fake` matches.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "dev-scripts.md",
+  "item": "7. §9.11 lease_holder",
+  "target": [
+   "9.11"
+  ],
+  "kind": "spec_gap",
+  "summary": "lease_holder polls LOCK_EX|LOCK_NB every 50 ms (so SIGTERM works while waiting), refuses the real lease directory (exit 1), prints JSON event lines (waiting, held, released, done), writes a note with host and purpose `otherapp work`, and ledger lines with host otherapp and req ids hold-<n>.",
+  "code_check": "engine/tests/helpers/lease_holder.py:35-75 run(): lease.is_real_lease_dir -> exit 1; flock LOCK_EX|LOCK_NB with stop.wait(0.05); emit() JSON {ev, pid, …}; Note(app/host otherapp, purpose \"otherapp work\"); req_id hold-<n>; SIGTERM/SIGINT release and exit 0 (:86-89).",
+  "fold": "§9.11, the `lease_holder` paragraph: add that it polls `LOCK_EX|LOCK_NB` every 50 ms rather than blocking, so SIGTERM ends it while it waits (releasing, exit 0); it refuses the real lease directory (exit 1); it prints one JSON line per event (`waiting`, `held`, `released`, `done`); its holder note has `host` `otherapp` and `purpose` \"otherapp work\", and its ledger lines use host `otherapp` and req ids `hold-<n>`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-ui-state.md",
+  "item": "§18.2/§18.6.4-5: no kit yet; shell parts as plain markup with vp- classes",
+  "target": [
+   "18.6.4",
+   "18.6.5",
+   "18.2"
+  ],
+  "kind": "superseded",
+  "summary": "With no kit yet, LoadFailed, SessionScreen and Toasts used plain markup with vp-btn/vp-card/vp-toast/vp-well/vp-wordmark classes for a styles unit to define; the 48 px logo and spinner were left to styling; toasts show at most two actions.",
+  "code_check": "Superseded by the kit and ui-shell units: ui/src/kit/ exists; shell/SessionScreen.tsx:6,42-57 and shell/Toasts.tsx:6-9,41-43 use kit Button/Spinner/Icon with the 48 px logo, spinner and sunken well; ui-shell's erratum records that vp-card/vp-toast/vp-well were never defined (Tailwind token utilities instead). Leftover: shell/LoadFailed.tsx:18 and shell/MessageLog.tsx:26 still use class `vp-btn`, which ui/src/index.css doesn't define (LoadFailed shows only in the gallery; docs/build/followups-open.md:90).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-ui-state.md",
+  "item": "§6.7: client.ts has no getState; state/server.ts fetches state and settings",
+  "target": [
+   "6.7",
+   "6.10"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The UI's api client has no getState, so state/server.ts exports fetchState(), loadSettings() and saveSettings() on the exported request/pick; the player reads GET /api/v1/takes/{id} and builds the audio URL itself.",
+  "code_check": "ui/src/state/server.ts:70-85; ui/src/audio/player.ts:33 takeAudioUrl(). SPEC §6.7/§6.10 define the routes, which the UI uses as written; how the UI's client module is split is not a SPEC contract.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-ui-state.md",
+  "item": "§7.3: hello carries the whole StateView; live.ts hooks for screen units",
+  "target": [
+   "7.3",
+   "7.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "hello carries the whole StateView, so there's no per-store resync; live.ts exposes onLiveEvent(name, fn) and onResync(fn) for later screens; server.ts keeps state/settings/gpu/work as opaque views until screens type them.",
+  "code_check": "ui/src/state/live.ts:51, :81. §7.3 (hello's StateView) and §7.6's client rules (apply the state, resend topics, re-read what is on screen) already describe this; the registration hooks are UI-internal.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-ui-state.md",
+  "item": "ui.ts: reduce motion isn't applied at start-up",
+  "target": [
+   "18.3.4"
+  ],
+  "kind": "code_followup",
+  "summary": "ui.ts holds logOpen, settingsOpen and reduceMotion (mirrored to <html data-motion> and lib/motion.ts by applyMotion), but nothing calls applyMotion when settings load; the shell unit was to do it.",
+  "code_check": "Still open: applyMotion() is called only by shell/SettingsDrawer.tsx:186-192, which App.tsx doesn't mount (App.tsx:75-77 placeholder drawer; docs/build/followups-open.md:80). Nothing mirrors the OS prefers-reduced-motion onto data-motion either (no matchMedia use outside lib/motion.ts's hook; index.css has no prefers-reduced-motion rule), and applyMotion removes the attribute instead of setting \"full\" (state/ui.ts:27-33). §18.3.4 rule 4 stays the contract. (ui.ts now also holds `room` for hash routes, superseding \"no tabs\".)",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "§18.8.1/§18.6.3: the chip wasn't in the UI state yet",
+  "target": [
+   "18.8.1",
+   "18.8.5",
+   "18.6.3"
+  ],
+  "kind": "superseded",
+  "summary": "TopBar.useChip() read a chip from the server store if present, else \"Ready\"; only the UI-side connecting/offline states and retry_now were wired.",
+  "code_check": "Superseded by e2e-slice-status and the chip units (docs/build/followups-open.md, \"found closed\": the real status chip mounted): ui/src/shell/TopBar.tsx:21-34 useChip() reads the engine's chip (server store) with connecting/offline, and shell/ChipPopover.tsx:71-127 runs the engine actions (retry_now, keep_waiting, stop_hung…). The engine publishes a `chip` event (wiring.py:549-560), which §6/§7 don't list yet (another unit's erratum; followups-open.md:115).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "§18.6.1: the Settings drawer opens with a placeholder",
+  "target": [
+   "18.9",
+   "18.6.1"
+  ],
+  "kind": "code_followup",
+  "summary": "The shell's Settings drawer has a placeholder body; the drawer's content was another unit's.",
+  "code_check": "Still open: ui/src/App.tsx:75-77 mounts kit Drawer with \"Settings arrive with the Settings drawer unit.\"; shell/SettingsDrawer.tsx exists but is mounted only in the gallery (docs/build/followups-open.md:80, M1 shell unit). §18.1 and §18.9.3 (what M0 shows) stay the contract.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "§18.6.1: only the Booth tab",
+  "target": [
+   "18.6.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Only the Booth tab exists; its tabpanel is a mounted section for the Booth unit to fill.",
+  "code_check": "ui/src/App.tsx:58-70 ROOM_TABS with BoothPreview in the booth tabpanel. §18.6.1's table already says \"Booth only\" for M0.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "§18.6.5: the message log popover; unused logOpen; vp-* classes never defined",
+  "target": [
+   "18.6.5",
+   "18.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The old NoticeLog panel was replaced by the MessageLog.tsx popover; useUi.logOpen is now unused; the shell uses Tailwind token utilities because vp-card/vp-toast/vp-well were never defined.",
+  "code_check": "ui/src/shell/MessageLog.tsx is the popover on the Messages button, as §18.6.5 decides. Leftovers for code owners: useUi.logOpen unused (state/ui.ts:17,43; docs/build/followups-open.md:91), and the undefined `vp-btn` class on MessageLog.tsx:26 and LoadFailed.tsx:18. §18.2's vp- rule concerns primitives' component classes, which the kit defines (index.css .vp-dialog, .vp-popover, .vp-drawer, …).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "Encoding: stray cp1252 bytes in UI comments",
+  "target": [
+   "1.8.8"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Five UI files held cp1252 \"§\" bytes in comments that broke vite build; they were transcoded to UTF-8.",
+  "code_check": "Fixed in the five files (comment-only). §1.8.8 already says \"Text files are UTF-8\"; no SPEC change.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-shell.md",
+  "item": "Pure helpers live in shell/title.ts",
+  "target": [
+   "18.2",
+   "18.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "Pure helpers (nextTabIndex, unseenLabel, route functions, windowTitle) live in shell/title.ts, not the .tsx files, because the node test runner can't import JSX.",
+  "code_check": "ui/src/shell/title.ts (windowTitle, roomFromHash, hashForRoom, nextTabIndex, unseenLabel); App.tsx and TopBar.tsx import them; ui/tests run with `node --test` (no DOM, no JSX).",
+  "fold": "§18.2, the `ui/tests/` line (\"UI unit tests (`node --test`, no DOM)\"): add that the runner can't import JSX, so logic a test needs lives in `.ts` modules beside the components (such as `shell/title.ts`: window title, routes, tab keys, the unseen count).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.6 step 5/§14.7: the format of site-packages.sha256",
+  "target": [
+   "14.4",
+   "14.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "site-packages.sha256 holds env_tools.py's manifest text of site-packages (one `<sha256>  <path>` line per file, __pycache__ left out); the archive name's manifest SHA-256 is the SHA-256 of that text.",
+  "code_check": "setup/env_tools.py `manifest` (docstring :5-8); setup-engine.sh:889 man16 from `manifest --sha256`. §14.4's Manifests bullet already fixes the line format, sorting and exclusions, and §14.6 step 9 names the archive by the manifest's SHA-256.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.6 step 5: how pin violations are evaluated",
+  "target": [
+   "14.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "Markers are evaluated with `packaging` for python_version 3.12, Linux, extra \"\" (requirements needing an extra are skipped); packaging comes from the running interpreter, else the clone's site-packages; installed is null for a missing distribution.",
+  "code_check": "setup/env_tools.py clone-artifacts (pin-violations.json written at :393, sorted keys); setup/envs/chatterbox/pin-violations.json.",
+  "fold": "§14.6 step 5, the pin-violations rule: add that markers are evaluated with `packaging` for Python 3.12 on Linux with no extra (so a requirement behind an extra is skipped), using the running interpreter's `packaging`, else the copy's own; `installed` is null for a missing distribution.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.6 step 9: where the archive goes",
+  "target": [
+   "14.6"
+  ],
+  "kind": "spec_change",
+  "summary": "WSL setup doesn't know the library folder, so the archive goes to $VOXPOP_LIBRARY/Backups/envs, and is skipped with a warning when VOXPOP_LIBRARY is unset.",
+  "code_check": "setup/setup-engine.sh:888-899: with VOXPOP_LIBRARY set, `$VOXPOP_LIBRARY/Backups/envs/<env>-<16 hex>.tar.gz`; else \"WARNING: VOXPOP_LIBRARY is not set; the clone was not archived (SPEC 14.6 step 9)\". M0's archive exists: <library>/Backups/envs/chatterbox-35a5e500ff42c463.tar.gz with its .sha256 (2026-12-10).",
+  "fold": "§14.6 step 9, \"`<library>/Backups/envs/chatterbox-<first 16 hex…>.tar.gz`\": say the library is `$VOXPOP_LIBRARY` (setup in WSL doesn't read the engine's stored library setting), and that when `VOXPOP_LIBRARY` is unset the archive is skipped with a warning.",
+  "owner_review": true
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.6 step 1: VOXPOP_CLONE_SOURCE",
+  "target": [
+   "14.6",
+   "1.1.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The clone source is read from $VOXPOP_CLONE_SOURCE (default ~/orpheus-tts-setup/chatterbox-env), so tests can use a fake source.",
+  "code_check": "setup/setup-engine.sh:825 CLONE_SOURCE=\"${VOXPOP_CLONE_SOURCE:-$HOME/orpheus-tts-setup/chatterbox-env}\"; :842 clone-source check.",
+  "fold": "§14.6, the clone procedure: add that the source path is `$VOXPOP_CLONE_SOURCE`, default `~/orpheus-tts-setup/chatterbox-env`, so tests can point it at a fake source.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.6: a clone's env.lock.json fields",
+  "target": [
+   "14.6",
+   "14.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A clone has no uv_version or indexes, written as null and []; cuda_arch is fixed sm_120.",
+  "code_check": "setup/envs/chatterbox/env.lock.json: uv_version null, indexes [], cuda_arch \"sm_120\"; setup-engine.sh:882 clone-lock --cuda-arch sm_120.",
+  "fold": "§14.6, after \"`env.lock.json` for `chatterbox` has `kind: \"clone\"`\": add that `uv_version` is null and `indexes` is `[]` (nothing is resolved or synced), and `cuda_arch` is `sm_120`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "§14.7 cuda_arch: no child-process fallback",
+  "target": [
+   "14.7"
+  ],
+  "kind": "spec_change",
+  "summary": "The standard check reads only torch._C._cuda_getArchFlags(); there is no fallback to get_arch_list() in a child process.",
+  "code_check": "engine/voxpop_engine/envcheck.py:326-340 check_cuda_arch(): _cuda_getArchFlags(); any failure is `fail` (\"cannot read torch's compiled architectures\"). (The parity backend's own self-check row reads get_arch_list() first: backend-chatterbox item 5.)",
+  "fold": "§14.7 `cuda_arch` row: drop \"if that isn't available, `torch.cuda.get_arch_list()` runs in a separate child process…\": the check reads only `torch._C._cuda_getArchFlags()`, and fails if that can't be read.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-clone-tools.md",
+  "item": "Pre-existing hygiene failures in make_icon.py and fields.tsx",
+  "target": [
+   "1.1.1"
+  ],
+  "kind": "superseded",
+  "summary": "test_hygiene failed on comments naming the sister app in setup/make_icon.py:311 and ui/src/kit/fields.tsx:130.",
+  "code_check": "Superseded: fixed by suite-green (docs/build/followups-open.md, \"found closed\"); grep finds no sister-app name in setup/make_icon.py or ui/src/kit/fields.tsx now.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lifecycle-identity.md",
+  "item": "§4.4: model_server or helper",
+  "target": [
+   "4.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A marked process that runs none of the engine/gpu_worker/nq_worker modules is model_server if its /proc/<pid>/exe realpath is under <install home>/envs/, else helper.",
+  "code_check": "engine/voxpop_engine/lifecycle.py:252-266. Note server-shim item 10: a venv Python server resolves outside envs/ and is labelled helper; the sweep treats both roles the same (open lifecycle follow-up to use argv[0] under <install home>/envs/<key>/).",
+  "fold": "§4.4's table: add that a marked process running none of the three modules is a model server when its `/proc/<pid>/exe` resolves under `<install home>/envs/`, otherwise a helper; both get the same sweep treatment (§10.4.8).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lifecycle-identity.md",
+  "item": "§4.4: a relative or empty VOXPOP_OWNER_HOME",
+  "target": [
+   "4.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A relative or empty VOXPOP_OWNER_HOME never matches: it must be absolute.",
+  "code_check": "lifecycle.py:253-255: owner must be non-empty, os.path.isabs and the same realpath as the app home.",
+  "fold": "§4.4, the \"Paths\" bullet: add that `VOXPOP_OWNER_HOME` must be absolute; an empty or relative value never matches.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lifecycle-identity.md",
+  "item": "§4.4: the matcher returns every match, children flagged orphan",
+  "target": [
+   "4.4",
+   "10.4.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "find_processes returns every match, each child carrying an orphan flag, rather than only orphans; engines are never flagged orphan; the sweep decides what to do.",
+  "code_check": "lifecycle.py:272-296 find_processes(); ProcessInfo.orphan (:148-155); _is_orphan (:230-235); the sweep takes children with orphan set (:557).",
+  "fold": "§4.4, \"Orphan\" bullet: add that the matcher returns every process of the home, each child flagged orphan or not (an engine never is), and the sweep acts only on orphaned children (§10.4.8).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lifecycle-identity.md",
+  "item": "§3.6: the engine lock's helper",
+  "target": [
+   "3.6",
+   "4.5"
+  ],
+  "kind": "already_in_spec",
+  "summary": "SPEC names no lock helper; lifecycle.EngineLock/acquire_engine_lock take flock LOCK_EX|LOCK_NB on <app home>/engine.lock opened O_CLOEXEC, raising EngineLockHeld.",
+  "code_check": "lifecycle.py:58-111 (lock_path(): <app home>/engine.lock). §3.6's runtime-layout row and §4.5 step 8 already fix the file, the non-blocking exclusive flock and O_CLOEXEC; the helper's name is code.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lifecycle-identity.md",
+  "item": "Hygiene: the /proc fixture is an exception",
+  "target": [
+   "1.1.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "fixtures/proc/other_apps.json necessarily names the sister app, so it is a test_hygiene exception; test_hygiene then failed only on other units' files.",
+  "code_check": "engine/tests/test_hygiene.py:34-35 lists it, matching §1.1.1's example (\"the fixtures that prove the sweep never matches LyreBird\"). The other units' hits were fixed or excepted since (storage.ts and storage.test.ts are listed at :43-48; test_main.py has no hit now).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "§9.6.2: when a fake process counts as exited; freed files deleted",
+  "target": [
+   "9.6.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "\"The first query that finds its pid gone\" is tracked in the querying object's memory, so a fresh engine that first sees an already-dead pid's file starts the settle clock then; freed files are deleted.",
+  "code_check": "engine/voxpop_engine/fake_device.py:134-180 FakeDeviceMemory: _exited[(pid, ticks)] = monotonic of first detection; after settle_s the vram/<pid>.json file is unlinked (:177).",
+  "fold": "§9.6.2: add that the exit is noted by the process doing the query, so an engine that first sees an already-dead pid's file starts that file's settle clock then; once the memory is freed, the file is deleted.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "§9.6.1: windows_used_mb null, and no compute apps",
+  "target": [
+   "9.6.1",
+   "9.6.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "windows_used_mb null uses the WSL figure; foreign_procs are process scans, so the fake compute-app listing is always empty.",
+  "code_check": "fake_device.py:255-264 FakeWindowsGpu.compute_apps() returns [] (Unreadable under smi_fail); the WSL fallback for a null windows_used_mb is FakeWindowsGpu.sample() :249-258.",
+  "fold": "§9.6.3's table, Windows `nvidia-smi.exe` row: add that the fake `--query-compute-apps` listing is always empty (`smi_fail` makes it fail): fake foreign apps come only from `foreign_procs`.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "§9.6.1: a malformed device.json",
+  "target": [
+   "9.6.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "A device.json that isn't valid JSON (or isn't an object) means every default, logged; a field of the wrong type falls back to its default; unknown fields are ignored when read (the writer refuses them).",
+  "code_check": "fake_device.py:71-98 read_device(); :60-68 write_device refuses unknown top-level fields.",
+  "fold": "§9.6.1, after \"a missing file means every default\": add that a file that isn't a JSON object also means every default (logged), a field of the wrong type takes its default, and unknown fields are ignored when read; the test helper that writes it refuses unknown fields.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "§9.6.4: replaying the ledger, crashed processes",
+  "target": [
+   "9.6.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A SIGKILLed process never writes its exit, so replay_ledger(crashed={pid: ns}) closes its open section then; equal timestamps order exits before enters; an exit without an enter, or a double enter by one pid, are also reported.",
+  "code_check": "fake_device.py:362-397 replay_ledger(entries, crashed=None): events sorted by (ns, exit first); violations for overlap, a second enter by a pid inside, an exit by a pid not inside.",
+  "fold": "§9.6.4: add the replay rules: at equal timestamps exits come before enters; a test may give the death time of a SIGKILLed process, which closes its open section then (it never writes its exit); besides an overlap, an exit without an enter and a second enter by the same pid are violations.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "§9.6.5: invalid fake time values",
+  "target": [
+   "9.6.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A VOXPOP_FAKE_TIME_SCALE outside 0 < v ≤ 1, or not a number, raises ValueError; VOXPOP_FAKE_SEC_PER_SEC must be ≥ 0.",
+  "code_check": "fake_device.py:415-428 sec_per_sec() and time_scale() raise ValueError; gpu_worker.py:698-704 build_host turns that into StartupError bad_environment (a fake host exits 1 before ready). The engine itself falls back to scale 1.0 on an invalid value (wiring.py:603-607): a possible follow-up to refuse there too.",
+  "fold": "§9.6.5: add that a value that isn't a number, a `VOXPOP_FAKE_TIME_SCALE` outside 0 < value ≤ 1, or a negative `VOXPOP_FAKE_SEC_PER_SEC` is invalid: a fake host refuses to start with it (exit 1, before `ready`).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fake-device.md",
+  "item": "gpu.py's fake readings; the fake clock is the real clock",
+  "target": [
+   "10.11.1",
+   "9.6.5"
+  ],
+  "kind": "spec_change",
+  "summary": "gpu.py gained fake_readings() and readings_for(); the fake engine's clock is the real SystemClock, because the time scale shrinks timers, not the clock.",
+  "code_check": "engine/voxpop_engine/gpu.py:732-746 fake_readings() (SystemClock, FakeDeviceMemory, FakeWindowsGpu) and readings_for(); unit tests inject controllable clocks (e.g. events.EventBus(clock=…), events-coalesce).",
+  "fold": "§10.11.1 `Clock` row, Fake \"Controllable\": change to: the real clock in a fake engine (`VOXPOP_FAKE_TIME_SCALE` shrinks the timers instead, §9.6.5); unit tests inject a controllable one. Name `gpu.readings_for(app_home, fake=…)` as the switch between the real and fake readings.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-repo.md",
+  "item": "§1.1.1/§2.2 item 4: hygiene exceptions for envcheck.py and requirements.in",
+  "target": [
+   "1.1.1",
+   "2.2"
+  ],
+  "kind": "code_followup",
+  "summary": "envcheck.py's FORBIDDEN_PATHS (a legitimate guard) and control's requirements.in header comment name the sister app; both were listed as exceptions, the comment to be reworded by its owner and its exception dropped.",
+  "code_check": "engine/tests/test_hygiene.py:29-33 lists both; setup/envs/control/requirements.in:2 still names it (docs/build/followups-open.md:113, owner). The envcheck exception fits §1.1.1; the requirements.in one should go once reworded.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-repo.md",
+  "item": "§2.4: .gitignore keeps the fixture databases",
+  "target": [
+   "2.4",
+   "9.12"
+  ],
+  "kind": "spec_change",
+  "summary": "Besides LyreBird's renamed entries, .gitignore adds !engine/tests/fixtures/db/*.db so the committed fixture databases survive the *.db rule (D8).",
+  "code_check": ".gitignore: `*.db` then `!engine/tests/fixtures/db/*.db` (\"…except the committed fixture databases (SPEC 9.12)\").",
+  "fold": "§2.4's `.gitignore` list: add `!engine/tests/fixtures/db/*.db` after `*.db`, so §9.12's committed fixture databases are kept.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-repo.md",
+  "item": "conftest: dropped presets fixture, vp-test- prefix, lazy imports",
+  "target": [
+   "9.7.1",
+   "9.8.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "LyreBird's presets fixture was dropped (music/SFX only); windows_temp_dir inlines the drive mapping and uses the vp-test- prefix; paths/db/library fixtures import lazily.",
+  "code_check": "engine/tests/conftest.py. §9.8.1 already names `/tmp/vp-test-<8 hex>/` roots and §9.7.1 the conftest's role; the fixture details are test code.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-repo.md",
+  "item": "A hygiene test for .gitignore's fixture-database rule",
+  "target": [
+   "2.6",
+   "2.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A hygiene test checks that .gitignore keeps the fixture databases but ignores every other *.db.",
+  "code_check": "engine/tests/test_hygiene.py:101-106 test_gitignore_keeps_fixture_dbs(): `git check-ignore` must not ignore engine/tests/fixtures/db/x.db and must ignore engine/other.db.",
+  "fold": "§2.6's checks table: add a T0 row: `.gitignore` keeps `engine/tests/fixtures/db/*.db` and ignores every other `*.db` (a test over `git check-ignore`'s view of both).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-python.md",
+  "item": "§14.4: env_tools.py is standard-library only and runs under VoxPop's interpreter",
+  "target": [
+   "14.4",
+   "14.1",
+   "14.6"
+  ],
+  "kind": "spec_change",
+  "summary": "SPEC says env_tools.py runs in `tools`, but `setup-engine.sh python` runs before tools exists; env_tools.py is stdlib-only and runs under VoxPop's exact interpreter with -I.",
+  "code_check": "setup/env_tools.py:1-3 (\"Standard library only, so it runs under any VoxPop interpreter\"); setup/setup-engine.sh:15, :71-77, :238, :245, :320, :842-889 always run \"$PY\" -I \"$TOOLS\" … with $PY the exact interpreter (interp_for, :102), for every environment.",
+  "fold": "§14.4's file list, \"`env_tools.py` runs in `tools`\", §14.1's `tools` row and §14.6 step 5 (\"`env_tools.py` (in `tools`)\"): change to: `env_tools.py` uses the standard library only and runs under VoxPop's exact interpreter in isolated mode (`-I`), so it works before any environment exists, `tools` included.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-python.md",
+  "item": "§14.4: the python-lock subcommand",
+  "target": [
+   "14.4",
+   "14.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "Besides `manifest`, env_tools.py has `python-lock check|write` to maintain setup/python.lock.json; it never replaces a differing entry.",
+  "code_check": "setup/env_tools.py:9-14 and :472 python-lock (check: exit 0 \"new\" or \"match\", 1 if it differs; write: adds, never replaces). Later units added lock-write, stamp, check and clone-* subcommands (:478-514).",
+  "fold": "§14.4: list `env_tools.py`'s subcommands as built, at least `manifest <dir> [--sha256]` and `python-lock <lockfile> check|write`: `check` passes when the entry is new or identical and fails when it differs; `write` adds an entry and never replaces a differing one (§14.2).",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-python.md",
+  "item": "uv's minor-version link inside <app home>/python/",
+  "target": [
+   "14.2",
+   "1.8.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "uv also creates the minor-version link python/cpython-3.12-linux-x86_64-gnu next to the exact directory; the interpreter manifest covers only the exact directory and nothing uses the link.",
+  "code_check": "setup/setup-engine.sh:71 manifest of the exact $pydir only; §14.2 already forbids using the link.",
+  "fold": "§14.2, the bullet on uv's minor-version link: add that `uv python install` also creates that link inside `<app home>/python/`; it is left there, never used, and not covered by the interpreter's manifest, which is of the exact patch directory only.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "env-python.md",
+  "item": "python.lock.json is written with sorted keys",
+  "target": [
+   "14.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "python.lock.json is written with sorted keys (two-space indent), not the SPEC example's key order.",
+  "code_check": "setup/env_tools.py:116,149 json.dump(doc, f, indent=2, sort_keys=True); setup/python.lock.json is in that form.",
+  "fold": "§14.2, under the `python.lock.json` example: add that it is written like `env.lock.json` (§14.4), with sorted keys and two-space indents, so the example's key order is illustrative.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-coalesce.md",
+  "item": "§7.8: the bus takes an injected clock",
+  "target": [
+   "7.8",
+   "7.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The bus read time.monotonic() and the loop's call_later directly, so no fake clock could drive it; EventBus(clock=…, call_later=…) injects both (real ones by default), and the bus stamps Stream.last_gpu.",
+  "code_check": "engine/voxpop_engine/events.py:97-125 EventBus(..., clock=None, call_later=None) and _loop_call_later; :339-340 last_gpu stamped in _push.",
+  "fold": "§7.8, \"T0, with a fake clock where timing matters (§9)\": add that the bus takes its monotonic clock and its `call_later` timer as injectable arguments (the real ones by default), so every window and flush in these tests runs on a fake clock.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-coalesce.md",
+  "item": "§7.8 test 9 is split",
+  "target": [
+   "7.8"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The HTTP frame check stays in test_events_stream.py; here the NoticeBoard's notices and alerts (message, title, text) are checked for a planted key.",
+  "code_check": "§7.8 test 9 (with 5.6 test 7) is covered across the two test files; a test-file split, not a SPEC change.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-coalesce.md",
+  "item": "§7.8 test 2's bounds",
+  "target": [
+   "7.8"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Test 2 asserts 1 ≤ deltas ≤ 41 for 2,000 changes in 10 s at 5 ms steps.",
+  "code_check": "§7.8 test 2 already says \"at most 41 `segments.delta` events\"; the lower bound of 1 is the test's own sanity check.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "events-coalesce.md",
+  "item": "Full-suite hygiene failures from other units",
+  "target": [
+   "1.1.1"
+  ],
+  "kind": "superseded",
+  "summary": "test_hygiene failed on other units' comments, for their owners to reword.",
+  "code_check": "Superseded: fixed by suite-green (docs/build/followups-open.md, \"found closed\": make_icon.py, fields.tsx, arbiter.py); the remaining named files are listed exceptions in engine/tests/test_hygiene.py:28-66.",
+  "fold": "",
+  "owner_review": false
+ }
+]

@@ -1,0 +1,452 @@
+{
+ "schema": 1,
+ "key": "g04-s1.drop_span",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 11721625,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g04-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g04-s1.flac"
+ },
+ "expected_text": "Siobhan met Aoife outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+ "audio": {
+  "audio_sha256": "1b603a71e96b75bf6fa4d5bfe81ae8e0bd6762d6882474054a5497250fca0c99",
+  "duration_s": 4.386375,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g04-s1.drop_span.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "Siobhan met Aoife outside the wo - Together they walked the long way round to Merrillbone.",
+   "words": [
+    {
+     "end_s": 0.46,
+     "probability": 0.9768880208333334,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.66,
+     "probability": 0.99609375,
+     "start_s": 0.46,
+     "word": "met"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.7210693359375,
+     "start_s": 0.66,
+     "word": "Aoife"
+    },
+    {
+     "end_s": 1.44,
+     "probability": 0.98046875,
+     "start_s": 1.08,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.76,
+     "probability": 0.96044921875,
+     "start_s": 1.44,
+     "word": "the"
+    },
+    {
+     "end_s": 1.82,
+     "probability": 0.114013671875,
+     "start_s": 1.76,
+     "word": "wo"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 0.37255859375,
+     "start_s": 1.82,
+     "word": "-"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.63671875,
+     "start_s": 1.9,
+     "word": "Together"
+    },
+    {
+     "end_s": 2.28,
+     "probability": 0.95166015625,
+     "start_s": 2.04,
+     "word": "they"
+    },
+    {
+     "end_s": 2.52,
+     "probability": 0.9921875,
+     "start_s": 2.28,
+     "word": "walked"
+    },
+    {
+     "end_s": 2.7,
+     "probability": 0.98974609375,
+     "start_s": 2.52,
+     "word": "the"
+    },
+    {
+     "end_s": 2.9,
+     "probability": 0.99365234375,
+     "start_s": 2.7,
+     "word": "long"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.99365234375,
+     "start_s": 2.9,
+     "word": "way"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 0.8779296875,
+     "start_s": 3.06,
+     "word": "round"
+    },
+    {
+     "end_s": 3.56,
+     "probability": 0.98486328125,
+     "start_s": 3.3,
+     "word": "to"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 0.668701171875,
+     "start_s": 3.56,
+     "word": "Merrillbone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.23529411764705882,
+   "cer": 0.19607843137254902,
+   "max_gap_s": 0.0,
+   "transcribe_s": 0.673
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "Siobhan met Aoifei outside the Wuskether they walked the long way round to Marylbone.",
+   "words": [
+    {
+     "end_s": 0.54,
+     "probability": 0.9763997395833334,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.99169921875,
+     "start_s": 0.54,
+     "word": "met"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.7572428385416666,
+     "start_s": 0.76,
+     "word": "Aoifei"
+    },
+    {
+     "end_s": 1.62,
+     "probability": 0.99365234375,
+     "start_s": 1.36,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.82,
+     "probability": 0.99755859375,
+     "start_s": 1.62,
+     "word": "the"
+    },
+    {
+     "end_s": 2.18,
+     "probability": 0.47210693359375,
+     "start_s": 1.82,
+     "word": "Wuskether"
+    },
+    {
+     "end_s": 2.34,
+     "probability": 0.89794921875,
+     "start_s": 2.18,
+     "word": "they"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.99853515625,
+     "start_s": 2.34,
+     "word": "walked"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 0.99853515625,
+     "start_s": 2.62,
+     "word": "the"
+    },
+    {
+     "end_s": 2.98,
+     "probability": 0.994140625,
+     "start_s": 2.76,
+     "word": "long"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.99853515625,
+     "start_s": 2.98,
+     "word": "way"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.85546875,
+     "start_s": 3.14,
+     "word": "round"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.99853515625,
+     "start_s": 3.4,
+     "word": "to"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.6136067708333334,
+     "start_s": 3.62,
+     "word": "Marylbone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.35294117647058826,
+   "cer": 0.21568627450980393,
+   "max_gap_s": 0.0,
+   "transcribe_s": 0.378
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "Siobhan met Aoi -Fei outside the w - Together they walked the long way round to Merrillbone.",
+   "words": [
+    {
+     "end_s": 0.46,
+     "probability": 0.9751725196838379,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.66,
+     "probability": 0.9958775043487549,
+     "start_s": 0.46,
+     "word": "met"
+    },
+    {
+     "end_s": 1.0,
+     "probability": 0.5146182179450989,
+     "start_s": 0.66,
+     "word": "Aoi"
+    },
+    {
+     "end_s": 1.18,
+     "probability": 0.6045902073383331,
+     "start_s": 1.0,
+     "word": "-Fei"
+    },
+    {
+     "end_s": 1.52,
+     "probability": 0.9948176741600037,
+     "start_s": 1.18,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.78,
+     "probability": 0.9628403782844543,
+     "start_s": 1.52,
+     "word": "the"
+    },
+    {
+     "end_s": 1.82,
+     "probability": 0.1720215529203415,
+     "start_s": 1.78,
+     "word": "w"
+    },
+    {
+     "end_s": 1.9,
+     "probability": 0.32264941930770874,
+     "start_s": 1.82,
+     "word": "-"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.618803083896637,
+     "start_s": 1.9,
+     "word": "Together"
+    },
+    {
+     "end_s": 2.28,
+     "probability": 0.9537249803543091,
+     "start_s": 2.04,
+     "word": "they"
+    },
+    {
+     "end_s": 2.52,
+     "probability": 0.9909453392028809,
+     "start_s": 2.28,
+     "word": "walked"
+    },
+    {
+     "end_s": 2.7,
+     "probability": 0.9897867441177368,
+     "start_s": 2.52,
+     "word": "the"
+    },
+    {
+     "end_s": 2.9,
+     "probability": 0.9925734996795654,
+     "start_s": 2.7,
+     "word": "long"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.9940871000289917,
+     "start_s": 2.9,
+     "word": "way"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 0.8661600947380066,
+     "start_s": 3.06,
+     "word": "round"
+    },
+    {
+     "end_s": 3.54,
+     "probability": 0.9870649576187134,
+     "start_s": 3.3,
+     "word": "to"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 0.7086637020111084,
+     "start_s": 3.54,
+     "word": "Merrillbone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.35294117647058826,
+   "cer": 0.22549019607843138,
+   "max_gap_s": 0.0,
+   "transcribe_s": 4.687
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "Siobhan met Aoifei outside the Wuskether they walked the long way round to Merrillbone.",
+   "words": [
+    {
+     "end_s": 0.54,
+     "probability": 0.981508473555247,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9940075874328613,
+     "start_s": 0.54,
+     "word": "met"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.7305077811082205,
+     "start_s": 0.76,
+     "word": "Aoifei"
+    },
+    {
+     "end_s": 1.62,
+     "probability": 0.9939414262771606,
+     "start_s": 1.38,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.82,
+     "probability": 0.9978546500205994,
+     "start_s": 1.62,
+     "word": "the"
+    },
+    {
+     "end_s": 2.2,
+     "probability": 0.46786031126976013,
+     "start_s": 1.82,
+     "word": "Wuskether"
+    },
+    {
+     "end_s": 2.34,
+     "probability": 0.8418494462966919,
+     "start_s": 2.2,
+     "word": "they"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.9986913800239563,
+     "start_s": 2.34,
+     "word": "walked"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 0.9990424513816833,
+     "start_s": 2.62,
+     "word": "the"
+    },
+    {
+     "end_s": 2.96,
+     "probability": 0.9939101934432983,
+     "start_s": 2.76,
+     "word": "long"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9989377856254578,
+     "start_s": 2.96,
+     "word": "way"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.8708619475364685,
+     "start_s": 3.14,
+     "word": "round"
+    },
+    {
+     "end_s": 3.62,
+     "probability": 0.9991335272789001,
+     "start_s": 3.4,
+     "word": "to"
+    },
+    {
+     "end_s": 4.12,
+     "probability": 0.5104294866323471,
+     "start_s": 3.62,
+     "word": "Merrillbone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.35294117647058826,
+   "cer": 0.24509803921568626,
+   "max_gap_s": 0.0,
+   "transcribe_s": 3.695
+  }
+ },
+ "planted": {
+  "kind": "drop_span",
+  "at_s": 2.016583,
+  "len_s": 0.813625
+ },
+ "owner_verdict": null
+}

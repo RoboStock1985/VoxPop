@@ -1,0 +1,584 @@
+{
+ "schema": 1,
+ "key": "g08-s1",
+ "set": "F",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "golden_a",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 1418288910,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  }
+ },
+ "expected_text": "He searched the drawer twice, sifting through string, old receipts, spare keys and a watch that had stopped years ago. Nothing.",
+ "audio": {
+  "audio_sha256": "facada834f266a8d687f254af765a6a7b03610ea58d158ba74a5f70a0d08a4ff",
+  "duration_s": 6.36,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g08-s1.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "He searched the drawer twice, sifting through string, old receipts, spare keys, and a watch that had stopped years ago. Nothing.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.986328125,
+     "start_s": 0.0,
+     "word": "He"
+    },
+    {
+     "end_s": 0.34,
+     "probability": 0.99951171875,
+     "start_s": 0.16,
+     "word": "searched"
+    },
+    {
+     "end_s": 0.5,
+     "probability": 0.99951171875,
+     "start_s": 0.34,
+     "word": "the"
+    },
+    {
+     "end_s": 0.68,
+     "probability": 0.9990234375,
+     "start_s": 0.5,
+     "word": "drawer"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.99951171875,
+     "start_s": 0.68,
+     "word": "twice,"
+    },
+    {
+     "end_s": 1.56,
+     "probability": 0.999755859375,
+     "start_s": 1.22,
+     "word": "sifting"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 1.0,
+     "start_s": 1.56,
+     "word": "through"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.99853515625,
+     "start_s": 1.8,
+     "word": "string,"
+    },
+    {
+     "end_s": 2.5,
+     "probability": 0.99951171875,
+     "start_s": 2.28,
+     "word": "old"
+    },
+    {
+     "end_s": 3.04,
+     "probability": 1.0,
+     "start_s": 2.5,
+     "word": "receipts,"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 1.0,
+     "start_s": 3.1,
+     "word": "spare"
+    },
+    {
+     "end_s": 3.58,
+     "probability": 1.0,
+     "start_s": 3.3,
+     "word": "keys,"
+    },
+    {
+     "end_s": 3.98,
+     "probability": 0.99951171875,
+     "start_s": 3.82,
+     "word": "and"
+    },
+    {
+     "end_s": 4.06,
+     "probability": 0.99951171875,
+     "start_s": 3.98,
+     "word": "a"
+    },
+    {
+     "end_s": 4.28,
+     "probability": 1.0,
+     "start_s": 4.06,
+     "word": "watch"
+    },
+    {
+     "end_s": 4.42,
+     "probability": 0.99951171875,
+     "start_s": 4.28,
+     "word": "that"
+    },
+    {
+     "end_s": 4.54,
+     "probability": 0.9990234375,
+     "start_s": 4.42,
+     "word": "had"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.99951171875,
+     "start_s": 4.54,
+     "word": "stopped"
+    },
+    {
+     "end_s": 4.98,
+     "probability": 0.99951171875,
+     "start_s": 4.76,
+     "word": "years"
+    },
+    {
+     "end_s": 5.26,
+     "probability": 1.0,
+     "start_s": 4.98,
+     "word": "ago."
+    },
+    {
+     "end_s": 5.9,
+     "probability": 0.99072265625,
+     "start_s": 5.48,
+     "word": "Nothing."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.32,
+   "transcribe_s": 0.938
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "He searched the drawer twice, sifting through string, old receipts, spare keys, and a watch that had stopped years ago. Nothing.",
+   "words": [
+    {
+     "end_s": 0.18,
+     "probability": 0.98583984375,
+     "start_s": 0.0,
+     "word": "He"
+    },
+    {
+     "end_s": 0.42,
+     "probability": 0.99951171875,
+     "start_s": 0.18,
+     "word": "searched"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.99951171875,
+     "start_s": 0.42,
+     "word": "the"
+    },
+    {
+     "end_s": 0.74,
+     "probability": 0.99853515625,
+     "start_s": 0.54,
+     "word": "drawer"
+    },
+    {
+     "end_s": 1.14,
+     "probability": 0.99951171875,
+     "start_s": 0.74,
+     "word": "twice,"
+    },
+    {
+     "end_s": 1.66,
+     "probability": 0.999267578125,
+     "start_s": 1.4,
+     "word": "sifting"
+    },
+    {
+     "end_s": 1.84,
+     "probability": 0.99951171875,
+     "start_s": 1.66,
+     "word": "through"
+    },
+    {
+     "end_s": 2.2,
+     "probability": 0.998046875,
+     "start_s": 1.84,
+     "word": "string,"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.99951171875,
+     "start_s": 2.42,
+     "word": "old"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.999755859375,
+     "start_s": 2.62,
+     "word": "receipts,"
+    },
+    {
+     "end_s": 3.44,
+     "probability": 0.99853515625,
+     "start_s": 3.26,
+     "word": "spare"
+    },
+    {
+     "end_s": 3.8,
+     "probability": 1.0,
+     "start_s": 3.44,
+     "word": "keys,"
+    },
+    {
+     "end_s": 4.0,
+     "probability": 0.99951171875,
+     "start_s": 3.94,
+     "word": "and"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.9990234375,
+     "start_s": 4.0,
+     "word": "a"
+    },
+    {
+     "end_s": 4.36,
+     "probability": 0.99658203125,
+     "start_s": 4.1,
+     "word": "watch"
+    },
+    {
+     "end_s": 4.5,
+     "probability": 0.9990234375,
+     "start_s": 4.36,
+     "word": "that"
+    },
+    {
+     "end_s": 4.6,
+     "probability": 0.99755859375,
+     "start_s": 4.5,
+     "word": "had"
+    },
+    {
+     "end_s": 4.88,
+     "probability": 0.99853515625,
+     "start_s": 4.6,
+     "word": "stopped"
+    },
+    {
+     "end_s": 5.08,
+     "probability": 0.99951171875,
+     "start_s": 4.88,
+     "word": "years"
+    },
+    {
+     "end_s": 5.4,
+     "probability": 1.0,
+     "start_s": 5.08,
+     "word": "ago."
+    },
+    {
+     "end_s": 6.0,
+     "probability": 0.99853515625,
+     "start_s": 5.6,
+     "word": "Nothing."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.26,
+   "transcribe_s": 0.467
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "He searched the drawer twice, sifting through string, old receipts, spare keys, and a watch that had stopped years ago. Nothing.",
+   "words": [
+    {
+     "end_s": 0.16,
+     "probability": 0.9846018552780151,
+     "start_s": 0.0,
+     "word": "He"
+    },
+    {
+     "end_s": 0.34,
+     "probability": 0.9993953704833984,
+     "start_s": 0.16,
+     "word": "searched"
+    },
+    {
+     "end_s": 0.5,
+     "probability": 0.9995678067207336,
+     "start_s": 0.34,
+     "word": "the"
+    },
+    {
+     "end_s": 0.68,
+     "probability": 0.9985515475273132,
+     "start_s": 0.5,
+     "word": "drawer"
+    },
+    {
+     "end_s": 0.9,
+     "probability": 0.9989443421363831,
+     "start_s": 0.68,
+     "word": "twice,"
+    },
+    {
+     "end_s": 1.56,
+     "probability": 0.9996535181999207,
+     "start_s": 1.22,
+     "word": "sifting"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.9997819066047668,
+     "start_s": 1.56,
+     "word": "through"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.9979625940322876,
+     "start_s": 1.8,
+     "word": "string,"
+    },
+    {
+     "end_s": 2.5,
+     "probability": 0.9995033740997314,
+     "start_s": 2.28,
+     "word": "old"
+    },
+    {
+     "end_s": 3.04,
+     "probability": 0.9998822808265686,
+     "start_s": 2.5,
+     "word": "receipts,"
+    },
+    {
+     "end_s": 3.3,
+     "probability": 0.9998811483383179,
+     "start_s": 3.1,
+     "word": "spare"
+    },
+    {
+     "end_s": 3.58,
+     "probability": 0.9998117089271545,
+     "start_s": 3.3,
+     "word": "keys,"
+    },
+    {
+     "end_s": 3.98,
+     "probability": 0.9995255470275879,
+     "start_s": 3.82,
+     "word": "and"
+    },
+    {
+     "end_s": 4.06,
+     "probability": 0.9994491934776306,
+     "start_s": 3.98,
+     "word": "a"
+    },
+    {
+     "end_s": 4.3,
+     "probability": 0.9998120665550232,
+     "start_s": 4.06,
+     "word": "watch"
+    },
+    {
+     "end_s": 4.42,
+     "probability": 0.9994035959243774,
+     "start_s": 4.3,
+     "word": "that"
+    },
+    {
+     "end_s": 4.54,
+     "probability": 0.9987922310829163,
+     "start_s": 4.42,
+     "word": "had"
+    },
+    {
+     "end_s": 4.76,
+     "probability": 0.9992988109588623,
+     "start_s": 4.54,
+     "word": "stopped"
+    },
+    {
+     "end_s": 4.98,
+     "probability": 0.9996484518051147,
+     "start_s": 4.76,
+     "word": "years"
+    },
+    {
+     "end_s": 5.26,
+     "probability": 0.9998553991317749,
+     "start_s": 4.98,
+     "word": "ago."
+    },
+    {
+     "end_s": 5.9,
+     "probability": 0.9913070797920227,
+     "start_s": 5.48,
+     "word": "Nothing."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.32,
+   "transcribe_s": 5.416
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "He searched the drawer twice, sifting through string, old receipts, spare keys, and a watch that had stopped years ago. Nothing.",
+   "words": [
+    {
+     "end_s": 0.18,
+     "probability": 0.9814443588256836,
+     "start_s": 0.0,
+     "word": "He"
+    },
+    {
+     "end_s": 0.42,
+     "probability": 0.9995442032814026,
+     "start_s": 0.18,
+     "word": "searched"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.9996981620788574,
+     "start_s": 0.42,
+     "word": "the"
+    },
+    {
+     "end_s": 0.74,
+     "probability": 0.998967170715332,
+     "start_s": 0.54,
+     "word": "drawer"
+    },
+    {
+     "end_s": 1.14,
+     "probability": 0.9995899796485901,
+     "start_s": 0.74,
+     "word": "twice,"
+    },
+    {
+     "end_s": 1.66,
+     "probability": 0.9991927146911621,
+     "start_s": 1.4,
+     "word": "sifting"
+    },
+    {
+     "end_s": 1.84,
+     "probability": 0.9993640780448914,
+     "start_s": 1.66,
+     "word": "through"
+    },
+    {
+     "end_s": 2.2,
+     "probability": 0.998258650302887,
+     "start_s": 1.84,
+     "word": "string,"
+    },
+    {
+     "end_s": 2.62,
+     "probability": 0.9996829032897949,
+     "start_s": 2.42,
+     "word": "old"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.9996966421604156,
+     "start_s": 2.62,
+     "word": "receipts,"
+    },
+    {
+     "end_s": 3.44,
+     "probability": 0.9989588260650635,
+     "start_s": 3.26,
+     "word": "spare"
+    },
+    {
+     "end_s": 3.8,
+     "probability": 0.9998410940170288,
+     "start_s": 3.44,
+     "word": "keys,"
+    },
+    {
+     "end_s": 4.0,
+     "probability": 0.999576985836029,
+     "start_s": 3.96,
+     "word": "and"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.9990602135658264,
+     "start_s": 4.0,
+     "word": "a"
+    },
+    {
+     "end_s": 4.36,
+     "probability": 0.9966890215873718,
+     "start_s": 4.1,
+     "word": "watch"
+    },
+    {
+     "end_s": 4.5,
+     "probability": 0.9989458918571472,
+     "start_s": 4.36,
+     "word": "that"
+    },
+    {
+     "end_s": 4.6,
+     "probability": 0.9968923926353455,
+     "start_s": 4.5,
+     "word": "had"
+    },
+    {
+     "end_s": 4.88,
+     "probability": 0.9986936450004578,
+     "start_s": 4.6,
+     "word": "stopped"
+    },
+    {
+     "end_s": 5.08,
+     "probability": 0.9994726777076721,
+     "start_s": 4.88,
+     "word": "years"
+    },
+    {
+     "end_s": 5.4,
+     "probability": 0.9999316930770874,
+     "start_s": 5.08,
+     "word": "ago."
+    },
+    {
+     "end_s": 6.0,
+     "probability": 0.9985843896865845,
+     "start_s": 5.6,
+     "word": "Nothing."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.26,
+   "transcribe_s": 3.787
+  }
+ },
+ "planted": null,
+ "owner_verdict": null
+}

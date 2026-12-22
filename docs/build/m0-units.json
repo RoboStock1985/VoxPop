@@ -290,6 +290,50 @@
   ],
   "units": [
     {
+      "id": "worker-orphans",
+      "title": "Stop workers outliving their engine (five fake gpu_workers were left running for about 1 h on 2026-12-15; added 2026-12-15)",
+      "deps": [
+        "fault-engine-killed",
+        "fault-hung-host",
+        "fault-fork-cpu-isolation",
+        "gpu-worker-host",
+        "host-pool",
+        "engine-wiring"
+      ],
+      "owns": [
+        "engine/tests/test_worker_orphans.py"
+      ],
+      "also_edits": [
+        "engine/voxpop_engine/gpu_worker.py",
+        "engine/voxpop_engine/nq_worker.py",
+        "engine/voxpop_engine/protocol.py",
+        "engine/voxpop_engine/worker_client.py",
+        "engine/voxpop_engine/host_pool.py",
+        "engine/tests/conftest.py",
+        "engine/tests/helpers/live_engine.py",
+        "engine/tests/scenarios/test_fault_engine_killed.py",
+        "engine/tests/scenarios/test_fault_hung_host.py",
+        "engine/tests/scenarios/test_fault_forked_child.py",
+        "engine/tests/scenarios/test_fault_cpu_nq_no_cuda.py",
+        "engine/tests/scenarios/test_fault_isolation_guards.py",
+        "engine/tests/scenarios/test_fault_poison_pill.py",
+        "engine/tests/scenarios/test_fault_vram_never_settles.py"
+      ],
+      "spec": [
+        "§8 the worker's lifetime (stdin EOF, the parent gone)",
+        "§4.6 and §10.4.7 shutdown and hosts stopped under the engine's hold",
+        "§9 test isolation"
+      ],
+      "lyrebird_sources": [],
+      "tests": [
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q tests/test_worker_orphans.py tests/scenarios",
+        "MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -e /bin/bash /mnt/c/repos/VoxPop/engine/py.sh -m pytest -q"
+      ],
+      "acceptance": "(1) Find which tests left `voxpop_engine.gpu_worker --host chatterbox --home /tmp/vp-test-*` processes running about 1 h after they ended (seen 2026-12-15, most likely the fault scenarios that kill or hang the engine) and why. (2) Per SPEC, a worker whose engine dies (SIGKILL) exits by itself promptly, releasing its lease: fix the worker or host code if it does not. If SPEC deliberately keeps a worker alive in some case, record it in errata and make sure the tests still clean up after themselves. (3) A new test SIGKILLs a live fake engine and checks that its workers are gone within the SPEC's deadline, and after the scenario suite and the full suite no test-started worker process remains (checked with ps, matching only /tmp/vp-test-* homes).",
+      "gpu": false,
+      "est_minutes": 30
+    },
+    {
       "id": "engine-wiring",
       "title": "Wire the GPU stack, the flow and the scheduler's events into the live engine (the gap slice-t0 found; added 2026-12-10)",
       "deps": [
@@ -3444,7 +3488,8 @@
         "fault-fork-cpu-isolation",
         "fixture-db",
         "ui-shooter",
-        "suite-green"
+        "suite-green",
+        "worker-orphans"
       ],
       "owns": [
         "docs/build/m0-fake-exit.md"

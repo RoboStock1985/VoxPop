@@ -94,9 +94,10 @@ def test_a_line_that_crashes_its_host_twice_is_quarantined_and_the_rest_complete
             await until(lambda: item(p)["status"] == "quarantined" and item(q)["status"] == "done"
                         and item(r)["status"] == "done", 180, "P quarantined, Q and R done")
 
-            # exactly two dispatches of P. The request id is <item>:<content attempt> and an
-            # infrastructure requeue leaves the attempt unchanged (§10.9.2; erratum), so both are :1
-            assert [x for x in enters() if x.startswith(p["id"])] == [f"{p['id']}:1"] * 2
+            # exactly two dispatches of P: <item>:<n>, n counting the item's dispatches from 1
+            # (§1.2.3, §9.11 #4; worker-orphans erratum 7 replaces fault-vram-poison's ":1" twice)
+            assert [x for x in enters() if x.startswith(p["id"])] == [f"{p['id']}:1",
+                                                                       f"{p['id']}:2"]
             row = item(p)
             assert row["infra_attempts"] == 2
 

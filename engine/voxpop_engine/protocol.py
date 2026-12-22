@@ -1439,6 +1439,52 @@ def engine_pid(environ: Mapping[str, str] | None = None) -> int:
     return int(value) if value.isdigit() else os.getppid()
 
 
+ORPHAN_POLL_S: Final = 0.25      # how often a host, and a fake's long wait, look for the engine
+
+
+def _quiet(_: str) -> None:
+    pass
+
+
+def engine_is_gone(environ: Mapping[str, str] | None = None) -> bool:
+    """:func:`parent_is_gone` without its log line, for the frequent checks below."""
+    return parent_is_gone(environ, log=_quiet)
+
+
+def sleep_unless_orphaned(seconds: float, *, environ: Mapping[str, str] | None = None,
+                          poll_s: float = ORPHAN_POLL_S) -> bool:
+    """``time.sleep(seconds)``, in slices of at most ``poll_s``, that ends early once the host's
+    engine is gone (:func:`engine_is_gone`). Returns True when it ended early.
+
+    The fakes' long waits use it (worker-orphans errata): a fake ``hang`` ignores cancel,
+    SIGTERM and stdin (§9.5.3) while its engine lives, but with no engine left nothing could
+    ever end it, and §4.6 step 3 has a hung host drain once the engine has exited."""
+    end = time.monotonic() + max(0.0, float(seconds))
+    while True:
+        if engine_is_gone(environ):
+            return True
+        left = end - time.monotonic()
+        if left <= 0:
+            return False
+        time.sleep(min(left, poll_s))
+
+
+def watch_engine(on_gone: Callable[[], None], *, environ: Mapping[str, str] | None = None,
+                 poll_s: float = ORPHAN_POLL_S) -> threading.Thread:
+    """Start a daemon thread that calls ``on_gone()`` once when the engine is gone
+    (:func:`engine_is_gone`), then ends. Defence in depth for §8.11.4 (worker-orphans errata):
+    PDEATHSIG and stdin EOF normally start the drain first, but neither helps when the drain
+    signal is ignored and the pipe's write end lives on in another process."""
+    def run() -> None:
+        while not engine_is_gone(environ):
+            time.sleep(poll_s)
+        on_gone()
+
+    thread = threading.Thread(target=run, name="vp-host-engine-watch", daemon=True)
+    thread.start()
+    return thread
+
+
 def check_lease_fd(fd: int | str | None, *, fake: bool) -> int:
     """§8.3 step 6, §10.3.3 step 1, §9.2: ``fd`` must be open on a regular file named
     ``nvidia0.lock``, and a fake host refuses the real lease file. Only ``/proc/self/fd`` and
@@ -2499,6 +2545,7 @@ def serve(start: HostStart, backend: HostBackend, parser: CommandParser, *, host
         start.lease_fd, host=host, engine_pid=engine_pid(), log=log)
     loop = HostLoop(backend, start.writer, parser, host=host, lease=host_lease, limits=limits,
                     signals=start.signals, log=log)
+    watch_engine(lambda: loop.request_drain("the engine is gone"))     # worker-orphans errata
     try:
         code = loop.run(stdin_fd, ready=ready)
     except EventError as exc:

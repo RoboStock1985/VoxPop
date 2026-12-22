@@ -1,0 +1,2329 @@
+[
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 How the shown state is chosen",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Each lane state is a condition with its own reason, and the lane shows the first that applies in §10.5.6's order.",
+  "code_check": "arbiter.py:108-109 LANE_STATES in §10.5.6's order; arbiter.py:667-674 shown_state; arbiter.py:2157-2191 _conditions/_refresh_lane build one condition per state (wedge, hung, recovery or incident hook, pause, switch, memory and card episodes, lease wait, running, idle). Matches §10.5.6's table and 'When several states apply, the first in this order is shown'.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 pause_reason",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "pause_reason is set whenever the lane is paused, even while a state earlier in the order (e.g. hung) is shown.",
+  "code_check": "arbiter.py:2191 _refresh_lane passes pause_reason=self._paused whatever state is shown; arbiter.py:1187-1203 pause/resume set and clear it.",
+  "fold": "§10.5.6, after \"`pause_reason`: `owner`; `restart` … `wedged_previous_run`.\": add \"`pause_reason` is set whenever the lane is paused, even while a state earlier in the order is shown (`hung` with `pause_reason: \"owner\"` says both), and is null otherwise.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 since",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "lane.since is when the shown state last changed; a message change within the same state keeps it.",
+  "code_check": "arbiter.py:2193-2202 _set_lane: since = lane.since if state == lane.state else now; a new message, retry_at, pause_reason or canary_pending republishes the lane without moving since.",
+  "fold": "§10.5.6, in the bullets after the GPU status JSON: add \"`lane.since` is when the shown `state` last changed; a new `message`, `retry_at`, `pause_reason` or `canary_pending` within the same state keeps it.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 running",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_change",
+  "summary": "The lane shows running from VoxPop's lease acquisition (guard, admission, then the command) and stays running between consecutive sections until the loop has nothing left to send; in_flight is set only at the send.",
+  "code_check": "arbiter.py:1745 sets _busy at acquisition; arbiter.py:2042 at the send; arbiter.py:2181 running while in_flight or _busy; _busy cleared only when the loop idles, pauses or waits (arbiter.py:1490, 1501, 1508, 1516); arbiter.py:2037-2041 in_flight set at the send.",
+  "fold": "§10.5.6 table, row `running`: replace \"A GPU command is in flight | It ends\" with \"VoxPop holds the lease for a section (guard, admission, then the command), and keeps the state between consecutive sections while work remains to send | The loop has nothing left to send\"; add under the table: \"`in_flight` is set only from the send to the terminal event, so `running` with `in_flight: null` means VoxPop is in a section's guard or admission, or between sections.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 Queued work held by a §10.5.3 rule",
+  "target": [
+   "10.5.6",
+   "10.5.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "No lane state for queued work held by a §10.5.3 rule: the lane shows idle with a message naming the hold.",
+  "code_check": "arbiter.py:1553-1567 _hold_message: \"Work for <host> waits for <current>'s minimum residency\", \"Work for <host> waits for the current chapter to finish\", \"A long Lab call waits for interactive work\", else \"Queued GPU work is waiting\" (while recovering: \"Queued GPU work waits for the GPU to recover\"); arbiter.py:1513-1519 shows it as idle.",
+  "fold": "§10.5.6, below the state table: add \"When every queued request is held by a §10.5.3 rule, the lane is `idle` with a message naming the hold: \"Work for <host> waits for <current host>'s minimum residency\", \"Work for <host> waits for the current chapter to finish\" or \"A long Lab call waits for interactive work\". There is no separate state for a hold.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 switching",
+  "target": [
+   "10.5.6",
+   "10.6.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "switching is shown from the start of the switch until the dispatch that started it ends (teardown, settle, spawn and the new host's first load); lease waits and guard checks during it show as switching; a withdrawn switching dispatch ends it early.",
+  "code_check": "arbiter.py:1601-1606 sets _switching when snap.needs_switch; arbiter.py:1645-1649 clears it when that dispatch ends (finally); its section is the cold request's lifecycle load (arbiter.py:1651-1660); _conditions puts switching before waiting_lease (arbiter.py:2173-2180).",
+  "fold": "§10.5.6 table, row `switching`: keep \"The new host has loaded\" and add below the table: \"`switching` lasts from the start of the switch until the dispatch that started it ends, which is the new host's first `load`; a lease wait or guard check during it shows as `switching` by the order, while the lease status still shows `waiting`. A switching dispatch withdrawn for a lower-rank request ends `switching` at once; the next dispatch shows its own states.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 recovering",
+  "target": [
+   "10.5.6",
+   "10.9.2",
+   "10.9.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "recovering covers the incident procedure and a resume from sleep until the canary passes; while recovering only recovery-class requests are dispatched (others keep their place); the incident hook's own run also shows recovering; canary_pending is the recovery's flag.",
+  "code_check": "arbiter.py:1221-1238 begin_recovery(message, canary_pending=True)/end_recovery; arbiter.py:1539-1543 _eligible dispatches only RECOVERY while recovering; arbiter.py:2082-2101 the hook shows recovering via _incident_msg; incidents.py:1539, 1556, 1700, 1786, 1879, 1913 call begin_recovery (procedure, back-off, canary, sleep resume) and incidents.py:1769, 1968, 1986 end_recovery.",
+  "fold": "§10.5.6 table, row `recovering`: replace \"The incident procedure (§10.9.2), including back-off\" with \"The incident procedure (§10.9.2), including back-off, or a resume from sleep (§10.9.8), until the canary passes\"; add below the table: \"While recovering, only `recovery` requests (the canary) are dispatched; other requests keep their place. `lane.canary_pending` is true from the procedure's step 8 (or a resume) until the canary passes.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 wedged",
+  "target": [
+   "10.9.6",
+   "10.5.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "wedged holds for the rest of the engine's life: nothing is dispatched, a section in progress keeps the lease, a lease wait is cancelled, and resume() doesn't clear it.",
+  "code_check": "arbiter.py:1209-1219 wedge() never cleared; arbiter.py:1196-1203 resume() leaves _wedged; arbiter.py:1829-1832 a section keeps the lease while wedged; arbiter.py:1577-1578 stops waits; routes/gpu.py:116-129 lane/resume answers 409 when wedged. SPEC already says this: §10.5.6 'Ends when: The owner restarts WSL and VoxPop', §10.9.6 'The lease stays held … After a failed settle, VoxPop keeps holding it too', §6.11 resume '409 conflict when … wedged', §10.11.2 test 3.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 Messages",
+  "target": [
+   "10.5.6",
+   "18.8.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "SPEC gives no lane messages for paused, waiting_lease or hung: one message per pause_reason, waiting_lease 'Waiting for the GPU: <holder> is using it', hung 'The <host> host hasn't answered for <time>'.",
+  "code_check": "arbiter.py:113-125 PAUSE_MESSAGES (one per pause_reason) and WEDGED_MESSAGE \"The GPU needs a WSL restart\"; arbiter.py:793-814 holder_label/lease_message (\"a VoxPop host from an earlier run\", the §10.8.5 label, \"another app\"); arbiter.py:2050 and 763-769 hung message with duration_text (\"x.x s\" under 10 s, \"n s\" under 90 s, else \"x.x min\").",
+  "fold": "§10.5.6, after the `pause_reason` paragraph: add \"`lane.message` (the chip writes its own words, §18.8.3): `paused` has one fixed sentence per `pause_reason` (e.g. `owner` \"GPU work is paused\", `suspend` \"Paused for sleep\"); `waiting_lease` is \"Waiting for the GPU: <holder> is using it\", where <holder> is the §10.8.5 label, \"a VoxPop host from an earlier run\" or \"another app\"; `hung` is \"The <host> host hasn't answered for <time>\" (seconds under 90 s, else minutes); `wedged` is \"The GPU needs a WSL restart\".\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 Where remembered choices live",
+  "target": [
+   "10.8.6",
+   "10.10.6",
+   "6.7"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.8.6's setting gpu.proceed_while_loaded = {app: instant} conflicts with §6.7's gpu_guard_decisions = {app: wait|proceed_unproven}; the code keeps gpu_guard_decisions (no instant), and the incident note's proceed_while_loaded carries an instant only when one is stored, else null.",
+  "code_check": "settings.py:21, 80-84, 117 gpu_guard_decisions with wait/proceed_unproven only; settings.py:211-223 set_guard_decision is its one writer (routes/gpu.py:141-152); arbiter.py:677-695 remembered_apps accepts proceed_unproven or an instant, proceed_choices gives app -> instant or None; arbiter.py:1316-1330 card_record. No setting gpu.proceed_while_loaded exists. Owner question open in followups-open.md:147.",
+  "fold": "§10.8.6, first bullet: replace \"Remembered per app in the setting `gpu.proceed_while_loaded` = `{app key: instant chosen}` (§12)\" with \"Remembered per app in the setting `gpu_guard_decisions` = `{app key: \"wait\" | \"proceed_unproven\"}` (§6.7), changed only by `POST /api/v1/gpu/guard/decisions`; only `proceed_unproven` is a remembered proceed. The setting keeps no instant.\" §10.10.6 `card` row: change \"`proceed_while_loaded: {app: instant}`\" to \"`proceed_while_loaded: {app: instant or null}` (null while the setting keeps no instant)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 unknown is never remembered",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A stored choice for unknown is ignored, and the GPU status shows unknown with remembered: false.",
+  "code_check": "arbiter.py:684 and 734 skip fa.UNKNOWN_KEY; guard.py:704-705 remembered is false for unknown. SPEC §10.8.6 already says unknown is never remembered. Note: routes/gpu.py:143 still accepts app \"unknown\" in POST /api/v1/gpu/guard/decisions and stores it (settings.py:211-223), though §6.11 says app is a key from §10's table; the stored value is harmless because the arbiter ignores it.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 Proceed once (unproven)",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "proceed_once(app) is valid only while a waiting_card episode lists the app, lasts for that episode, is spent by the proceed it allows, re-checks at once with a fresh guard run, and is offered only for unknown.",
+  "code_check": "arbiter.py:1250-1259 proceed_once returns False unless the current episode lists app, then recheck_now(); arbiter.py:1015-1024 _CardEpisode.once ends with the episode; arbiter.py:1942-1947 a fresh guard run uses it; arbiter.py:829-832 only unknown gets the proceed_once button. No route calls proceed_once yet (grep: only arbiter.py), so the UI can't send it in M0.",
+  "fold": "§10.8.6, bullet \"`unknown` can only be proceeded once…\": add \"A one-off proceed is valid only while a `waiting_card` episode lists that app (otherwise it is refused); it lasts until the episode ends, is spent by the proceed it allows, and is dropped if the episode ends otherwise (the queue empties). It triggers a fresh guard run at once, never the stale verdict, so activity still waits. The notice offers it only for `unknown`; named apps get the remembered choice.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 Activity",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A verdict with activity always waits: no remembered choice, one-off proceed or covers hook passes it, and the notice offers no proceed button.",
+  "code_check": "arbiter.py:732-733 card_action returns CARD_ACTIVITY before any choice; arbiter.py:1948-1950 covers is never asked under activity; arbiter.py:829-830 button None under activity. SPEC §10.8.6: \"`shared` with `activity` | Wait, always. A remembered choice covers residency, never another app computing\"; §10.11.2 test 12 \"activity always waits\". The null button is folded with the notice item.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 not_measurable",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "not_measurable is shared with unknown added, so only a one-off proceed passes it; a guard that fails to run counts as not_measurable with the error as its reason.",
+  "code_check": "arbiter.py:728-731 adds unknown to a not_measurable verdict; arbiter.py:1938-1957 a guard that raises becomes not_measurable with apps (unknown) and the error; arbiter.py:779 message \"Waiting for the GPU: VoxPop couldn't run its GPU check (<error>)\".",
+  "fold": "§10.8.6 table, row `not_measurable`: after \"As `shared`, with the app `unknown` and the reason\" add \"; so only a one-off proceed passes it. A guard run that fails (raises) counts as `not_measurable`, with `unknown` and the reason \"VoxPop couldn't run its GPU check (<error>)\".\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 covers",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "code_followup",
+  "summary": "arbiter-core's covers hook is kept for compatibility and consulted only for residency verdicts the remembered rule didn't pass; a section it lets through isn't recorded as proceeded_unproven.",
+  "code_check": "arbiter.py:1048, 1065, 1948-1950, 1967 consult covers; host_pool.py:1788, 1936 pass it through, but wiring.py never passes covers, so the live engine has no such bypass. SPEC §10.8.6 has only remembered and one-off choices; an unwired extra pass-path that isn't logged as proceeded_unproven should be removed (or kept test-only) rather than specified.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 One notice per episode",
+  "target": [
+   "10.8.6",
+   "10.10.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "A waiting_card episode runs from the first verdict that doesn't proceed until one proceeds or the queue empties; it raises one card_shared notice with a button per app (proceed_unproven for named apps, proceed_once for unknown, none under activity); re-checks update the lane message only.",
+  "code_check": "arbiter.py:1015-1024 _CardEpisode; arbiter.py:1981-1988 one notice when the episode starts, later checks update message and retry_at; arbiter.py:817-841 card_notice {level info, code card_shared, message, req_id, apps[{app,label,hint,action}]}; arbiter.py:1500 the episode ends when the queue empties. wiring.py:503-521 publishes it as §7.3's notice (level, code, message, ref, alert_key), dropping apps and req_id; the tray's 15-minute card_shared alert is not built (notifier's).",
+  "fold": "§10.8.6, after the table: add \"An episode runs from the first verdict that doesn't proceed until a verdict proceeds or the queue empties. It raises one notice, kind `card_shared` (§10.10.7, level `info`); re-checks within it update the lane message and raise no new notice. Its buttons, one per app with its hint: \"Proceed while <app> is loaded (unproven)\" (`proceed_unproven`) for a named app, \"Proceed once (unproven)\" (`proceed_once`) for `unknown`, and none while another app computes.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 The waiting_card words",
+  "target": [
+   "10.8.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "waiting_card words follow SPEC's example (MiB / 1024, one decimal), with variants for several apps, activity, no memory figure, not_measurable and unknown.",
+  "code_check": "arbiter.py:758-760 gb_text; arbiter.py:772-790 card_message: \"<apps> has/have about X GB loaded\", \"… is/are computing on it\", \"… is/are on the card\", not_measurable \"Waiting for the GPU: <reason>\"; arbiter.py:744-749 unknown is \"another app\".",
+  "fold": "§10.8.6, bullet \"When one app is listed, `foreign_mb` is shown as its memory…\": add \"(GB = MiB ÷ 1024, one decimal). Several apps read \"<a> and <b> have about X GB loaded\"; under activity \"Waiting for the GPU: <apps> is (are) computing on it\"; with no memory figure \"… is (are) on the card\"; `not_measurable` gives its reason; `unknown` reads \"another app\".\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 The lease log",
+  "target": [
+   "10.10.4",
+   "10.10.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The lease log line's guard is the section's last guard run (proceeded_unproven when it passed on a choice) and proceeded_unproven lists the apps; the incident note's used_unproven is the apps the current section runs beside on a choice, kept until a later verdict proceeds without one.",
+  "code_check": "arbiter.py:1816-1824 section record guard_verdict/proceeded_unproven/guard[]; arbiter.py:1958-1967 each guard entry gets action, the last run sets guard_verdict, GpuArbiter.proceeded_unproven kept until a verdict proceeds without a choice; wiring.py:171-192 lease_log_fields maps guard_verdict to the log's guard; arbiter.py:1330 used_unproven.",
+  "fold": "§10.10.4, bullet \"`guard`: `skipped`, `clear`, …\": add \"`guard` is the verdict of the section's last guard run, `proceeded_unproven` when that run passed on a remembered or one-off choice, or `skipped` when none ran; `proceeded_unproven` lists those apps.\" §10.10.6 `card` row: add \"`used_unproven` is the apps VoxPop is running beside on a choice, from that verdict until a later verdict proceeds without one.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.8.6 Both memory and card waits can apply",
+  "target": [
+   "10.7.3",
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "When admission's shortfall guard run finds another app, the lane shows waiting_memory (it comes first), and the card episode, its notice and the owed guard run still happen.",
+  "code_check": "arbiter.py:1992-2005 _refused runs _check_card(TRIGGER_SHORTFALL) and keeps waiting_memory; arbiter.py:1973-1988 the episode, notice and _guard_owed are still set; arbiter.py:2175-2178 waiting_memory precedes waiting_card.",
+  "fold": "§10.7.3, bullet \"Refused: … If the shortfall isn't explained by VoxPop's own usage, run the guard (§10.8.1).\": add \"A verdict there that doesn't proceed also opens a `waiting_card` episode (its notice, and a guard run owed before the next section); the lane shows `waiting_memory`, which comes first.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 Before there are measurements",
+  "target": [
+   "10.5.5",
+   "6.12"
+  ],
+  "kind": "spec_change",
+  "summary": "§10.5.5 says use the host bounds before measurements, §6.12 says null with source none; the code gives each range a source of measured, bounds (a part's host bound stood in) or none (some part has neither; both ends null).",
+  "code_check": "arbiter.py:150-152 SOURCE_*; arbiter.py:856-890 Span, span_of (bound at both ends, source bounds), add_spans (any none -> both null; any bounds -> bounds); arbiter.py:978-983 wait() gives min_s, max_s, source. No estimates route exists yet (§6.12 is M1a).",
+  "fold": "§10.5.5, first bullet: replace \"Before there are measurements, the host bounds (§8).\" with \"A part with no measurements uses its host bound (§8.11.2 `shutdown_s`, `start_s`, `load_s`) at both ends. The range's `source` is `measured`, `bounds` (some part used its bound) or `none` (some part has neither; both ends are null).\" §6.12, row `wait.min_s`, `wait.max_s`: replace \"null, with `source: \"none\"`, until something has been measured\" with \"`source` is `measured`, `bounds` or `none` as §10.5.5 defines; null with `none`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 Settle has no host bound",
+  "target": [
+   "10.5.5",
+   "10.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "Settle has no host bound, so §10.12's 120 s settle deadline stands in until settle is measured.",
+  "code_check": "arbiter.py:144, 149 COST_SETTLE and SETTLE_DEADLINE_S = 120.0; arbiter.py:912, 924-925 CostTable uses it as settle's bound.",
+  "fold": "§10.5.5, first bullet, after the switch_s formula: add \"Settle has no host bound; until it is measured, §10.12's settle deadline (120 s) stands in.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 The range",
+  "target": [
+   "10.5.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The range's low end is the sum of each part's median (the perf store's window) and its high end the sum of nearest-rank 90th percentiles; an unmeasured part counts its bound at both ends.",
+  "code_check": "arbiter.py:872-890 span_of uses statistics.median and gd.percentile(values, 90); guard.py:150-156 percentile is nearest-rank; add_spans sums both ends.",
+  "fold": "§10.5.5, first bullet: replace \"Shown as a range from the medians to the 90th percentiles.\" with \"Shown as a range: the sum of the parts' medians to the sum of their nearest-rank 90th percentiles, over the perf store's window (§12.4.6); an unmeasured part counts its bound at both ends.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 ZONOS3's first-start compile",
+  "target": [
+   "10.5.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A pending first-start compile (ZONOS3) is its own cost part, added to the new host's start; none is counted when no compile is pending.",
+  "code_check": "arbiter.py:146 COST_COMPILE; arbiter.py:893-900 CostBook.part(\"compile\", host) is None when none is pending; arbiter.py:936-956 start_cost/switch_cost add it after the spawn.",
+  "fold": "§10.5.5, first bullet: after \"+ the model's load time (median)\" add \"+ a pending first-start compile of the new host (ZONOS3's, M4+), when one is pending\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 Wait kinds",
+  "target": [
+   "10.5.5",
+   "6.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "The wait kind is the first that applies: switch, compile (host not alive and a compile pending), load (any reload, an idle unload's included), queue (anything ahead, in flight or holding VoxPop's section), else none; switch, load and compile are announced.",
+  "code_check": "arbiter.py:153-158 WAIT_KINDS; arbiter.py:973-976 announce for switch/load/compile; arbiter.py:1411-1430 the order of the kinds.",
+  "fold": "§10.5.5, second bullet: add \"The wait's `kind` (§6.12) is the first that applies: `switch` (a Tier 1 switch is needed); `compile` (the host isn't alive and its first start compiles); `load` (the host or model must load, an idle unload's reload included); `queue` (a request is ahead of it, a command is in flight, or VoxPop holds a section); else `none`. `switch`, `load` and `compile` are announced.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 The estimate",
+  "target": [
+   "10.5.5"
+  ],
+  "kind": "spec_change",
+  "summary": "The wait estimate is computed for any class, counts loads and compiles as well as switches, uses defaults for unknown expected times, and is null when another app holds the lease or a part of the cost is unknown.",
+  "code_check": "arbiter.py:1389-1392 _expected (expected_s, else §10.4.1's default, else the cap); arbiter.py:1394-1451 announce: in-flight remainder (expected or timeout minus elapsed), requests ahead in ordered() (holds ignored), own cost.min_s; None with \"<holder> holds the GPU lease\" or \"VoxPop has no figures yet for starting <host>\".",
+  "fold": "§10.5.5, third bullet: replace \"An interactive request's wait estimate = what remains of the command in flight + the expected time of the requests ahead of it + `switch_s` if it needs a switch.\" with \"A request's wait estimate (any class) = what remains of the command in flight (its expected time, else its timeout, minus the time elapsed) + each request ahead of it in §10.5.3's order, holds ignored, at its `expected_s`, else §10.4.1's default, else its `max_hold_s` + its own switch, load or compile at the medians.\" and after \"the estimate is `null` and the reason names the holder\" add \"; it is also null, with a reason, when a part of the cost is unknown.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.5 pauses",
+  "target": [
+   "10.5.5",
+   "6.12"
+  ],
+  "kind": "spec_gap",
+  "summary": "What a switch pauses: the current host's queued production work as render entries grouped by chapter, and its background work, each {kind, host, chapter_id, requests}; §6.12's project_id is the route's to add.",
+  "code_check": "arbiter.py:1453-1466 _paused_by_switch groups queued PRODUCTION (kind render) and BACKGROUND requests of the current host by chapter, in queue order; arbiter.py:1417 used only for a switch.",
+  "fold": "§10.5.5, second bullet: after \"The API answer carries `switch_s` and what it pauses\" add \": the current host's queued `production` requests as `render` entries grouped by chapter, and its `background` requests, each `{\"kind\", \"host\", \"chapter_id\", \"requests\"}`; the route adds `project_id` (§6.12).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 What fills the GPU status",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The arbiter fills lane, lease, guard and in_flight; the caller passes device, hosts, tier and incidents, which other parts own.",
+  "code_check": "arbiter.py:1369-1385 gpu_status; host_pool.py:1760-1766 GpuStack.gpu_status adds pool.status(), pool.tier(), procedure.status(); wiring.py:342-347 and routes/gpu.py:66-80 pass the last device reading (never a new query).",
+  "fold": "§10.5.6, under \"**GPU status.**\": add \"The arbiter fills `lane`, `lease`, `guard` and `in_flight`; the host pool fills `hosts` and `tier`; the incident procedure fills `incidents`; `device` is the last reading taken (§10.7.1), never a new query.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 Defaults when nothing is passed",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "Before a reading or a host exists, the GPU status has device null, hosts empty, tier {mode tier1, pairs []} and incidents all zero.",
+  "code_check": "arbiter.py:1380-1385 defaults; routes/gpu.py:44-46 _idle_view when no GPU stack is wired.",
+  "fold": "§10.5.6, after the GPU status JSON: add \"Before any device reading, `device` is null; with no host, `hosts` is `[]`; `tier` is `{\"mode\": \"tier1\", \"pairs\": []}` in M0; `incidents` starts as `{\"open\": [], \"last_24h\": 0, \"quarantined_items\": 0}`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 The lease object",
+  "target": [
+   "10.5.6",
+   "10.3.8"
+  ],
+  "kind": "code_followup",
+  "summary": "The GPU status's lease object comes from a /proc LeaseState the caller reads off the loop; without one it is only what the arbiter knows (its own section, or the holder its current wait saw).",
+  "code_check": "arbiter.py:1332-1359 lease_status falls back to the arbiter's own section or wait holder, with other_waiters []; but wiring.py:342-347 and routes/gpu.py:76 call stack.gpu_status(device=…) with no lease_state, so the served GPU status never reads /proc (only the rolling record does, wiring.py:635-638). §10.3.8 (holder identified from /proc, published on every change) is the better contract: pass LeaseClient.read_state(), run in a thread, into the GPU status.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-lane.md",
+  "item": "§10.5.6 The guard object",
+  "target": [
+   "10.5.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The guard object is all null before the guard has run; a failed guard run leaves the last good verdict in place and the lane message names the failure.",
+  "code_check": "arbiter.py:1361-1367 guard_status all null with apps [] before any run; arbiter.py:1944-1945 last_guard is replaced only by a result; guard.py:695-706 as_status also carries reason (not in SPEC's example).",
+  "fold": "§10.5.6, after the GPU status JSON: add \"`guard` carries `reason` (a `not_measurable` verdict's reason, else null). Before the guard has first run, every field is null and `apps` is `[]`; a guard run that fails leaves the last verdict in place, and the lane message names the failure.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§19 Where the wiring lives",
+  "target": [
+   "8.13",
+   "19"
+  ],
+  "kind": "spec_gap",
+  "summary": "No module owned 'the GPU side wired together': host_pool.wire_gpu builds the pool, arbiter, incident procedure, canary, sleep watch and the engine's lease port as one GpuStack with start(), close() (the quit order) and gpu_status().",
+  "code_check": "host_pool.py:1741-1777 GpuStack (start: arbiter then sleep backstop; close: sleep watch, procedure, arbiter, pool, engine lease; returns left_running; gpu_status adds pool hosts/tier and procedure incidents); host_pool.py:1780-1963 wire_gpu; wiring.py:702-707 the engine calls it.",
+  "fold": "§8.13, last bullet (\"`host_pool.HostPool` replaces LyreBird's `WorkerPool`…\"): add \"`host_pool.wire_gpu(...)` builds the GPU side as one `GpuStack` (`pool`, `arbiter`, `procedure`, `canary`, `sleep`, `lease`, `hung`) with every hook between them. `start()` starts the dispatch loop and the sleep backstop; `close()` stops, in this order, the sleep watch, the incident procedure's task, the arbiter, the pool and the engine's own lease OFD, and returns `VP_EXIT`'s `left_running` (§10.4.7).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.2 steps 2-3: whose lease covers the stop",
+  "target": [
+   "10.9.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The failing section's lease covers steps 1-6: the incident hook runs with the section held, the stop and reap never take the lease, and the arbiter releases the section when the hook returns (step 7's release during the back-off).",
+  "code_check": "arbiter.py:2082-2101 the hook is awaited with the section held; arbiter.py:1826-1832 release after it returns; incidents.py:1778 the back-off follows with the lease released. SPEC §10.9.2 steps 2, 3 and 7 already say this (\"The failing section already holds it\"; \"The lock already held covers every step\"; \"The lease is released during the back-off\").",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.2 An idle host's death and the sleep resume",
+  "target": [
+   "10.9.2",
+   "10.3.2",
+   "10.9.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "With no section held (an idle host died, or a resume from sleep), the procedure takes the lease through the engine's own OFD (opened on first use, never passed to a host, purpose teardown); a foreign holder delays it; it is released after the settle, or kept when wedged.",
+  "code_check": "incidents.py:1043-1073 EngineLease (own OFD via client.open_ofd(), purpose teardown, on_write = arbiter.own_lease_write); incidents.py:1711-1719 taken when not in a section; incidents.py:1598-1606 the resume's teardown takes it; host_pool.py:1943-1944 wired. §10.3.2 knows only one OFD per host.",
+  "fold": "§10.9.2 step 2: after \"take it now; a foreign holder delays the rest\" add \"It is taken through the engine's own OFD, opened on first use and never passed to a host, with purpose `teardown`, and released after the settle, or kept if the GPU is wedged (§10.9.6). A resume from sleep (§10.9.8) takes it the same way.\" §10.3.2, first bullet: add \"Besides one OFD per host, the engine keeps one OFD of its own for the incident procedure's holds (§10.9.2).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.7 The canary's section",
+  "target": [
+   "10.9.7",
+   "10.3.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The canary request's own command is a section with purpose canary; a lifecycle load before it keeps purpose load; the fresh host comes from pool.ensure_fresh, which tears down any live host started before the event as a teardown section.",
+  "code_check": "arbiter.py:168 CANARY_PURPOSE; arbiter.py:1704-1706 a recovery request's own command gets purpose canary, lifecycle steps their own command; host_pool.py:823-836 ensure_fresh tears down hosts started before `since`; wiring.py:178-180 the lease log purpose.",
+  "fold": "§10.9.7, first bullet: after \"its own section (`canary`), in a fresh host, one started after the event\" add \". A `load` (or `voice.prepare`) the canary needs first in that host is a section of its own with that purpose, and a live host started before the event is torn down first (a `teardown` section).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.4.2 in the lane: hung hosts stop all dispatch",
+  "target": [
+   "10.4.2",
+   "8.11.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A host the pool sees hung (a teardown past its timeout, a start that ignored its drain request, the client's own bound) also sets the lane hung, and nothing is dispatched to any host until the episode ends; requests not yet sent keep their place.",
+  "code_check": "host_pool.py:1876-1884 the pool's hung event calls arbiter.set_host_hung; arbiter.py:1277-1288, 1488, 1581-1582, 2165-2167. SPEC §10.4.2 step 1 already says \"For a GPU host the GPU lane becomes `hung`: nothing is dispatched to any host\", and §8.11.2 lists the start, shutdown and command bounds that mark a host hung. Owner confirmation is still listed (followups-open.md:146).",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.4.2 A dispatch whose ensure_ready fails because the lane stopped",
+  "target": [
+   "10.5.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "If making the host ready fails because the lane stopped meanwhile (wedged, a hung host, paused, shutdown), the request keeps its place instead of failing with host_unavailable; other failures still fail it.",
+  "code_check": "arbiter.py:1609-1624 _dispatch: on an ensure_ready exception, _stop_reason non-None -> keeps its place (_stopped at queued); else error host_unavailable \"The <host> host isn't available: <exc>\".",
+  "fold": "§10.5.4, after the loop: add \"If making the host ready fails because the lane stopped meanwhile (wedged, a hung host, paused, shutting down), the request keeps its place; any other failure ends it `error` with code `host_unavailable`.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.4.2's hung record",
+  "target": [
+   "10.4.2",
+   "10.10.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "One hung record per episode, opened at the pool's hung event; Keep waiting adds an owner_action step; it ends recovered_by_itself (late answer, or the host exited by itself), released_by_owner (Stop it) or wedged (Stop it found it stuck).",
+  "code_check": "host_pool.py:1876-1904 hung_event opens the record (pid, command, req_id, stacks_dumped, stderr), adds owner_action steps and finishes it; host_pool.py:1722-1727 HUNG_OUTCOMES. SPEC §10.4.2 step 6 gives only recovered_by_itself.",
+  "fold": "§10.4.2: add after step 7 \"The `hung` record is one per episode. Each Keep waiting adds an `owner_action` step. It ends `recovered_by_itself` when the host answers late or exits by itself (an exit also gets its own `host_died` record), `released_by_owner` after Stop it (the stop is its own `stopped_by_owner` device incident), or `wedged` when Stop it finds the host stuck in the driver.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.4.2 hung note's host-stderr.txt at the end",
+  "target": [
+   "10.10.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "A hung record's host-stderr.txt is rewritten when the episode ends, so the stacks SIGUSR1 asked for are in it.",
+  "code_check": "host_pool.py:1902-1904 finish(rec, …, host_stderr=pool.host_info(host)['stderr']) at the episode's end.",
+  "fold": "§10.10.6 table, row `host-stderr.txt`: add \"; for a `hung` record it is rewritten when the episode ends, so the stacks `SIGUSR1` asked for are in it\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.10.6 The 500 stderr lines",
+  "target": [
+   "10.10.6",
+   "8.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The client keeps 20 stderr lines (§8.4) but the note wants 500, so the host pool keeps the last 500 stderr lines of each host process, cleared at each spawn.",
+  "code_check": "host_pool.py:80 STDERR_KEEP = 500; host_pool.py:385 a deque per process; host_pool.py:787-795 host_info()['stderr']; HostGone.stderr; followups-open.md:169 lists the buffer as done.",
+  "fold": "§10.10.6 table, row `host-stderr.txt`: add \"The host pool keeps each host process's last 500 stderr lines for this (cleared at each spawn); the client's own tail stays 20 lines (§8.4).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.8.1 The handover test and VoxPop's own lease writes",
+  "target": [
+   "10.8.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The pool's teardown sections and the procedure's EngineLease write the lease directory outside the arbiter's sections; arbiter.own_lease_write() adopts the directory's mtime after each, so they don't read as another app's turn.",
+  "code_check": "arbiter.py:1271-1275 own_lease_write; host_pool.py:1852-1858 after pool sections that waited (and withdrawn waits); incidents.py:1051 and host_pool.py:1943-1944 after each EngineLease release. SPEC §10.8.1 already compares the mtime with \"VoxPop's own last write there\", which these are.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.4.2 step 7 Stop it's hold",
+  "target": [
+   "10.4.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "When Stop it took the lease itself (no section held), the hold lasts until the incident procedure's hook has returned (so its settle runs under it); then the pool releases it; with the GPU wedged it is kept.",
+  "code_check": "host_pool.py:676-737 stop_hung: takes the lease on the host's OFD if no section holds it, kills, then awaits the stopped_by_owner incident (_call_incident) and only then releases held_fd unless wedged.",
+  "fold": "§10.4.2 step 7: replace \"If the process is gone, the lease stays held until VRAM settles (§10.9.5)\" with \"If the process is gone, the lease stays held until the incident procedure (§10.9.2) has run its steps 1–6, settle included, and is then released (kept if the GPU is wedged)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.1 The incident hook's detail",
+  "target": [
+   "10.9.1",
+   "10.10.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "The incident hook finds the failing step's request by id and passes the host's pid, start ticks, cuda_initialized (a GPU command was sent or a load finished), the engine key and the 500 stderr lines; stopped_by_owner when the outcome's code says so.",
+  "code_check": "arbiter.py:1265-1269 request(); host_pool.py:1921-1933 incident(); host_pool.py:793 cuda_initialized = used_gpu or context (host_pool.py:1492, 1567); incidents.py:119-130 host_died is a device incident if cuda_initialized or in a section. A host reports cuda_initialized false at ready (§8.3), so §10.9.1's cuda_initialized can only be the engine's own record.",
+  "fold": "§10.9.1 table, row `host_died`: replace \"Yes if the host had initialised CUDA (`cuda_initialized`, §8), otherwise no\" with \"Yes if the host had initialised CUDA, otherwise no. `cuda_initialized` is the engine's record for that process: true once a GPU-heavy command was sent to it or a `load` finished there (a host reports false at `ready`, §8.3); a death inside a section is always one (§8.12.2)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.1 An idle host's death goes to the procedure once",
+  "target": [
+   "10.9.1",
+   "10.9.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "An idle host's death (outside a section) goes to the procedure with in_section false; a death the arbiter already got through a send does not, so one death is one record.",
+  "code_check": "host_pool.py:1074-1085 _watch_exit: a death with a command in flight, already reported, or during a section through the host's fd is left to the arbiter's incident hook; only an idle death calls on_incident with HOST_DIED, in_section False; host_pool.py:1860-1868 gone() → procedure.handle; arbiter.py:2082-2101 a death seen through a send reaches the procedure through the arbiter's hook.",
+  "fold": "§10.9.1, after the table: add \"One host death gives one record: a death seen through a command in flight is reported by the arbiter's incident hook (in a section); an idle host's death by the host pool (`in_section` false, §10.9.2 step 2); never both.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§8.7.3 voice_unknown: who prepares the voice",
+  "target": [
+   "8.7.3",
+   "10.5.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The arbiter runs §8.7.3's policy: a GpuRequest for a voiced tts.generate carries its voice.prepare; on voice_unknown that prepare goes next as its own lifecycle section (purpose voice.prepare, req_id arb:prepare:<n>) and the generation is sent once more; a second voice_unknown is internal; a failing prepare ends the request with its error; without prepare voice_unknown stands; the canary copies the trigger's prepare without fault.",
+  "code_check": "arbiter.py:269-283, 340-347 GpuRequest.prepare checked by check_request; arbiter.py:1651-1666 _step_for/_lifecycle_id; arbiter.py:1896-1913 the voice_unknown branch; incidents.py:674-685 _canary_prepare. In M0 no caller sets prepare (voices are M1a, followups-open.md:153-154).",
+  "fold": "§10.5.1 table: add a row \"`prepare` | For a `tts.generate` that names a `voice_key`: that voice's `voice.prepare` command, without `req_id` (same `model_key` and `voice_key`), or `null`\". §8.7.3, last bullet: replace \"the dispatcher then sends `voice.prepare` and retries the generation once\" with \"the arbiter then sends the request's `prepare` as a section of its own (purpose `voice.prepare`, `req_id` `arb:prepare:<n>`) and sends the generation once more; a `voice.prepare` that fails ends the request with its error. Without `prepare`, `voice_unknown` is the request's error.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§8.7.3 The retry's req_id",
+  "target": [
+   "1.2.3",
+   "8.7.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "A host refuses a req_id it has seen, so a request's command sent again uses <request id>.r2 (then .r3…), cut to fit 64 characters and kept out of later requests' ids; the section record keeps the request's id.",
+  "code_check": "arbiter.py:166 REQ_ID_MAX = 64; arbiter.py:1668-1678 _retry_id; arbiter.py:1907 used for the voice retry; arbiter.py:1663 _step_for sends retry_id; protocol.py:708-717 and worker_client.py:651-653 refuse a reused req_id.",
+  "fold": "§1.2.3, first bullet: after \"`<work item id>:<n>`\" add \"; a request's own command sent again to the same host process uses `<req_id>.r<k>` (k from 2, the id cut so the whole fits 64 characters), and the arbiter's own steps use `arb:<kind>:<n>` (`load`, `prepare`, `unload`)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "A lifecycle load that hits oom",
+  "target": [
+   "10.7.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "A lifecycle load that answers oom is not retried by the arbiter: the request ends error/oom with cmd load; §10.7.5's retry applies only to the work item's own command.",
+  "code_check": "arbiter.py:1890-1895 the oom retry branch requires not step.lifecycle and a work_item_id; a lifecycle load's oom falls through to _End(outcome, 'load') (arbiter.py:1920-1924).",
+  "fold": "§10.7.5, after step 4: add \"A `load` the arbiter sends for a cold request is not retried on `oom`: the request ends `error`/`oom` with `cmd: \"load\"` (admission, §10.7.3, keeps loads from running short). Steps 2–4 apply only to a work item's own command.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.9.7 vs §8.7.4: where the canary writes",
+  "target": [
+   "10.9.7",
+   "8.7.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "A host writes only inside <app home>/tmp/, so the canary's working folder is <app home>/tmp/canary/; its audio is kept as canary.flac in the incident directory and the WAV deleted after the check.",
+  "code_check": "host_pool.py:1945-1948 canary_dir = paths.tmp_dir / 'canary'; incidents.py:504-505 canary.wav/canary.json; incidents.py:1890-1903, 1945 writes there and deletes the WAV after keeping canary.flac.",
+  "fold": "§10.9.7, bullet **TTS host**: after \"The audio is kept as `canary.flac` in the incident directory, never as a take.\" add \"The host writes `canary.wav` (and the NQ canary its `canary.json`) under `<app home>/tmp/canary/`, as §8.7.4 requires; the WAV is deleted after the check.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "arbiter-hosts.md",
+  "item": "§10.7.5's oom retry re-sends the same req_id",
+  "target": [
+   "10.7.5",
+   "1.2.3"
+  ],
+  "kind": "code_followup",
+  "summary": "The arbiter's oom retry sends the request's command again with the same req_id, which the host process refuses (bad_request), so on real or fake hosts the retry fails instead of running.",
+  "code_check": "Still open: arbiter.py:2114-2122 _oom_step sets entry.queued = True without entry.retry_id, and _step_for (arbiter.py:1663) then sends r.id again; worker_client.py:651-653, 674 refuse a req_id already used with the process. tests/test_arbiter.py:1066 still asserts ['…', 'w0', 'w0', …]. followups-open.md:169 lists it as closed, which the code contradicts. Fix: entry.retry_id = self._retry_id(r.id) in _oom_step and update the test.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "1. The 90th percentile of s_c names no method",
+  "target": [
+   "15.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "The golden tolerances' 90th percentile interpolates linearly between closest ranks over the cells that have the metric in both runs; duration_s stores its spread part and a per-cell table, because its floor is per cell.",
+  "code_check": "tools/probe_rules.py:123-136 percentile (position p/100 × (n − 1), exact on Fractions); tools/probe_rules.py:182-219 golden_tolerances (spreads over cells with the metric in both runs; duration_s entry spread_tolerance + per_cell = max(0.10 s, 3% of run A, spread)).",
+  "fold": "§15.10 **Tolerances**: after \"tol_m = max(floor_m, 3 × the 90th percentile of s_c)\" add \"; the percentile interpolates linearly between closest ranks (position 0.9 × (n − 1) of the sorted spreads, numpy's default), over the cells that have m in both runs. `duration_s`'s floor applies per cell, so its entry stores the spread part (3 × p90) and a `per_cell` table: max(0.10 s, 3% of that cell's run-A duration, the spread part).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "2. Condition 2: 27 of the 30 cells within tolerance",
+  "target": [
+   "15.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "A cell counts as within only when duration_s, wer and cer are all within; a missing cell counts as outside; the allowance is 3 cells (n − 3); 'within' is inclusive with float noise at the boundary forgiven.",
+  "code_check": "tools/probe_rules.py:55 ALLOWED_OUTSIDE = 3; tools/probe_rules.py:111-113 _le with math.isclose(rel 1e-9, abs 1e-12); tools/probe_rules.py:231-235 _within (a missing cell or metric is outside); tools/probe_rules.py:272-288 condition 2 (need = n − 3, all three metrics).",
+  "fold": "§15.10 regression rule, condition 2: replace \"at least 27 of the 30 cells are within tolerance on `duration_s`, `wer` and `cer`, each against its own baseline\" with \"at least n − 3 of the n baseline cells (27 of 30) are within tolerance on all three of `duration_s`, `wer` and `cer`, each against its own baseline; a missing cell counts as outside, and within means |new − baseline| ≤ tol, inclusive, with float noise at the boundary forgiven (`math.isclose`, rel 1e-9, abs 1e-12)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "3. Condition 1's terms",
+  "target": [
+   "15.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "'Finite and non-empty' means the new cell's finite flag is true and its duration_s is above 0; a null max_gap_s (fewer than two words) reads as 0.",
+  "code_check": "tools/probe_rules.py:249-271 condition 1: the new cell's finite flag, duration_s > 0, words_heard ≥ 1, max_gap_s None read as 0.0 for baseline and new, no new token cap.",
+  "fold": "§15.10 regression rule, condition 1: after \"audio is finite and non-empty\" add \"(the cell's `finite` flag is true and its `duration_s` is above 0)\", and after \"`max_gap_s` < 2.0 s\" add \"(a null `max_gap_s`, fewer than two words, reads as 0)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "4. Conditions 4 and 5 before they exist",
+  "target": [
+   "15.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "Conditions 4 and 5 are not_run until there is a speaker scorer (M4–M5) and gate v1 (M1); the regression passes on 1–3, is fail if any condition fails, and not_measurable if one of 1–3 couldn't be computed.",
+  "code_check": "tools/probe_rules.py:302-322 conditions 4 and 5 are not_run without measured speaker_sim tolerances or gate v1 verdicts; tools/probe_rules.py:324-331 the overall state is fail, else not_measurable when one of 1–3 isn't pass, else pass.",
+  "fold": "§15.10, after the five conditions: add \"Conditions 4 and 5 are `not_run` until the speaker scorer (M4–M5) and gate v1 (M1) exist, and the regression then passes on 1–3. Its state is `fail` if any condition fails, else `not_measurable` if one of 1–3 couldn't be computed, else `pass`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "5. Identical and equivalent",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "'Within 1e-4' is inclusive and a NaN sample is never identical; the 3% uses the pair's first (earlier) render's duration; equivalence compares transcripts with textnorm.compare_transcripts(...).exact.",
+  "code_check": "tools/probe_rules.py:61-63 constants; tools/probe_rules.py:340-352 samples_identical (inclusive, NaN never); tools/probe_rules.py:353-364 durations_close (3% of the first render) and renders_equivalent (textnorm exact).",
+  "fold": "§17.7 determinism probe: after \"*Identical:* the same number of samples, and every sample within 1 × 10⁻⁴\" add \"(inclusive; a NaN sample is never identical)\"; in *Equivalent* replace \"3% of the duration\" with \"3% of the pair's first render's duration\" and add \"; the transcripts are compared with `textnorm.compare_transcripts(…).exact`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "6. A gap in the class table",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "No row covers every SS pair equivalent or identical, some SS pair not identical, and every DS pair identical (a seed-ignoring engine that differs slightly across processes): classed deterministic with a note.",
+  "code_check": "tools/probe_rules.py:426-500 determinism_class: returns deterministic, reason 'every different-seed pair is identical: the seed does nothing', with a note that some same-seed pairs are only equivalent.",
+  "fold": "§17.7 class table, row `deterministic`: after \"every SS and DS pair is identical: the seed does nothing\" add \"; also when every DS pair is identical and every SS pair at least equivalent (the seed does nothing, but processes differ slightly), recorded with a `note`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "7. Not enough pairs",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "For a seeded engine the class is not_measurable when there is no SS pair or no DS pair, or when a pair the class depends on couldn't be compared; never counted as deterministic.",
+  "code_check": "tools/probe_rules.py:426-470 determinism_class: state not_measurable with class None when a needed pair kind is missing or a needed pair has no comparison.",
+  "fold": "§17.7, after the class table: add \"For a seeded engine the class is `not_measurable` (never `deterministic`) when there is no SS pair or no DS pair, or a pair the class depends on couldn't be compared.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "8. The golden pairs",
+  "target": [
+   "17.7",
+   "15.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "On the golden runs SS_in is each repeated cell against its run-A render, SS_x each cell A against B, and DS every two seeds of one item within run A (3 pairs per item); cell keys are <item>-s<attempt>.",
+  "code_check": "tools/probe_rules.py:383-397 cell_key/golden_cells ('<item>-s<attempt>'); tools/probe_rules.py:404-424 golden_pairs builds SS_in, SS_x and DS.",
+  "fold": "§17.7 determinism probe, first bullet: replace \"the golden runs supply them (§15.10): the in-process repeats, A against B, and the seeds within A\" with \"the golden runs supply them (§15.10): SS_in is each repeated cell against its run-A render; SS_x is each cell, A against B; DS is every two seeds of the same item within run A (3 pairs per item). Cell keys are `<item>-s<attempt>`, as §16.10's `g05-s2`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "9. What failures(ℓ) counts",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "failures(ℓ) counts renders at ℓ with any failure class (not failure events); a length whose render wasn't transcribed, or whose render count differs from 200's, is not_measurable and ends the scan; not_run lengths are listed and ignored; tell_owner exactly when failures(limit) > failures(200).",
+  "code_check": "tools/probe_rules.py:543-548 render_failures; tools/probe_rules.py:550-622 safe_length (per-render counting, not_measurable stops the scan, not_run lengths listed, tell_owner, the limit never changed).",
+  "fold": "§17.7 safe-length probe: after the failures bullet add \"failures(ℓ) counts the renders at ℓ with any failure class, not the failure events. A length is `not_measurable`, and ends the scan, when one of its renders wasn't transcribed or its render count differs from 200's. `not_run` lengths are listed and ignored. The owner is told exactly when failures(limit) > failures(200).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "10. Cutting the pieces",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "Sentences end at . ! or ? plus any closing quote or bracket, followed by white space (never a colon or semicolon); a piece's length is its characters with single spaces between sentences; ties go to the shorter piece; p01's pieces are 252/366/447 from the start and 215/378/449 from the sixth sentence.",
+  "code_check": "tools/probe_rules.py:504-520 _SENTENCE_END and sentences(); tools/probe_rules.py:522-541 cut_piece (closest cut, shorter on a tie).",
+  "fold": "§17.7 safe-length probe, first bullet: add \"A sentence ends at `.`, `!` or `?`, plus any closing quote or bracket, followed by white space (a colon or semicolon never ends one). A piece's length is its characters, with single spaces between sentences; of two equally close cuts the shorter wins. For p01 this gives 252, 366 and 447 characters from its start and 215, 378 and 449 from its sixth sentence (nominal 200, 350, 500).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "11. The relative minimum effects",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "The 5% and 10% minimum effects are percentages of the metric's median at the default level over the 10 item-and-seed renders.",
+  "code_check": "tools/probe_rules.py:73-79 CAPABILITY_METRICS (relative minimums); tools/probe_rules.py:638-722 capability: relative minimum × median of the default-level values.",
+  "fold": "§17.7 capability tests, condition 2: after \"5% for articulation rate and duration; 1.0 semitone for median F0; 10% for F0 spread\" add \"(a percentage is of the metric's median at the default level over the 10 item-and-seed renders)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "12. Which metric decides",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "A control is measurable when any metric of its kind meets conditions 1 and 2; a style control also needs at least 9 correct of exactly 10 blind pairs, and without the owner's picks is not_run (hidden); the test needs exactly 10 item-and-seed pairs, 2 seeds per item, all three levels, else not_measurable.",
+  "code_check": "tools/probe_rules.py:68-71 CAPABILITY_PAIRS, SIGN_MIN, NOISE_FACTOR, STYLE_PICKS_MIN; tools/probe_rules.py:638-722 capability (any metric passes; style picks; not_run / not_measurable states).",
+  "fold": "§17.7 capability tests, **Measurable**: add \"A control is measurable when any metric of its kind meets conditions 1 and 2 (a style control also condition 3). The test needs exactly 10 item-and-seed pairs, 2 seeds per item, at all three levels; otherwise it is `not_measurable`. Without the owner's picks a style control is `not_run`, and stays hidden.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "13. Smaller points (capability)",
+  "target": [
+   "17.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "A zero difference counts for neither sign; articulation rate counts the normalised expected words (§16.6), not the raw ones; noise is the median over items of |seed 1 − seed 2| at the default level (already in SPEC).",
+  "code_check": "tools/probe_rules.py:625-636 articulation_rate on textnorm-normalised expected words; tools/probe_rules.py:638-722 sign count skips zero differences; noise as §17.7 already says.",
+  "fold": "§17.7 capability tests: in the pace metric replace \"the expected words ÷ the time\" with \"the normalised expected words (§16.6) ÷ the time\"; in condition 1 add \"(a zero difference counts for neither sign)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "14. The K signatures as counts",
+  "target": [
+   "17.4",
+   "16.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "Each planted defect's signature is a count, and 'detected' means the count on the defective render is strictly greater than on the clean one; the planted position isn't used; detection is compared over the K items both judges were measured on.",
+  "code_check": "tools/probe_rules.py:753-799 tail_missing, middle_deletions, long_gaps (≥ 2.0 s), insertions, signature and detected (defect > clean); tools/probe_rules.py:1055-1061 _k_common.",
+  "fold": "§17.4 planted defects table, column Signature: replace the four texts with counts: `truncate_tail` \"expected words after the last correctly heard word\"; `insert_gap` \"gaps of 2.0 s or more between consecutive words (rounded to 1 µs, as gate v0)\"; `drop_span` \"deletions strictly between the first and last correctly heard runs\"; `repeat_span` \"insertions\". Add: \"A defect is detected when its count on the defective render is strictly greater than on the clean one; the planted position is recorded but not used, and two judges' detections are compared over the K items both were measured on.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "15. Agreement on F",
+  "target": [
+   "16.7",
+   "16.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "WER isn't symmetric: A uses the CPU judge's transcript as the reference and the turbo rule large-v3's; pooling is total errors ÷ total reference words; |Δ start| is over words matched in order (normalised, difflib matching blocks); 'the judges differ' means their normalised transcripts differ.",
+  "code_check": "tools/probe_rules.py:801-822 _word_keys/start_deltas (difflib matching blocks over normalised words); tools/probe_rules.py:828-847 agreement (reference = first judge, pooled); tools/probe_rules.py:1063-1068 _f_pairs (CPU first); tools/probe_rules.py:1109-1147 _turbo (large-v3 as reference).",
+  "fold": "§16.7 Measurements, agreement bullet: add \"The CPU judge's transcript is the reference for A (large-v3's for §16.9's turbo comparison); pooling divides total errors by total reference words. |Δ start| is taken over words matched in order: each word normalised, then matched with difflib's matching blocks. Two judges differ on a render when their normalised transcripts differ.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "16. The paired bootstrap",
+  "target": [
+   "16.8",
+   "16.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "The bootstrap uses random.Random(0), drawing n indexes per resample as int(random() × n), with pooled ΔWER as the statistic and the 2.5th/97.5th interpolated percentiles; thresholds are compared exactly as Fractions (ΔWER ≥ 0.005 inclusive, interval bounds strictly above/below 0, the 0.002 and 0.003 bounds inclusive).",
+  "code_check": "tools/probe_rules.py:86-93 MATERIAL_DWER, TURBO_CI_UPPER etc. as Fractions, BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED; tools/probe_rules.py:725-750 paired_bootstrap.",
+  "fold": "§16.8, first paragraph: after \"(10,000 resamples, random seed 0)\" add \": Python's `random.Random(0)`, each resample drawing n item indexes as `int(random() × n)`; the statistic is the pooled ΔWER over the drawn items, and the interval is its 2.5th and 97.5th percentiles, interpolated as in §15.10. Thresholds are compared exactly (as fractions): ΔWER ≥ 0.005 and the 0.002 and 0.003 bounds are inclusive; an interval bound must be strictly above or below 0.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "17. What R1's 'couldn't be measured' covers",
+  "target": [
+   "16.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "R1 fires unless each placement's large-v3 judge ran (pass) with H items transcribed and K items comparable to their clean renders, cpu_int8 also has rtf_cpu during generation and rtf_tts in run B, and the two judges share H, K and F items with a computable A.",
+  "code_check": "tools/probe_rules.py:95 JUDGE_OK_STATES; tools/probe_rules.py:1074-1097 _unmeasured lists each missing measurement; tools/probe_rules.py:1149+ nq_decision fires R1 on any.",
+  "fold": "§16.8 table, row R1: after \"either placement couldn't be measured (`not_run` or `not_measurable`)\" add \": a placement's large-v3 judge didn't pass, or lacks transcribed H items or K items comparable with their clean renders; for `cpu_int8`, rtf_cpu during generation or run B's rtf_tts is missing; or the two judges share no H, K or F items, or A can't be computed\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "18. R1 comes before the disagreement step",
+  "target": [
+   "16.8"
+  ],
+  "kind": "spec_change",
+  "summary": "§16.8 says 'Disagreement first', but R1 is checked on the measurements first: the disagreement step only enlarges a measured H, so without the owner kit R1 fires whatever A is; A and the differing renders are still recorded (disagreement not_applied).",
+  "code_check": "tools/probe_rules.py:1149-1357 nq_decision checks _unmeasured (R1) before the disagreement step and records A and the differing F keys with disagreement state not_applied.",
+  "fold": "§16.8, bullet \"**Disagreement first.** If A > 0.02 before the rule is applied,\": replace with \"**Disagreement, after R1.** R1 is checked on the measurements first; the disagreement step can only enlarge a measured H. If R1 doesn't fire and A > 0.02, …\" and add \"Under R1, A and the renders where the judges differ are still recorded, with the disagreement state `not_applied`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "19. The owner's steps before the rule",
+  "target": [
+   "16.8",
+   "16.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "The decision waits for the owner (no rule, no placement, setting unchanged) when an H item has both large-v3 judges agreeing with each other but not the label without label_checked: true, or when A > 0.02 and a differing F render has no owner label; with the labels in, labelled renders join H by their F keys and R2–R6 run once.",
+  "code_check": "tools/probe_rules.py:1099-1107 _labels; tools/probe_rules.py:1149-1357 nq_decision returns state waiting_for_owner in both cases; nq_probe.py exits 3 (tools/nq_probe.py:182-235).",
+  "fold": "§16.8, after the disagreement bullet: add \"The decision is `waiting_for_owner` (no rule applied, no placement set, the setting unchanged) while an H item on which both large-v3 judges agree with each other but not with the label lacks `label_checked: true` (§16.7's label check), or while A > 0.02 (strictly) and a render of F where the judges differ has no owner label. With the labels in, the labelled renders join H under their F keys and R2–R6 are applied once, to the enlarged set.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "20. The turbo rule's placement",
+  "target": [
+   "16.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "Turbo is compared with large-v3 at the placement the rule decided, on the same (possibly enlarged) H with the same bootstrap; it isn't evaluated under R1 or while waiting; missing turbo data there means not_run or not_measurable and large-v3 stays.",
+  "code_check": "tools/probe_rules.py:1109-1147 _turbo at the decided placement; nq_decision skips it under R1 and waiting_for_owner.",
+  "fold": "§16.9: add \"Turbo is compared with large-v3 at the placement §16.8's rule decided, on the same (possibly enlarged) H and with the same bootstrap. It isn't evaluated under R1 or while the decision waits for the owner; missing turbo data at that placement makes it `not_run` or `not_measurable`, and large-v3 stays.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "21. Setting values",
+  "target": [
+   "16.4",
+   "6.7"
+  ],
+  "kind": "spec_change",
+  "summary": "§16.4 says nq_placement takes cpu_int8/gpu_fp16, but §6.7, §12 and settings.py say cpu/gpu; nq-probe.json keeps §16's names and nq_probe.py stores cpu or gpu (R1 stores cpu).",
+  "code_check": "settings.py:117 nq_placement cpu|gpu, default cpu; tools/nq_probe.py:78-79 SETTING_VALUES {'cpu_int8': 'cpu', 'gpu_fp16': 'gpu'}; tools/probe_rules.py:80 PLACEMENTS. Owner decision still open (followups-open.md:145).",
+  "fold": "§16.4, bullet \"The setting is `nq_placement`, with values `cpu_int8` and `gpu_fp16` and default `cpu_int8`\": replace with \"The setting is `nq_placement` (§6.7), with values `cpu` (the `cpu_int8` placement) and `gpu` (`gpu_fp16`), default `cpu`; `nq-probe.json` and §16.8's rule use the placement names, and `tools/nq_probe.py` maps them when it stores the setting\". In §16.8's table the `nq_placement` column header becomes \"Placement\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "22. Writing the setting (M0-PLAN D12)",
+  "target": [
+   "16.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "decide holds the app home's engine.lock while it opens the database and writes; if an engine holds the lock, the decision is recorded, nothing is written, and decide exits 1; a database that doesn't exist yet is created by the engine's own Database.",
+  "code_check": "tools/nq_probe.py:156-180 lifecycle.EngineLock around Database(paths.db_path) and settings.update_settings; EngineLockHeld → exit 1.",
+  "fold": "§16.8 **Output**: after \"which sets `nq_placement`\" add \". `tools/nq_probe.py decide` writes the setting only while holding the app home's engine lock (§4); while an engine runs, the decision is still recorded in `nq-probe.json`, the setting is left unchanged and the tool exits 1. A database that doesn't exist yet is created as a first engine start would.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "23. States of nq-probe.json",
+  "target": [
+   "16.8",
+   "1.5.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "nq-probe.json's state is decided (R2–R6), not_run (R1: 'recorded as not run') or waiting_for_owner; R6 also sets later_pass: true.",
+  "code_check": "tools/probe_rules.py:96 STATES = ('decided', 'not_run', 'waiting_for_owner'); nq_decision sets later_pass for R6.",
+  "fold": "§16.8 **Output**: add \"Its `state` is `decided` (R2–R6), `not_run` (R1) or `waiting_for_owner`; R6 also sets `later_pass: true`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "24. What decide reads",
+  "target": [
+   "16.8",
+   "17.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "decide reads nq-probe-data.json (schema 1, written by the window's steps) and the optional nq-owner-labels.json (schema 1) from the window folder; --window last-w<n> picks the latest date, then the latest continuation letter; exit codes 0 decided, 1 setting not stored (engine runs), 2 bad usage or data, 3 waiting for the owner.",
+  "code_check": "tools/nq_probe.py:5-20 usage; tools/nq_probe.py:72-79 DATA_FILE, LABELS_FILE, LAST_RE; tools/nq_probe.py:95-110 window resolution; tools/nq_probe.py:182-268 run/main exit codes.",
+  "fold": "§16.8 **Output**: add \"`tools/nq_probe.py decide --window <window id>|last-w<n>` reads the window folder's `nq-probe-data.json` (schema 1, written by the window's steps) and, if present, `nq-owner-labels.json` (schema 1, the owner's transcripts and label checks); `last-w<n>` is the latest date, then the latest continuation letter. Exit codes: 0 decided; 1 decided, but the setting wasn't stored because an engine runs; 2 bad usage or data, nothing written; 3 waiting for the owner.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "window-rules.md",
+  "item": "25. Smaller points (NQ probe)",
+  "target": [
+   "16.8",
+   "16.7"
+  ],
+  "kind": "spec_gap",
+  "summary": "The slowdown note fires when rtf_tts B ÷ A > 1.15 (strictly); a CPU judge that mapped libcuda.so or opened /dev/dxg gets a note but isn't an input to R1–R6; stability compares each word's text, start and end exactly.",
+  "code_check": "tools/probe_rules.py:94 SLOWDOWN_NOTE = 1.15; tools/probe_rules.py:1004-1018 _stability (text, start, end); tools/probe_rules.py:1020-1030 _no_cuda adds a note only.",
+  "fold": "§16.7 Measurements: in the stability bullet add \"(each word's text, start and end compared exactly)\"; in the confirmation bullet add \"A failed confirmation is recorded with a note; it isn't an input to R1–R6.\" §16.8, last bullet: replace \"Above 15% the note says so\" with \"When rtf_tts in run B ÷ run A exceeds 1.15, the note says so\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.4 Where the throwaway clone lives",
+  "target": [
+   "11.4"
+  ],
+  "kind": "spec_change",
+  "summary": "/tmp is a tmpfs emptied whenever the distro stops, so the clone lives in /var/tmp/vp-lyrebird-patch-<random>/; /var/tmp/vp-lyrebird-patch-current (and a /tmp alias re-made when missing) points at the newest; `path` prints it and `clean` removes all but the current clone.",
+  "code_check": "tools/lyrebird_patch.sh:8-13 usage; tools/lyrebird_patch.sh:56-58 CURRENT, TMP_ALIAS, CLONE_PREFIX=/var/tmp/vp-lyrebird-patch-; tools/lyrebird_patch.sh:228-230 links; tools/lyrebird_patch.sh:675-681 save-part, path and clean commands.",
+  "fold": "§11.4 **How it is made**: replace \"`/tmp/vp-lyrebird-patch-<random>/`\" with \"`/var/tmp/vp-lyrebird-patch-<random>/` (ext4 and persistent: WSL's `/tmp` is a tmpfs emptied whenever the distro stops)\" and add \"`/var/tmp/vp-lyrebird-patch-current` (and `/tmp/vp-lyrebird-patch-current`, re-made when missing) points at the newest clone; `tools/lyrebird_patch.sh path` prints it and `clean` removes every other clone.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.4 The throwaway environment (contents)",
+  "target": [
+   "11.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The throwaway environment is a Python 3.12 venv with lock.txt's pinned lines minus a deny list (the torch and CUDA stack and the model libraries only real mode imports) installed with uv pip install --no-deps, checked to import the engine's basics and not torch, and reused by later clones with the same filtered pins.",
+  "code_check": "tools/lyrebird_patch.sh:68 DENY_RE; tools/lyrebird_patch.sh:115-150 filter_lock and build_env (uv venv, pip install --no-deps, import check, torch must not import, keyed by a hash of python version + filtered pins).",
+  "fold": "§11.4 **How it is made**: replace \"(uv, from the clone's `engine/lock.txt`, leaving out what the fake suite doesn't import, such as torch)\" with \"(a Python 3.12 venv; `uv pip install --no-deps` of `engine/lock.txt`'s pinned lines minus a deny list: the torch and CUDA stack and the model libraries only real mode imports, such as audiocraft; checked to import the engine's basics and not torch; reused by later clones with the same filtered pins)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.4 The throwaway environment (its cache in ~/.cache)",
+  "target": [
+   "11.4",
+   "0",
+   "1.8.3"
+  ],
+  "kind": "code_followup",
+  "summary": "The throwaway environment is cached in ~/.cache/vp-lyrebird-patch/env-<hash>, and uv runs without §1.8.3's cache variables, though §0 rule 2 says nothing VoxPop runs lands in ~/.cache.",
+  "code_check": "tools/lyrebird_patch.sh:60 ENV_ROOT=${VP_LB_ENV_ROOT:-$HOME/.cache/vp-lyrebird-patch}; no UV_CACHE_DIR or XDG_CACHE_HOME is set (grep), so uv also uses ~/.cache/uv. §0 rule 2 lists VoxPop's places and says every tool gets §1.8.3's cache variables. Move ENV_ROOT and uv's cache under VoxPop's own places (e.g. the app home's cache, or /var/tmp beside the clone).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.4 test",
+  "target": [
+   "11.4",
+   "11.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "`test` runs the fake suite in the clone's engine/ with HOME, LYREBIRD_HOME and LYREBIRD_GPU_LEASE_DIR in a temporary run directory, --basetemp there, no bytecode, -p no:cacheprovider; it fails if the real lease directory or its lock file changed (identity, mtime, ctime: C10's backstop for child processes) or if the run wrote into the clone.",
+  "code_check": "tools/lyrebird_patch.sh:233-235 real_lease_dir; tools/lyrebird_patch.sh:237-239 fingerprint (stat only); tools/lyrebird_patch.sh:247-285 run_suite.",
+  "fold": "§11.4 **How it is made**: after \"with `PYTHONDONTWRITEBYTECODE=1` and `LYREBIRD_GPU_LEASE_DIR` set to a temporary directory\" add \"(`tools/lyrebird_patch.sh test`: `HOME`, `LYREBIRD_HOME`, the lease directory and pytest's `--basetemp` all in one temporary run directory, `-p no:cacheprovider`). As C10's backstop for child processes, the real lease directory and its lock file are fingerprinted with `stat` only (identity, mtime, ctime) before and after the run, and the command fails if either changed or if the run wrote into the clone.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.4 save-part <n> and the parts",
+  "target": [
+   "11.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The patch was made in parts docs/build/lyrebird-patch/part-<n>.diff: part n is the clone's tree against b9f631f plus parts 1..n−1, built in scratch git indexes (no commits), round-trip checked; prepare applies every saved part with CRLF stripped; save-part refuses out-of-order or changed parts; the parts' concatenation becomes the delivered diff.",
+  "code_check": "tools/lyrebird_patch.sh:20, 110-113 (lf_copy), 152-157 saved_parts, 300-330 cmd_save_part, 465 refusal; docs/build/lyrebird-patch/part-1..3.diff exist; patches/lyrebird-gpu-lease-v1.diff (4,170 lines) delivered by lb-patch-diff.",
+  "fold": "§11.4 **How it is made**: add \"`tools/lyrebird_patch.sh` (`prepare`, `test`, `save-part <n>`, `path`, `clean`) makes it in parts, `docs/build/lyrebird-patch/part-<n>.diff`: part n is the clone's working tree against `b9f631f` plus parts 1..n−1, built in scratch git indexes so the clone gets no commits, binary-safe and checked by a round trip. `prepare` applies the saved parts in order (CR stripped); `save-part` refuses when a later part exists or an earlier one changed. The parts' concatenation, with the cover text, is the delivered diff.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.2 config.py: Paths.gpu_lease_dir",
+  "target": [
+   "11.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "LyreBird's Paths gains gpu_lease_dir: Path | None = None with a lease_dir property (None means <app home>/tmp/fake-gpu-lease), so a hand-built Paths in a test never names the real directory; only default_paths(fake=False) resolves the real one.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:396-404 gpu_lease_dir/lease_dir; :412-444 default_paths(..., fake) resolving it.",
+  "fold": "§11.2 table, row `config.py`: replace \"`Paths.gpu_lease_dir`; `default_paths()` resolves it\" with \"`Paths.gpu_lease_dir: Path | None = None` and a `lease_dir` property (None means `<app home>/tmp/fake-gpu-lease`, so a hand-built `Paths` never names the real directory); only `default_paths(fake=False)` resolves the real one\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.1 item 7: where LYREBIRD_GPU_LEASE_DIR is refused",
+  "target": [
+   "11.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "default_paths() accepts the override in any mode but refuses a relative path or one naming the real directory (same realpath, inside it, or same (st_dev, st_ino)); real mode's refusal is in __main__.resolve_paths() right after argument parsing (LB_ERROR code startup); GpuLease refuses the real directory in fake mode and accepts only it in real mode.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:303-366 __main__.resolve_paths; :367-447 config.default_paths checks; gpu_lease.py fake/real checks in the same diff (:448 onward).",
+  "fold": "§11.1 item 7: replace \"`LYREBIRD_GPU_LEASE_DIR` is accepted only with `--fake` or in tests\" with \"`LYREBIRD_GPU_LEASE_DIR` is accepted only with `--fake` or in tests: a real engine refuses it right after argument parsing, before any folder, sweep or pidfile (`LB_ERROR` code `startup`), and any mode refuses a relative path or one that names the real directory (the same `realpath`, a path inside it, or the same `(st_dev, st_ino)`); `GpuLease` checks again (fake: never the real directory; real: only it)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.2 conftest.py: a check that the real one is never opened",
+  "target": [
+   "11.2",
+   "11.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The check is a session audit hook (sys.addaudithook) that refuses any audited open or change under the real lease directory (checked lexically, through symlinked parents and a final symlink) plus an autouse fixture real_gpu_lease_guard that fails a test that touched it; stat isn't audited; children are covered by construction and the tool's fingerprint; about 50 lines, not 15.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:2553-2654 engine/tests/conftest.py (_audit_real_lease, sys.addaudithook at :2631, real_gpu_lease_guard at :2635); the diff adds 57 lines to conftest.py.",
+  "fold": "§11.2 table, row `engine/tests/conftest.py`: replace \"`paths` uses a temporary lease directory; a check that the real one is never opened | ~15\" with \"`paths` uses `<tmp>/lease`; a session audit hook (`sys.addaudithook`) refuses, before it happens, any audited open or change under the real directory (followed through symlinks; `stat` stays allowed), and the autouse fixture `real_gpu_lease_guard` fails a test that touched it. Child processes are covered by construction and by §11.4's before/after fingerprint | ~55\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§10.2.3 and §11.3 C2: note bytes",
+  "target": [
+   "10.2.3",
+   "11.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "VoxPop writes notes with json.dumps' default separators, LyreBird with compact JSON (the bytes of VoxPop's sister fixtures); both readers parse JSON, so interop never depends on spacing.",
+  "code_check": "engine/voxpop_engine/lease.py:406 json.dumps(self.fields()) (default separators); engine/tests/fixtures/lease/sister_holder.json and sister_waiter.json are compact; patches/lyrebird-gpu-lease-v1.diff:661 LyreBird writes separators=(',', ':').",
+  "fold": "§10.2.3, after \"v1 writers write exactly these seven fields; readers ignore unknown ones (§1.4.2).\" add \"A note is one JSON object; writers may differ in spacing (VoxPop writes `json.dumps`' default separators, LyreBird compact JSON), and a reader parses it and never compares bytes. C2's byte fixtures are each app's own output.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§10.3.4 and §10.3.7 in gpu_lease.py: same rules as VoxPop's lease.py",
+  "target": [
+   "10.3.4",
+   "10.3.7",
+   "11.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "LyreBird's gpu_lease.py follows VoxPop's lease.py (lease-locking's decisions): live holder notes for turn-taking, re-identification, cancel before the first try, no timeout, waits off the event loop, an own-OFD overlap logged then waited; the short-section turn-taking refinement stays the owner's call.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:448-1232 gpu_lease.py; the rules are §10.3.4, §10.3.7 and §10.3.2's arbiter_overlap, which §10's preamble and §11.1 make LyreBird's contract too. The finer acquire rules are lease-locking's errata (another unit); the turn-taking refinement is open (followups-open.md:140).",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.1 item 3 and §10.9.5: settle() lives in gpu_lease.py",
+  "target": [
+   "11.1",
+   "10.9.5"
+  ],
+  "kind": "already_in_spec",
+  "summary": "LyreBird's settle() is standard library only in gpu_lease.py, uses gpu.query_gpu, waits to the 120 s deadline when flat but not released (no guard), then warns and returns not_released; three failed readings give not_measurable; the caller releases afterwards.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:1181-1227 Settle and settle() (not_released, not_flat, not_measurable). SPEC §11.1 item 3 and §11.2's gpu_lease.py row already say this (\"Settle uses LyreBird's own `gpu.query_gpu` and §10.9.5's flat and released rules with the 120 s deadline … at the deadline it logs a warning and releases\"); §10.9.5 step 6 covers failed readings.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§10.2.2 in LyreBird: start-up checks",
+  "target": [
+   "11.1",
+   "10.2.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "LyreBird runs §10.2.2's checks on the first open of the lease (fake mode too, against the fake directory), also removes stale .part files and its own stale waiter note; a failure raises LeaseError, which fails the worker start and so the job, because LyreBird has no paused lane; the replaced-lock notice names LyreBird first.",
+  "code_check": "patches/lyrebird-gpu-lease-v1.diff:868 GpuLease.check(); :529-531 REPLACED message; :2027-2033 worker_client raises WorkerError('lease', …) when the lease can't be opened.",
+  "fold": "§11.1 item 1: add \"LyreBird runs §10.2.2's checks on its first open of the lock file (in fake mode against the fake directory), and removes stale `.part` files and its own stale waiter note. Having no paused lane, it fails the worker start, and so the job, with the check's message (the replaced-file message names LyreBird first).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "lb-patch-lease.md",
+  "item": "§11.2 sizes",
+  "target": [
+   "11.2"
+  ],
+  "kind": "spec_change",
+  "summary": "test_gpu_lease.py is about 860 lines against the estimate of about 250 (it also covers start-up checks, note validity, poll gaps, holder reports, turn-taking limits and settle; part 2 adds C7–C9); the other estimates also differ from the delivered diff.",
+  "code_check": "Added lines per file in patches/lyrebird-gpu-lease-v1.diff (counted): gpu_lease.py 779, config.py 29, __main__.py 22, worker_client.py 526, gpu_worker.py 223, scheduler.py 28, conftest.py 57, test_gpu_lease.py 861, test_worker_fake.py 501, docs/SPEC.md 118, and test_scheduler.py 52 (a file §11.2 doesn't list).",
+  "fold": "§11.2 table: rename the column \"Size (estimate)\" to \"Added lines (delivered diff)\" and set: `gpu_lease.py` ~780; `config.py` ~30; `__main__.py` ~20; `worker_client.py` ~530; `gpu_worker.py` ~220; `scheduler.py` ~30; `conftest.py` ~55; `test_gpu_lease.py` ~860 (C1–C6 and C10, plus start-up checks, note validity, poll gaps, holder reports, turn-taking limits and settle); `test_worker_fake.py` ~500 (C7–C9); `docs/SPEC.md` ~120; add a row `engine/tests/test_scheduler.py` (the job phase while waiting) ~50, and drop \"Nothing else changes\" to match.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3, §15.12: where the module lives",
+  "target": [
+   "15.3",
+   "8.15",
+   "19"
+  ],
+  "kind": "spec_change",
+  "summary": "SPEC puts the patches in voxpop_engine/hosts/chatterbox_patches.py; it is voxpop_engine/backends/chatterbox_patches.py (as §8.15 says), a worker-side module with only the standard library and voxpop_engine at module level; torch, chatterbox and perth are imported inside functions or passed in.",
+  "code_check": "engine/voxpop_engine/backends/chatterbox_patches.py exists (895 lines; PATCH_VERSION at :56); §19's module map already lists backends/chatterbox_patches.py (19.md:23); no hosts/ package exists.",
+  "fold": "§15.3, bullet \"The patch set's version is `PATCH_VERSION = \"chatterbox-parity-1\"` in `voxpop_engine/hosts/chatterbox_patches.py`\": replace the path with \"`voxpop_engine/backends/chatterbox_patches.py`, a worker-side module (§8.15): only the standard library and `voxpop_engine` at module level, with torch, chatterbox and perth imported inside functions or passed in\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.12 T0: a text over 350 is refused by the engine",
+  "target": [
+   "15.8",
+   "15.12",
+   "6.9"
+  ],
+  "kind": "spec_change",
+  "summary": "The worker side covers the host's 1,000-character backstop and the declared 350; the engine-side 350 refusal was left to pipeline-flow, which built it in the scheduler with code text_too_long, where §15.8 still says bad_request.",
+  "code_check": "scheduler.py:761-765 refuses len > registry.capability_facts(...)['safe_chars'] with LineError('text_too_long', field='text', limit_chars=limit); routes/booth.py:31 maps it to 400; chatterbox_patches.py:99, 559-570 HOST_MAX_CHARS = 1000 and check_text. §6.9 already lists 400 text_too_long; §15.8 says bad_request.",
+  "fold": "§15.8 table, row \"Safe call length\": replace \"a longer text is refused with `bad_request` and `details` `{\"field\": \"text\", \"limit_chars\": 350}`\" with \"a longer text is refused by the engine with 400 `text_too_long` (§6.9) and `details` `{\"field\": \"text\", \"limit_chars\": 350}`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.12 T0: manual_seed is the call immediately before generate",
+  "target": [
+   "15.4",
+   "15.12"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The patches module provides seeded_generate and parity_generate (tested against stubs); the adapter must call parity_generate, which keeps the order P7's model.conds, no_grad, manual_seed, generate.",
+  "code_check": "chatterbox_patches.py:744-754 seeded_generate; chatterbox_patches.py:867-895 parity_generate; backends/chatterbox.py:494 the adapter calls cp.parity_generate. §15.4 steps 3–4 already give this order; the unit split isn't a SPEC matter.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P5: GenerationCancelled",
+  "target": [
+   "15.4",
+   "15.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "GenerationCancelled is a subclass of protocol.CommandCancelled with at='section', so if the adapter lets it through, the host loop's own handler synchronises and answers cancelled.",
+  "code_check": "chatterbox_patches.py:128-147 class GenerationCancelled(CommandCancelled).",
+  "fold": "§15.4, bullet \"`GenerationCancelled` is caught, the GPU is synchronised, and the call reports cancelled (§8).\": add \"`GenerationCancelled` is a `protocol.CommandCancelled` with `at: \"section\"`, so the host loop's handler for any cancelled command does this.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P5: the host's cancel flag",
+  "target": [
+   "15.3",
+   "15.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The hook finds the current call through a CallWatch held in a ContextVar (should_stop is the host's flag; on_step can turn ctx.step()'s CommandCancelled into GenerationCancelled); 0.1.7 builds a new backend in every T3.inference, so every call gets a fresh hook; the cancel check runs before a step is counted.",
+  "code_check": "chatterbox_patches.py:161-240 CallWatch, watching, current_watch; chatterbox_patches.py:247-322 TokenHook; chatterbox_patches.py:434-449 _init_with_token_hook (fresh hook per T3HuggingfaceBackend).",
+  "fold": "§15.3 table, row P5, VoxPop column: add \"The hook finds its call through a `CallWatch` held in a `ContextVar` (0.1.7 builds a new `T3HuggingfaceBackend`, so a new hook, in every `T3.inference`). The cancel check runs before a step is counted, so `speech_tokens` counts only tokens actually sampled.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P5: runs",
+  "target": [
+   "15.4",
+   "15.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "0.1.7 passes the previously sampled token to the hook (the start token at step 0), so the last sampled token is never seen and a runaway to a cap of N shows max_token_run N−1; VoxPop counts runs incrementally with no 50-token window and keeps the call's overall maximum; it logs once when a run reaches 10 and once when it ends or the call ends.",
+  "code_check": "chatterbox_patches.py:72 RUN_LOG_THRESHOLD = 10; chatterbox_patches.py:198-220 CallWatch.max_token_run; chatterbox_patches.py:247-322 TokenHook run counting and logging.",
+  "fold": "§15.4 table, row `max_token_run`: replace \"the longest same-token run the hook saw\" with \"the longest same-token run the hook saw in the whole call (no 50-token window, unlike ChapterStream's watcher). The hook sees the previously sampled token (the start token at step 0), so the last sampled token is never seen: a runaway to a cap of N shows N − 1\". §15.3 row P5: \"logs same-token runs of 10 or more (log only)\" becomes \"logs a same-token run once when it reaches 10 and once when it ends, or is still going when the call ends (log only)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P3: positional output_attentions",
+  "target": [
+   "15.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "VoxPop's P3 also replaces output_attentions when it is passed positionally (position from the original signature); 0.1.7 always passes it by keyword, so parity is unchanged.",
+  "code_check": "chatterbox_patches.py:379-389 _positional_index; chatterbox_patches.py:391-404 _forward_without_attentions.",
+  "fold": "§15.3 table, row P3, VoxPop column: replace \"once per process, at class level\" with \"once per process, at class level; it also replaces `output_attentions` passed positionally (0.1.7 passes it by keyword, so parity is unchanged)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P4",
+  "target": [
+   "15.3"
+  ],
+  "kind": "spec_change",
+  "summary": "P4 copies ChapterStream's condition exactly: it applies only when text_tokens is not None and max_new_tokens is truthy, both passed by keyword; text_tokens.shape[-1] already counts the start and stop tokens, and the CFG copy is on the batch axis, so it doesn't change the count.",
+  "code_check": "chatterbox_patches.py:406-411 capped_max_new_tokens; chatterbox_patches.py:413-432 _inference_capped (keyword-only, None/falsy checks).",
+  "fold": "§15.3 table, row P4, VoxPop column: replace \"`text_tokens.shape[-1]` as passed, with the CFG copy and the start and stop tokens\" with \"`text_tokens.shape[-1]` as passed, which counts the start and stop tokens (the CFG copy is on the batch axis and doesn't change it); applied only when `text_tokens` is not None and `max_new_tokens` is truthy, both passed by keyword, as in ChapterStream\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P3–P5: once per process, idempotent",
+  "target": [
+   "15.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "Each wrapper carries __voxpop_patch__ = 'chatterbox-parity-1/<id>' (a second install sees it and leaves the method alone), keeps the original as __voxpop_original__ and __wrapped__, and all three targets are checked first (target_problems): any problem raises PatchError and patches nothing.",
+  "code_check": "chatterbox_patches.py:111-112 _MARK and _ORIGINAL; chatterbox_patches.py:324-378 _mark, target_classes, target_problems, _wrap; chatterbox_patches.py:451-481 install_class_patches/installed_patches.",
+  "fold": "§15.3, bullet \"Patches are applied once per process, are idempotent, and P3–P5 keep a reference to the original method\": add \"Each wrapper is marked `__voxpop_patch__ = \"<PATCH_VERSION>/<id>\"` and keeps the original as `__voxpop_original__` and `__wrapped__` (so `inspect.signature` still shows 0.1.7's parameters); a marked method is left alone. All three targets are checked first (each exists, takes its keyword and carries no other patch version); any problem raises `PatchError` and nothing is patched.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P2",
+  "target": [
+   "15.3",
+   "15.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The load also fails when perth can't be imported or the model's watermarker has no perth_net (a dummy watermarker); watermark_device is the device type read back after the move ('cuda' for cuda:0).",
+  "code_check": "chatterbox_patches.py:508-522 require_perth; chatterbox_patches.py:524-548 _device_type and watermarker_to_device.",
+  "fold": "§15.3 table, row P2, VoxPop column: replace \"The load fails if `perth.PerthImplicitWatermarker` is `None`\" with \"The load fails if perth can't be imported, `perth.PerthImplicitWatermarker` is `None`, or the model's watermarker has no `perth_net`\"; §15.4 table, row `tf32`, `watermark_device`: add \"(`watermark_device` is the device type read back after the move)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.3 P7 and §8.7.3: two caches",
+  "target": [
+   "15.3",
+   "8.7.3"
+  ],
+  "kind": "spec_change",
+  "summary": "There are two caches: the host's per-model LRU keyed by voice_key, and P7's ConditionalsCache keyed by (model key, SHA-256 of the file's bytes as the host reads them), whose entries belong to voice keys so forget_voice frees them; voice.prepare carries no exaggeration, so prepare uses 0.5, and 0.1.7's generate rebuilds conds.t3 for each call's own exaggeration.",
+  "code_check": "chatterbox_patches.py:95 DEFAULT_EXAGGERATION = 0.5; chatterbox_patches.py:623-628 reference_sha256; chatterbox_patches.py:670-742 ConditionalsCache (release(voice_key)); backends/chatterbox.py:433 forget_voice.",
+  "fold": "§15.3 table, row P7, VoxPop column: replace \"`voice.prepare` (§8) runs `prepare_conditionals(<file>, exaggeration=<the voice's value>)` and keeps the result\" with \"`voice.prepare` (§8) runs `prepare_conditionals(<file>, exaggeration=0.5)` (the command carries no exaggeration; 0.1.7's `generate` rebuilds `conds.t3` for each call's own value, so output doesn't change) and keeps the result in P7's cache, keyed by (model key, SHA-256 of the file as read) and owned by the voice keys that use it, so evicting a voice from the host's per-voice LRU (§8.7.3) frees it\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.4 conds_cache_hit",
+  "target": [
+   "15.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "conds_cache_hit is true unless this generate is the first to use conditionals the latest voice.prepare computed; the built-in voice is always a hit.",
+  "code_check": "chatterbox_patches.py:630-645 PreparedConds.fresh; chatterbox_patches.py:656-667 activate_conds returns not fresh and clears it; chatterbox_patches.py:700-713 a prepare hit clears fresh, a miss sets it.",
+  "fold": "§15.4 table, row `conds_cache_hit`: replace \"whether P7 reused cached conditionals\" with \"false only for the first generate that uses conditionals a `voice.prepare` has just computed; true otherwise, the built-in voice always\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "The built-in voice",
+  "target": [
+   "15.3",
+   "15.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The built-in conditionals are captured at load as P7's entry (model key, 'builtin'); a generate without a voice and S3's warm-up activate them; a model that loads without built-in conditionals fails the load, because the registry declares default_voice: true.",
+  "code_check": "chatterbox_patches.py:647-655 builtin_conds; chatterbox_patches.py:656-667 activate_conds; chatterbox_patches.py:763-764 warm_up activates them.",
+  "fold": "§15.4 step 3: add \"A call with `voice_key: null` uses the built-in conditionals, captured at load as P7's entry `(model key, \"builtin\")` (an earlier voice leaves `model.conds` pointing at itself, so they are set again). A model that loads without built-in conditionals fails its load, because the registry declares `default_voice: true`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "S3, the warm-up",
+  "target": [
+   "15.3",
+   "15.9"
+  ],
+  "kind": "spec_change",
+  "summary": "A failed warm-up fails the load (ChapterStream swallowed it); the warm-up is unseeded; chatterbox-mtl-v2 is warmed up too (registry warmup: true), with language_id='en', though ChapterStream never warmed V2; a cancelled load stops it at the next token.",
+  "code_check": "chatterbox_patches.py:755-772 warm_up (WARMUP_LANGUAGE for models with language_id, under a CallWatch, no seed, errors propagate); backends/chatterbox.py:380 the load records warmup_s.",
+  "fold": "§15.3 table, row S3, VoxPop column: replace \"inside `load`, under the lease. Seeded calls make it irrelevant to output\" with \"inside `load`, under the lease, unseeded (seeded calls make it irrelevant to output). A failed warm-up fails the load, so an OOM or CUDA error shows at the load (ChapterStream swallowed it); a cancelled `load` stops it at the next token. `chatterbox-mtl-v2` warms up too, with `language_id=\"en\"`\". §15.9, first bullet: replace \"P1–P4, P7, S1–S3\" with \"P1–P4, P7, S1, S2, and S3's warm-up, which ChapterStream never ran for V2\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.5, S2: a null seed is refused at the host",
+  "target": [
+   "15.5",
+   "8.7.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A null seed is refused at the host too (bad_request, field seed), never replaced by a random one; the range is 0 to 2^32 − 1.",
+  "code_check": "chatterbox_patches.py:572-583 check_seed. §15.5 already says every call is seeded and the seed is never null, in 0–4,294,967,295; §8.7.4 allows null only for a model whose seed is null.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§0 rule 3, refused and never clamped",
+  "target": [
+   "15.4",
+   "15.7",
+   "0"
+  ],
+  "kind": "spec_gap",
+  "summary": "The host checks the parameters again with ModelInfo.validate_params and refuses (bad_request, details {field: params, param: <key>}), never clamps; all six sampler values are always passed, so chatterbox's own defaults never apply; P6 (cfg_weight 0 → 1e-4 on chatterbox-en) is the one documented change, recorded with a note.",
+  "code_check": "chatterbox_patches.py:585-609 generate_kwargs (validate_params, all six values); chatterbox_patches.py:76, 550-557 CFG_EPSILON and cfg_weight_applied; chatterbox_patches.py:835-853 call_notes.",
+  "fold": "§15.4 step 1: add \"The host checks the parameters again against the ParamSpec (§15.7): an out-of-range value is `bad_request` with `details` `{\"field\": \"params\", \"param\": <key>, …}`, never clamped. All six sampler values are always passed, so the library's own defaults (`min_p` 0.05, `top_p` 1.0) never apply; P6's mapping of `cfg_weight` 0 to `1e-4` is the one change, recorded in `notes`.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "§15.4, the multilingual model",
+  "target": [
+   "15.4",
+   "15.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "P4 still applies to chatterbox-mtl-v2 at class level as in ChapterStream; P5 doesn't (it has an analyser), so V2's speech_tokens, hit_token_cap and max_token_run are null.",
+  "code_check": "chatterbox_patches.py:434-449 the hook is installed only when alignment_stream_analyzer is None; chatterbox_patches.py:198-210 CallWatch returns None without steps; chatterbox_patches.py:816-833 engine_telemetry.",
+  "fold": "§15.4, bullet \"`chatterbox-mtl-v2` has an alignment analyser, so P5's hook isn't installed\": add \"; P4 still applies, and a V2 call's `speech_tokens`, `hit_token_cap` and `max_token_run` are null\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "chatterbox-patches.md",
+  "item": "Extras added",
+  "target": [
+   "15.4",
+   "8.9.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "§15.4's engine block gains patch_version; call_notes gives §8.9.3's notes strings (e.g. 'max_new_tokens capped 1000 → 200'); the adapter's §8.9.3 precision under P1 is 'fp32_tf32'.",
+  "code_check": "chatterbox_patches.py:103 PRECISION = 'fp32_tf32'; chatterbox_patches.py:106-109 ENGINE_TELEMETRY_FIELDS; chatterbox_patches.py:816-853 engine_telemetry and call_notes; backends/chatterbox.py:306, 508-512. The engine block still doesn't reach tts.generate's done (gpu_worker.py:648-655 sends notes but no engine), an open follow-up (followups-open.md:43).",
+  "fold": "§15.4 step 6 table: add a row \"`patch_version` | `PATCH_VERSION` (§15.3)\"; after the table add \"The host's `notes` (§8.9.3) say what the patches changed, e.g. \"max_new_tokens capped 1000 → 200\", and its `precision` is `fp32_tf32` (P1).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "1. §17.2's nvidia-smi probes in a non-gpu unit",
+  "target": [
+   "17.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The baseline's nvidia-smi.exe -q, --query-gpu and WSL nvidia-smi probes ran in a unit marked non-gpu: they are NVML reads with no CUDA context, lease, model or change to the card, so no idle check was needed.",
+  "code_check": "tools/gpu_window.py machine-baseline (usage at tools/gpu_window.py:11-12) runs §17.2's commands; SPEC §17.2 already says \"Read-only, with no CUDA and no window needed\" and lists these queries. The unit's gpu/non-gpu label is M0-PLAN's, not SPEC's.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "2. §17.2 CUDA sysmem fallback policy: no owner reading",
+  "target": [
+   "17.2"
+  ],
+  "kind": "spec_change",
+  "summary": "Without the owner's reading the check is not_measurable with its reason; nothing guesses or provokes it. NVAPI's driver-settings (DRS) interface could read it (NVIDIA Profile Inspector does), so 'no command reads it' isn't strictly true, but VoxPop adds no third-party tool for it.",
+  "code_check": "tools/gpu_window.py:2286-2310 sysmem_value/_sysmem_entry and :2356-2382 collect_baseline (not_measurable without --sysmem-fallback); :1956 asks for it. The owner's reading is still open (followups-open.md:142).",
+  "fold": "§17.2 table, row \"CUDA sysmem fallback policy\": replace \"no command reads it: the owner reads NVIDIA Control Panel\" with \"no built-in command reads it (NVAPI's driver-settings interface can, through a third-party tool, which VoxPop doesn't add): the owner reads NVIDIA Control Panel\" and add \"given to `machine-baseline --sysmem-fallback TEXT`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "3. §17.2 'raw output' and the owner's privacy",
+  "target": [
+   "17.2",
+   "5.4.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "nvidia-smi -q lists every process with a context (26, with full paths, some under C:\\Users\\<user>); the note keeps them raw, with the GPU UUID, because §5.4.4's filter covers secrets, not identifiers; the owner may trim the list before sharing the repo.",
+  "code_check": "docs/research/2026-12-10-machine-baseline.md keeps the raw output; the redaction filter replaced nothing. Owner step still listed (followups-open.md:144).",
+  "fold": "§17.2, last paragraph: after \"through §5's redaction filter\" add \". Identifiers that aren't secrets, such as `nvidia-smi -q`'s process paths and the GPU UUID, are kept raw; the owner may trim them before sharing the repository.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "4. PLAN §5.4 vs reality: CUDA 12.8",
+  "target": [
+   "PLAN 5.4",
+   "17.2"
+  ],
+  "kind": "spec_change",
+  "summary": "PLAN §5.4 says 12.8 and 13.3 are already at /usr/local so ZONOS3 needs no system change, but /usr/local/cuda-12.8 has no nvcc (cuda-nvcc-12-8 isn't installed: only 12.x runtime libraries, cicc and tools); the only compiler is nvcc 13.3.33 and /usr/local/cuda points to 13.3.",
+  "code_check": "Recorded with its read-only commands in docs/research/2026-12-10-machine-baseline.md:1524 onward (\"Reading (added by hand, not tool output)\"); docs/PLAN.md:364-365 still says \"12.8 and 13.3 already at `/usr/local`, so ZONOS3 needs no system change\"; setup/envs/zonos3/ggml-build.json toolchain.cuda_home = /usr/local/cuda-13.3. The PLAN fix is still listed (followups-open.md:132-133).",
+  "fold": "PLAN §5.4, bullet \"**CUDA toolkits in WSL:** 12.8 and 13.3 already at `/usr/local`, so ZONOS3 needs no system change.\": replace with \"**CUDA toolkits in WSL:** `/usr/local/cuda-12.8` holds the 12.x runtime libraries, `cicc` and the debugging tools but no `nvcc` (`cuda-nvcc-12-8` isn't installed); the only compiler is nvcc 13.3.33 (`cuda-toolkit-13-3`), and `/usr/local/cuda` points to 13.3 (machine baseline, `docs/research/2026-12-10-machine-baseline.md`).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "5. PLAN §5.4's reading of the LiveKernelEvent entries: confirmed",
+  "target": [
+   "PLAN 5.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Not an erratum: the LiveKernelEvent entries come in identical bursts about every four hours (Windows Error Reporting re-sending queued reports), as PLAN §5.4 reads them; the real GPU faults on record are nvlddmkm events (an Id 13 burst on 2026-07-11, an Id 153 on 2026-09-25).",
+  "code_check": "docs/PLAN.md:373-375 already reads them as Windows re-sending the old report; the note (docs/research/2026-12-10-machine-baseline.md:630-766) shows the nvlddmkm Id 13 lines of 2026-07-11.",
+  "fold": "",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "6. A hand-written section in a generated note",
+  "target": [
+   "17.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "The tool's record stays exactly as written; the reading, the comparison with PLAN §5.4 and extra read-only commands go in a final section marked 'added by hand, not tool output', which machine-baseline --force on the same UTC day would drop.",
+  "code_check": "docs/research/2026-12-10-machine-baseline.md:1524 \"## Reading (added by hand, not tool output)\"; tools/gpu_window.py:2588 refuses to overwrite without --force.",
+  "fold": "§17.2, last paragraph: add \"The tool's record is never edited by hand; a reading or extra read-only commands go in a final section marked \"added by hand, not tool output\" (lost if `--force` rewrites the note).\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "7. The test command can pass only once per UTC day",
+  "target": [
+   "17.2",
+   "17.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The note is named by the UTC date and a second run that day is refused with exit 2 (note_exists) by design; --out <file> writes elsewhere and --force rewrites the note.",
+  "code_check": "tools/gpu_window.py:8-12 usage ([--out FILE] [--force]); tools/gpu_window.py:186 Refused exits 2; tools/gpu_window.py:2588 Refused('note_exists', …).",
+  "fold": "§17.2, last paragraph: add \"`gpu_window.py machine-baseline` refuses (exit 2, `note_exists`) when that UTC day's note already exists; `--out <file>` writes elsewhere and `--force` rewrites the note.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "machine-baseline.md",
+  "item": "8. PLAN §5.4's disk figures give no unit",
+  "target": [
+   "PLAN 5.4",
+   "17.2"
+  ],
+  "kind": "spec_change",
+  "summary": "'557 GB on 2026-12-08' could be GB or GiB; the note gives both: C: had 516.5 GB (481.1 GiB) free on 2026-12-10.",
+  "code_check": "docs/research/2026-12-10-machine-baseline.md:1086 \"C: free 481.1 GiB of 1,906.1 GiB (516525146112 of 2046705004544 bytes)\"; docs/PLAN.md:367 still \"562 GB free on C: (557 GB on 2026-12-08 …)\".",
+  "fold": "PLAN §5.4, bullet \"**Disk:**\": replace \"562 GB free on C: (557 GB on 2026-12-08, after the model downloads)\" with \"516.5 GB (481.1 GiB) free on C: on 2026-12-10 (machine baseline; GB = 10⁹ bytes)\". §17.2 table, row Disk: add \"(free space in both GB and GiB)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-spike-zonos3-ggml.md",
+  "item": "1. §17.5 prep 3 / the ggml row: CUDA 13.3, not 12.8",
+  "target": [
+   "17.5",
+   "14.1"
+  ],
+  "kind": "spec_change",
+  "summary": "12.8's nvcc can't compile on glibc 2.43, so the ggml server was built with CUDA 13.3 and links libcudart.so.13 and libcublas.so.13; the spike takes the server's LD_LIBRARY_PATH and PATH from ggml-build.json's toolkit (build_cuda_home, else toolchain.cuda_home), while the lock's host_env still sets CUDA_HOME=12.8, which the C++ server doesn't read.",
+  "code_check": "setup/envs/zonos3/ggml-build.json toolchain.cuda_home = /usr/local/cuda-13.3; tools/spike/spike_zonos3.py:78 GGML_BUILD, :563-576 the build's toolkit, :578-592 ggml_server_argv (LD_LIBRARY_PATH=<13.3>/lib64); docs/research/2026-12-16-gpu-window-2.md:117-119 records it.",
+  "fold": "§17.5 **Before the window** step 3: replace \"with CMake, the CUDA 12.8 toolkit (`/usr/local/cuda-12.8`), CUDA architecture 120 and at most 4 parallel jobs\" with \"with CMake, the CUDA 13.3 toolkit (`/usr/local/cuda-13.3`: 12.8's has no `nvcc` here, and its nvcc can't compile on glibc 2.43), CUDA architecture 120 and at most 4 parallel jobs, recorded in `setup/envs/zonos3/ggml-build.json`. The server runs with that toolkit's `lib64` on its `LD_LIBRARY_PATH` and its `bin` on `PATH`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-spike-zonos3-ggml.md",
+  "item": "2. §17.5 the ggml row: the highest-precision GGUF the snapshot ships",
+  "target": [
+   "17.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The pinned snapshot ships one backbone, backbone-ptq.gguf (plus a speech-edit variant, left out), with no f16 or q8_0; the spike runs backbone-ptq.gguf, and a higher-precision backbone would need a conversion, M4's.",
+  "code_check": "tools/spike/spike_zonos3.py:546-562 ggml_backbone picks the ptq backbone; docs/research/2026-12-16-gpu-window-2.md:119 (\"Backbone `ptq` (0.58 GiB), the only…\").",
+  "fold": "§17.5 table, row `spike_zonos3_ggml`: after \"with the highest-precision GGUF that Zyphra's snapshot ships in `gguf/`\" add \"(at the pinned snapshot that is `backbone-ptq.gguf`, the only backbone; the speech-edit variant is left out, and a higher-precision backbone would need a conversion, M4's)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-spike-zonos3-ggml.md",
+  "item": "3. §17.5 'the same requests' and the memory ratio",
+  "target": [
+   "17.5",
+   "17.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "zonos3-server takes no memory ratio, so the ggml spike starts once: memory_ratio and vram_preallocated are null in its record, and its allocation is the device-wide delta (12,398 MiB at its default 8 batch slots); sizing it (--batch, --max) is M4's.",
+  "code_check": "tools/spike/spike_zonos3.py:533 memory_ratio only for the CUDA server; :755 result server fields; docs/research/2026-12-16-gpu-window-2.md:33 \"12,398 MiB device delta (8 slots)\".",
+  "fold": "§17.5 table, row `spike_zonos3_ggml`: after \"the same requests\" add \"; one start, since `zonos3-server` takes no memory ratio (its record's `memory_ratio` and `vram_preallocated` are null; its allocation is the device-wide delta at its default 8 batch slots, and sizing `--batch`/`--max` is M4's)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-spike-zonos3-ggml.md",
+  "item": "4. §17.5 Records: the warm-up includes the reference encoders' lazy load",
+  "target": [
+   "17.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "The ggml server loads its SSL teacher and ZAC reference encoder on the first cloned request and unloads them after 60 s idle (--reference-idle-unload), so warmup_s includes that load and ram_steady_mb was measured after the unload; recorded as measured, and M4 decides whether to pin the encoders.",
+  "code_check": "tools/spike/spike_zonos3.py:813 warmup_s; the window's server.log records \"reference encoder unloaded after 60s idle\" (docs/research/2026-12-16-gpu-window-2.md:117-125).",
+  "fold": "§17.5 **Records**: add \"For the ggml-CUDA server, `warmup_s` includes the reference encoders' lazy load on the first cloned request, and `ram_steady_mb` is measured after its 60 s idle unload (`--reference-idle-unload`); whether to pin them for long jobs is M4's.\"",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-spike-zonos3-ggml.md",
+  "item": "5. §17.6 the verdict stays provisional",
+  "target": [
+   "17.6"
+  ],
+  "kind": "superseded",
+  "summary": "The ggml spike's record said works, provisional: true, intelligibility pending, because §17.6's WER bar is judge's, which belonged to w2-wrapup.",
+  "code_check": "Superseded by w2-wrapup: judge ran (WER 0.0, CER 0.0) and the verdict is works with provisional: false (docs/research/2026-12-16-gpu-window-2.md:275, 296, 301). The provisional/judge split itself is window2-steps' and w2-wrapup's to fold.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "1. §14.1 / §14.4: cu130 torch needs a second index",
+  "target": [
+   "14.4",
+   "14.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "setup-engine.sh now reads env.lock.json's indexes and index_strategy (lock, venv and pip sync); qwen3tts lists PyPI then the PyTorch cu130 index with unsafe-best-match, because the +cu130 local versions exist only on the PyTorch index (every hash is still enforced at sync); envs without indexes keep PyPI and first-index.",
+  "code_check": "setup/setup-engine.sh:114-120 index_args (used at :223, :239, :301); setup/envs/qwen3tts/env.lock.json indexes [pypi, download.pytorch.org/whl/cu130], index_strategy unsafe-best-match (chatterbox-v3 the same); env_tools.py lock-write falls back to the existing imports/forbid. SPEC §14.4 already says indexes and index_strategy reach compile and sync; the strategy choice is new.",
+  "fold": "§14.4 field table, row `indexes`, `index_strategy`: replace \"torch envs add `https://download.pytorch.org/whl/cu130`\" with \"a cu130 torch environment lists PyPI, then `https://download.pytorch.org/whl/cu130`, with `unsafe-best-match`, because the `+cu130` local versions exist only on the PyTorch index (every hash is still enforced at sync); an environment without `indexes` uses PyPI with `first-index`\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "2. §14.1 torchaudio",
+  "target": [
+   "14.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "qwen-tts needs torchaudio, and the cu130 index has no 2.12 build, so qwen3tts pins torchaudio==2.11.0+cu130, the parity environment's.",
+  "code_check": "setup/envs/qwen3tts/requirements.in:6, 13 torchaudio==2.11.0+cu130; env.lock.json imports include torchaudio.",
+  "fold": "§14.1 table, row `qwen3tts`, \"What it holds\": add \"torchaudio 2.11.0+cu130 (the parity environment's; the cu130 index has no 2.12)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "3. §14.1 contents",
+  "target": [
+   "14.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "qwen-tts 0.1.1's own metadata also pulls gradio 6.17.3, librosa, sox, onnxruntime and einops (1.8 GB+ of nvidia wheels); they are installed, since the spec allows no leaving-out for qwen3tts.",
+  "code_check": "setup/envs/qwen3tts/requirements.lock.txt:501 einops, :526 gradio==6.17.3, :611 librosa, :1125 onnxruntime, :1958 sox.",
+  "fold": "§14.1 table, row `qwen3tts`, \"What it holds\": add \"with everything its metadata requires, gradio 6.17.3, librosa, sox, onnxruntime and einops included (unlike `chatterbox-v3`, rule 5, nothing is left out)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "4. §14.1 host settings and checks",
+  "target": [
+   "14.4",
+   "14.8"
+  ],
+  "kind": "already_in_spec",
+  "summary": "qwen3tts's host_env is parity's (PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, PYTORCH_NVML_BASED_CUDA_CHECK=1), cuda_arch sm_120, forbid ctranslate2 and faster-whisper, and the imports list.",
+  "code_check": "setup/envs/qwen3tts/env.lock.json host_env, cuda_arch, forbid, imports as listed. These are values of §14.4's fields, and the forbid list is §14.1 rule 2's; the lock document is their record.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "5. §14.1 reviewed",
+  "target": [
+   "14.4",
+   "17.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "qwen-tts 0.1.1's sdist has no setup.py or build hook (plain setuptools from pyproject.toml); `reviewed` lists pyproject.toml, setup.cfg, MANIFEST.in and the inference module the spike uses, named inside the PyPI sdist.",
+  "code_check": "setup/envs/qwen3tts/env.lock.json reviewed: \"qwen-tts-0.1.1.tar.gz (PyPI sdist)/pyproject.toml\", …/setup.cfg, …/MANIFEST.in, …/qwen_tts/inference/qwen3_tts_model.py, each with its at. SPEC §14.4 describes `reviewed` only for sources at a pinned commit.",
+  "fold": "§14.4 field table, row `reviewed`: add \"For a `resolved` environment whose main package comes from PyPI, the entries name files inside its sdist, as `<sdist file> (PyPI sdist)/<path>`: its build configuration and any module the spike or host runs.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "6. §17.5 r01's first two sentences with their exact text",
+  "target": [
+   "17.5"
+  ],
+  "kind": "spec_gap",
+  "summary": "With no word timings the clone clip is an estimate: silence trimmed, the end of sentence two placed by its share of r01's characters, cut at the quietest 50 ms frame within ±1 s; the note is recorded in every run's notes, and the text passed is the two sentences joined by a space.",
+  "code_check": "tools/spike/spike_qwen3tts.py:12-14, 38-39 CUT_FRAME_S, :77-106 cut_reference (estimate, quietest frame, note).",
+  "fold": "§17.5 table, row `spike_qwen3tts`: after \"cloned from `r01`'s first two sentences with their exact text\" add \"(the clip is cut where its audio is quietest, in 50 ms frames within ±1 s of where the two sentences' share of r01's characters puts their end, after trimming silence; the result's `notes` say so, and the text is the two sentences joined by a space)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "w2-env-qwen3tts.md",
+  "item": "7. Spike VRAM",
+  "target": [
+   "17.5",
+   "10.7.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "context_mb is read from nvidia-smi (read only) before and after the load, minus torch's reserved memory, as §10.7.2 measures it; when nvidia-smi can't be read it is null with a note.",
+  "code_check": "tools/spike/spike_qwen3tts.py:36 NVIDIA_SMI, :62 device-wide reading, :215-218 context_mb null and the note \"nvidia-smi could not be read: context_mb is null, peak_mb is reserved only\".",
+  "fold": "§17.5 **Records**: after \"(`max_memory_reserved` plus the measured context overhead)\" add \"; the overhead is §10.7.2's device-wide delta across the load minus torch's reservation, read with WSL `nvidia-smi`; when that can't be read, `context_mb` is null with a note and the peak is the reservation alone\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.2 step order vs 'Nothing was changed'",
+  "target": [
+   "12.2"
+  ],
+  "kind": "spec_change",
+  "summary": "PRAGMA journal_mode=WAL rewrites the header of any SQLite file, so the file is classified with read-only pragmas first and a foreign file refused untouched; WAL is set after; the messages are unchanged and only the precedence differs for a foreign file on a non-WAL disk.",
+  "code_check": "db.py:132-152 _open: application_id, user_version and table presence read first; refusal \"… isn't a VoxPop database … Nothing was changed.\"; then journal_mode=WAL (comment at :134-135).",
+  "fold": "§12.2 open sequence table: swap steps 2 and 3, so step 2 is \"Classify the file (below), with read-only pragmas only\" and step 3 is \"Set WAL\"; add below the table \"Classification comes first because switching to WAL rewrites the header of any SQLite file, and a refused file must be left untouched.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.2 'set by migration 1'",
+  "target": [
+   "12.2",
+   "12.9.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The migration runner itself sets PRAGMA application_id inside migration 1's transaction, so any migration list yields a correctly marked file; MIGRATIONS is the module's append-only list and Database(..., migrations=...) replaces it (tests).",
+  "code_check": "db.py:64-65 MIGRATIONS: list = [migration_1] (the schema unit appended it); db.py:102-106 the migrations argument; db.py:186-193 the runner sets application_id when k == 1; sql/schema_v1.sql:2 also holds the PRAGMA.",
+  "fold": "§12.9.1, first bullet: replace \"`MIGRATIONS` is an append-only tuple\" with \"`MIGRATIONS` is an append-only list\" and add \"The runner sets `PRAGMA application_id` itself inside migration 1's transaction, whatever migration 1 holds; `Database(path, migrations=…)` replaces the list, for tests.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.2 classification of non-SQLite and unmarked files",
+  "target": [
+   "12.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "A file that isn't SQLite, an application_id 0 file with tables or user_version above 0, or a wrong id all get the same 'isn't a VoxPop database' message, with the id shown as the stored value or 'unreadable'.",
+  "code_check": "db.py:136-148: sqlite 'not a database'/'malformed' → \"(application id unreadable)\"; fresh only when id 0, version 0 and no tables; else id must be 1448103760 with version ≥ 1.",
+  "fold": "§12.2 classification table, row \"anything else\": add \"(including id 0 with tables or `user_version` ≥ 1). A file SQLite can't read as a database is refused the same way, with `{id}` given as `unreadable`.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.2 step 6 backup",
+  "target": [
+   "12.2",
+   "13.8"
+  ],
+  "kind": "superseded",
+  "summary": "db-core made the premigrate backup itself through Database.backup_to, named voxpop-premigrate-v{n}-<UTC moment>.db, failing step 6 without a backups_dir.",
+  "code_check": "Superseded by backup-disk: db.py:179-184 now calls backup.premigrate_backup (backup.py:213-217 → make_backup), named voxpop-<YYYYMMDD-HHMMSSZ>-premigrate-v<n>.db with its sidecar as §13.8 says (backup.py:41-45). Still true: no backups_dir fails step 6 (db.py:180-181), and __main__.py:461 passes none while the library is pending, the open follow-up at followups-open.md:70.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.2 step 9 (properties row, Booth)",
+  "target": [
+   "12.2",
+   "12.8",
+   "12.5.1"
+  ],
+  "kind": "code_followup",
+  "summary": "Step 9 (record the open in properties; make sure the Booth exists) wasn't built by db-core and was left to the schema and start-up units.",
+  "code_check": "Still not as SPEC says: start-up only mints db_uuid (__main__.py:461-463, settings.py:256-265); no code writes the last_open or created_version properties (grep: only PROPERTY_KEYS at settings.py:228), so SQLite's version isn't recorded at each open; the Booth is made lazily at the first Perform (records.py:38-60 via scheduler.py:782), not at open. Record last_open (and created_version on creation) and ensure the Booth at open, as §12.2 step 9 and §12.10.1's \"after any number of opens the Booth exists exactly once\" require.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "§12.3 rules 2, 4 and 5: layer checks",
+  "target": [
+   "12.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "db-core provides ids.check_id, check_instant, check_date and canonical_json for the data-layer units; the regexes use fullmatch, because a $ anchor would accept a trailing newline.",
+  "code_check": "ids.py:43, 48 check_id; ids.py:78 canonical_json; ids.py:137-152 check_instant/check_date, all with fullmatch.",
+  "fold": "§12.3 rule 2: after \"checks the full grammar `^[a-z]_[0-9a-f]{16}$` before writing\" add \"(matched against the whole value, so a trailing newline is refused; `ids.check_id`)\"; rule 4: name `ids.check_instant` and `ids.check_date`, also whole-value matches.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "db-core.md",
+  "item": "Public lock helpers write() and read()",
+  "target": [
+   "12.2",
+   "12.11"
+  ],
+  "kind": "spec_gap",
+  "summary": "The database's lock helpers are public, Database.write() and Database.read(), where LyreBird's were private _write/_read, so later units' modules can use them.",
+  "code_check": "db.py:291-305 write() (holds the RLock, one BEGIN IMMEDIATE transaction, a nested call joins); db.py:306-308 read(sql, args).",
+  "fold": "§12.2 **Connection**: add \"Callers use `Database.write()` (a context holding the lock and one `BEGIN IMMEDIATE` transaction; a nested call joins it) and `Database.read(sql, args)`.\" §12.11: add a row \"private `_write`/`_read` | public `Database.write()` and `Database.read()` | other modules use them\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "§4.10 step 3 vs §4.9 table: the hung-choice route",
+  "target": [
+   "4.9",
+   "4.10",
+   "6.11"
+  ],
+  "kind": "spec_change",
+  "summary": "§4.9's route table gives the hung choice as {\"choice\": …}, but §6.11's route is POST /api/v1/hosts/{host_key}/decision with {\"decision\": \"keep_waiting\" | \"stop\"}; the launcher uses §6's route and body.",
+  "code_check": "launcher/VoxPop.cs:3253-3264 SendDecisionAsync posts /api/v1/hosts/<host>/decision {decision}; engine routes/gpu.py:37-38, 154-167 accept keep_waiting and stop.",
+  "fold": "§4.9 admin-call table, row \"the hung-choice route (§6, §10)\": replace with \"`POST /api/v1/hosts/{host_key}/decision` (§6.11) | the owner answers the hung dialog | `{\"decision\": \"keep_waiting\" | \"stop\"}` | success\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "§4.10 step 4: Keep waiting sends nothing",
+  "target": [
+   "4.10",
+   "4.6",
+   "10.4.2"
+  ],
+  "kind": "code_followup",
+  "summary": "The launcher sends only stop; Keep waiting sends nothing, though §4.6 step 3 says Keep waiting adds one timeout period, which needs the engine to hear it.",
+  "code_check": "Still open: launcher/VoxPop.cs:3182-3190 posts a decision only when the owner chose stop. The engine route now accepts keep_waiting (routes/gpu.py:160-161 → host_pool.py:662-674, which extends the bound and records an owner_action step; followups-open.md:174 lists the route as done). The launcher should send {\"decision\": \"keep_waiting\"} too.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "§4.10 step 3 body",
+  "target": [
+   "4.10",
+   "4.9",
+   "6.6"
+  ],
+  "kind": "superseded",
+  "summary": "The old launcher sent {\"mode\":\"graceful\"}; launcher-quit changed it to {\"reason\":\"quit\"|\"restart\"} as §4.10 says.",
+  "code_check": "Superseded by launcher-selftest, which went back to §6.6's body: launcher/VoxPop.cs:3105-3119 posts {\"mode\": \"graceful\" | \"session_ending\"} (comment: \"SPEC 5 route table, not 4.10's 'reason'\"), and routes/admin.py:277-286 reads body.mode. §4.9's table and §4.10 step 3 still say reason; that is launcher-selftest's erratum to fold (followups-open.md:131).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "§4.10 step 8 pattern",
+  "target": [
+   "4.10"
+  ],
+  "kind": "already_in_spec",
+  "summary": "FakeRoot.Safe was a generic /tmp/vp-<words>-<8hex>; it is narrowed to SPEC's ^/tmp/vp-(launcher-fake|selftest)-[0-9a-f]{8}$, and removal now follows the receipt balloon (step 7, then 8).",
+  "code_check": "launcher/VoxPop.cs:1129 the regex; launcher/VoxPop.cs:4420-4433 the receipt, then removal only after a graceful end. Matches §4.10 steps 7–8 as written.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "§3.3 / start-failure cleanup",
+  "target": [
+   "4.8",
+   "4.10",
+   "3.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "A failed start no longer escalates stdin EOF → 10 s → Job Object → kill: it closes stdin and runs the same deadline-driven drain with no UI; with no VP_STOPPING line it waits 60 s, then, with nobody to ask, closes the Job Object (wsl.exe only), as the backstop's second button does.",
+  "code_check": "launcher/VoxPop.cs:2822-2826 StopHooks: with no hooks (a failed start, the self-test) the chain never answers stop to a hung host and lets the engine finish in WSL at the backstop; launcher/VoxPop.cs:3192-3215 the backstop closes the Job Object.",
+  "fold": "§4.8 **Start failure**: after \"is stopped by the quit chain first (§4.10)\" add \"without its dialogs: stdin is closed at once, the drain follows the `VP_STOPPING` deadlines, a hung host is never sent `stop`, and at the backstop (60 s with no `VP_STOPPING` line) the launcher closes the Job Object (`wsl.exe` only), as the backstop's second button does. The self-test runs the chain the same way.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "TerminateProcess in the spawn-failure path",
+  "target": [
+   "4.8",
+   "3.3"
+  ],
+  "kind": "spec_gap",
+  "summary": "The old code TerminateProcess'd a still-suspended wsl.exe if Assign or ResumeThread failed; that is removed: a failed Assign leaves a never-run suspended wsl.exe that started nothing in WSL, and a failed Resume is ended by the job's disposal.",
+  "code_check": "launcher/VoxPop.cs has no TerminateProcess (grep); :1014-1016 AssignProcessToJobObject failure throws; :1603-1605 ResumeThread failure throws, and the job's disposal (KILL_ON_JOB_CLOSE) ends the process. §3.3 lets the launcher only close its Job Object.",
+  "fold": "§4.8 start sequence step 4, first sub-bullet: add \"The launcher never calls `TerminateProcess`: if assigning the Job Object fails, the suspended `wsl.exe` has run nothing and is left; if resuming fails, disposing the Job Object ends it.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "Hung dialog host label",
+  "target": [
+   "4.10",
+   "4.7"
+  ],
+  "kind": "spec_change",
+  "summary": "VP_STOPPING's hung entries carry only the host key, so the dialog names the key (e.g. 'chatterbox') where §4.10 says '<host label>'.",
+  "code_check": "launcher/VoxPop.cs:3182-3185 message starts with h.Host; §4.7's VP_STOPPING `hung` list has host, since and bound_s only (sections have a label, hung entries don't).",
+  "fold": "§4.10 step 4, the hung dialog: replace \"<host label> hasn't finished its GPU step after <bound>\" with \"<host> hasn't finished its GPU step after <bound>\", where <host> is the host key from `VP_STOPPING`'s `hung` entry (it carries no label).",
+  "owner_review": true
+ },
+ {
+  "errata_file": "launcher-quit.md",
+  "item": "Receipt text",
+  "target": [
+   "4.10"
+  ],
+  "kind": "spec_change",
+  "summary": "The receipt balloon's title is 'VoxPop closed' and its body begins 'Released X.X GB VRAM.' (SPEC's one sentence split across title and body).",
+  "code_check": "launcher/VoxPop.cs:2865-2873 receipt text \"Released \" + GB + \" VRAM\"; launcher/VoxPop.cs:4420 Notify(\"VoxPop closed\", text, …).",
+  "fold": "§4.10 step 7: replace \"show the receipt balloon for 5 s: \"VoxPop closed. Released X.X GB VRAM.\"\" with \"show the receipt balloon for 5 s, titled \"VoxPop closed\", whose text begins \"Released X.X GB VRAM.\"\"; the additions that follow are unchanged.",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fault-foreign-holder.md",
+  "item": "§9.11 #1 Tier 2 forced on, with both hosts resident",
+  "target": [
+   "9.11",
+   "10.6.2"
+  ],
+  "kind": "spec_change",
+  "summary": "Tier 2 isn't built in M0, so the foreign-holder test runs on Tier 1 with ten lines (8 Chatterbox generations, an NQ load and an NQ transcription, so both hosts are used and a switch happens); 'each waiting host's lease waiting' is checked as the arbiter's lease events and lease_status() naming the helper's pid and otherapp.",
+  "code_check": "engine/tests/scenarios/test_fault_foreign_holder.py:1-12 (\"Tier 2 is not built in M0 … this runs on Tier 1\"), :40 OTHER = 'otherapp'; host_pool.py:750-758 enable_tier2 raises not_built. The Tier 2 variant is deferred to M4 (followups-open.md:160-161).",
+  "fold": "§9.11 row 1, Set-up: replace \"Tier 2 forced on, with the fake `chatterbox` host and the fake NQ worker in GPU placement both resident; 10 lines queued\" with \"Tier 1 (Tier 2 is M4's; a both-resident variant comes with it): 10 lines queued, 8 Chatterbox generations, an NQ load and an NQ transcription in GPU placement, so both hosts run and a switch happens\"; in Must hold, \"each waiting host's `lease waiting`\" becomes \"the arbiter's `lease` events (`waiting`, `holder`) and the lease status\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fault-foreign-holder.md",
+  "item": "§9.11 #1 cancelling a line whose command is waiting",
+  "target": [
+   "9.11"
+  ],
+  "kind": "spec_gap",
+  "summary": "A line that needs a host switch waits in the switching state (the teardown waits for the lease), not waiting_lease, so the cancelled line is an NQ transcription for the already-resident NQ host, whose own command waits.",
+  "code_check": "engine/tests/scenarios/test_fault_foreign_holder.py:185 asserts ('cancelled', 'lease_wait'); arbiter.py:1601-1606 a switch shows switching while its teardown waits.",
+  "fold": "§9.11 row 1, Must hold: replace \"Cancelling a line whose command is waiting\" with \"Cancelling a line whose own command is waiting for the lease (a line for the already-resident host; a line that needs a switch waits in `switching`)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fault-foreign-holder.md",
+  "item": "§9.11 #1 the ledger",
+  "target": [
+   "9.11",
+   "9.6.4"
+  ],
+  "kind": "already_in_spec",
+  "summary": "Rig.check_ledger requires every entry inside a VoxPop lease hold, which the helper's entries never are, so the test replays the whole ledger for overlap and checks coverage only for non-otherapp entries.",
+  "code_check": "engine/tests/scenarios/test_fault_foreign_holder.py:150-185 replays the ledger. SPEC's condition, \"The section ledger never shows more than one process inside a section\", is what it checks; the coverage check is the rig's own.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fault-foreign-holder.md",
+  "item": "Flake: Sampler.scan IndexError",
+  "target": [
+   "9.8.3"
+  ],
+  "kind": "code_followup",
+  "summary": "tests/test_host_pool.py's Sampler.scan can raise IndexError when it reads a /proc/<pid>/cmdline ending in --home (a half-exec'd process).",
+  "code_check": "Still open: engine/tests/test_host_pool.py:144 args[args.index('--home') + 1] with no bounds check (also :147 for --host); followups-open.md:57. Guard index + 1 < len(args).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 Paths, About, Engines Weights, GPU lease directory: 'as §6 reports them' (what M0 shows)",
+  "target": [
+   "18.9.3",
+   "6.7",
+   "6.8"
+  ],
+  "kind": "spec_change",
+  "summary": "§18.9.3 shows paths, schema, API version, weights and the lease directory 'as §6 reports them', but GET /state carries none of them and EngineView has no weights field; the drawer reads optional fields tolerantly and shows a row only when present, so M0's Paths section, Weights, schema and lease-directory rows are absent.",
+  "code_check": "ui/src/shell/SettingsDrawer.tsx:86 engine.weights_missing, :124-127 paths.{library_win, home_win, models_win, logs_win}, :204 library_source, :211-213 state.schema_version, state.api_version, lease_dir; :46 revision = default model's model_rev (8 chars). The engine sends none of these (§6.7/§6.8 define none). Also: the drawer is mounted only in the gallery; App.tsx:75-77 still shows a placeholder (followups-open.md:80).",
+  "fold": "§18.9.3: after the Engines table add \"In M0 the engine reports no weights figure, paths, schema version or lease directory (§6.7, §6.8 carry none), so those rows (Weights, the Paths section, \"Database schema\", \"GPU lease directory\") appear only once it does (§18.9.1). The drawer reads them, when present, as `engine.weights_missing`, `state.paths.{library_win, library_source, home_win, models_win, logs_win, lease_dir}` and `state.schema_version`; \"Engine API\" is `state.api_version`, and Revision is the default model's `model_rev`, 8 hex.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 Paths, About, Weights: the engine should report them",
+  "target": [
+   "6.7",
+   "6.8",
+   "18.9.3"
+  ],
+  "kind": "code_followup",
+  "summary": "For the drawer's Paths, schema, weights and lease-directory rows to appear, the engine must report them in the state and engine views.",
+  "code_check": "Open: followups-open.md:89 (\"The engine should report paths, schema_version and weights in state/engines …\", M1); views.py/routes/state.py send none of the fields the drawer reads (SettingsDrawer.tsx:86, 124-127, 211-213). Mounting the drawer in App.tsx is also open (followups-open.md:80).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 Paths 'Open' button",
+  "target": [
+   "18.9.3",
+   "6.11"
+  ],
+  "kind": "spec_change",
+  "summary": "No open-folder route exists for paths (only an incident's reveal), so the Paths rows have Copy only.",
+  "code_check": "routes/gpu.py has only POST /api/v1/incidents/{id}/reveal; no path open-folder route (grep). An open-folder route is an open follow-up (followups-open.md:89).",
+  "fold": "§18.9.3 **Paths**: replace \"Each has a Copy button; Windows paths also have \"Open\" (§6's open-folder action).\" with \"Each has a Copy button. An \"Open\" button for Windows paths waits for an open-folder route, which M0 doesn't have (§6.11 reveals only an incident's folder).\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 General reduce_motion",
+  "target": [
+   "18.9.3",
+   "6.7",
+   "12.8"
+  ],
+  "kind": "code_followup",
+  "summary": "The engine's settings have no reduce_motion key yet, so a PATCH would be refused; the drawer uses the setting when the engine reports a boolean, else the local useUi.reduceMotion store.",
+  "code_check": "settings.py:113-131 _REGISTRY has no reduce_motion (config.py:298's is LyreBird's unused DEFAULT_SETTINGS); ui/src/shell/SettingsDrawer.tsx:186-194 falls back to useUi. §18.9.3 defines the setting (bool, default false; §6.7 lets §18 add keys), so the engine should register it (followups-open.md:89).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 About 'Third-party notices'",
+  "target": [
+   "18.9.3"
+  ],
+  "kind": "code_followup",
+  "summary": "No THIRD_PARTY_NOTICES file existed, so the About row was omitted until one does.",
+  "code_check": "THIRD_PARTY_NOTICES.md now exists at the repo root (tools/make_notices.py, the notices unit), but ui/src has no reference to it (grep) and the row is still missing. Add the Modal with the bundled text (followups-open.md:89).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "18.9.3 GPU: Apps you allowed, Forget, Always kept free, Error breaker",
+  "target": [
+   "18.9.3",
+   "10.8.6"
+  ],
+  "kind": "spec_change",
+  "summary": "'Apps you allowed' shows no date, because gpu_guard_decisions keeps no instant; 'Forget' posts the decision wait; 'Always kept free' and 'Error breaker' are §10's constants (3 GB / 4 GB RAM; 3 errors in 10 min).",
+  "code_check": "ui/src/shell/SettingsDrawer.tsx:208 lists decisions equal to proceed_unproven, :195-197 Forget → api.decideGuard(app, 'wait'), :261-262 constant rows. settings.py:80-84 stores no instant; the date question is the owner's (followups-open.md:147).",
+  "fold": "§18.9.3 Advanced › GPU table, row \"Apps you allowed\": replace \"each per-app \"proceed while loaded (unproven)\" choice with its date and a \"Forget\" button (§10, through §6)\" with \"each app whose `gpu_guard_decisions` entry is `proceed_unproven`, with a \"Forget\" button that sets it to `wait` (`POST /api/v1/gpu/guard/decisions`); no date, because the setting keeps none (§10.8.6)\". Rows \"Always kept free\" and \"Error breaker\": add \"(§10.12's constants)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "Settings idle_unload_s and 'Closing the window'",
+  "target": [
+   "18.9.3",
+   "18.9.2"
+  ],
+  "kind": "already_in_spec",
+  "summary": "idle_unload_s is shown read-only under GPU; 'Closing the window' and the other General rows aren't shown in M0.",
+  "code_check": "ui/src/shell/SettingsDrawer.tsx:209 reads settings.idle_unload_s for \"Idle engines unload after\". §18.9.3 already lists only Reduce motion under General for M0 and the GPU block as read-only.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-settings.md",
+  "item": "Role 'Checker (NQ)'",
+  "target": [
+   "18.9.3",
+   "6.8"
+  ],
+  "kind": "spec_gap",
+  "summary": "§18.9.3 names a role per engine but EngineView has no role field; the drawer derives it: 'Checker (NQ)' when the key contains 'whisper', 'Lab only' for licence class evaluation_only, else 'Narration'.",
+  "code_check": "ui/src/shell/SettingsDrawer.tsx:38-42 roleText.",
+  "fold": "§18.9.3 Engines table, row \"Name and role\": add \"(EngineView has no role field: \"Checker (NQ)\" for an engine whose key contains `whisper`, \"Lab only\" for licence class `evaluation_only`, otherwise \"Narration\")\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "§5.3.3 / §5.3.4 vs the code left by auth-requests",
+  "target": [
+   "5.3.3",
+   "5.3.4",
+   "5.3.1"
+  ],
+  "kind": "already_in_spec",
+  "summary": "auth.py still had LyreBird's /api/session, /api/admin/, 16-character nonce and 16–512 secret rules; they moved to /api/v1/session, /api/v1/admin/*, nonces of 22–128 and a secret of ^[A-Za-z0-9_-]{43,128}$, as SPEC says.",
+  "code_check": "auth.py:49-56 MAX_SECRET_LEN 128, PUBLIC_ROUTES with POST /api/v1/session, _SECRET_RE {43,128}, _NONCE_RE {22,128}; routes/admin.py:228 POST /api/v1/admin/nonces. Note for the fold: §4.9's launcher table still says `POST /api/v1/admin/nonce` with 16 bytes, where §5.3.3, §6.6 and the code use `nonces` (another unit's erratum).",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "§5.3.4 Authorization header refused with 401",
+  "target": [
+   "5.3.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "The Authorization refusal applies to every /api/ path in real mode, public ones included, before the launcher and cookie checks; dev mode skips it with the other credential checks; a non-public path under /api/ outside /api/v1/ (e.g. /api/x) counts as App class.",
+  "code_check": "auth.py:273-288 AuthMiddleware: dev mode returns first; then any /api/ path with an Authorization header → 401 \"Outside-client tokens aren't enabled in this version.\"; then admin vs app classes for every non-public /api/ path.",
+  "fold": "§5.3.4, bullet \"In API 1.0, a request carrying an `Authorization` header is refused with 401\": add \"on every path under `/api/`, public ones included, before the other credential checks (dev mode skips it with them). A path under `/api/` outside `/api/v1/` that isn't public is App class.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "§5.3.1 redactor",
+  "target": [
+   "5.3.1",
+   "5.4.4"
+  ],
+  "kind": "spec_gap",
+  "summary": "AuthManager registers the secret, the launch token, pending nonces and sessions with the redactor, and unregisters a nonce once spent, expired or dropped, and a session when forgotten.",
+  "code_check": "auth.py:101-104 register secret and launch token; auth.py:156-196 register/unregister nonces and sessions.",
+  "fold": "§5.3.1, bullet \"The launcher secret, live session tokens, pending nonces and the launch token are registered with the redactor (5.4.4) the moment they exist.\": add \"A nonce is unregistered once spent, expired or dropped, and a session once forgotten.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "§5.6 test 5: a planted key file stays unopened",
+  "target": [
+   "5.6"
+  ],
+  "kind": "already_in_spec",
+  "summary": "The dev-mode 'planted key file stays unopened' test is at credentials.key_file_state with file access trapped; the whole-engine start-up path isn't tested there.",
+  "code_check": "engine/tests/test_auth_sessions.py:323 test_dev_mode_leaves_a_planted_key_file_unopened; test_credentials.py:39-45. M0's engine never opens the key file in any mode (it arrives with M2, §5 intro), so §5.6 test 5 holds as written; it doesn't fix the test's level.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "VP_READY's health_token vs launch_token (code)",
+  "target": [
+   "5.3.2",
+   "4.7"
+  ],
+  "kind": "code_followup",
+  "summary": "__main__.py still prints health_token (43 characters) in VP_READY, while §5.3.2 wants launch_token in /api/health only and no token on stdout.",
+  "code_check": "Half done: app.py:512-518 /api/health returns launch_token only (no health_token), as §5.3.2 and §6.5 say. Still open: __main__.py:503-508, 538 mints and prints health_token in VP_READY, now unused by /api/health; the launcher accepts either token (launcher/VoxPop.cs:2166-2171) and masks health_token in its log (:1738). Drop health_token from VP_READY and the launcher.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "auth-sessions.md",
+  "item": "VP_READY's health_token vs launch_token (§4's text)",
+  "target": [
+   "4.7",
+   "4.8",
+   "4.12"
+  ],
+  "kind": "spec_change",
+  "summary": "§4.7, §4.8 and §4.12 still describe a health_token printed in VP_READY and echoed by /api/health, which contradicts §5.3.2 (launch_token derived from the secret, no token on stdout) and the engine's /api/health.",
+  "code_check": "app.py:512-518 /api/health carries launch_token; launcher/VoxPop.cs:2166-2171 checks launch_token against its own computation. SPEC §4.7 VP_READY table row `health_token`, §4.8 step 5 (masking) and step 7 (\"`health_token` equals `VP_READY`'s\").",
+  "fold": "§4.8 step 7: replace \"and `health_token` equals `VP_READY`'s (§6)\" with \"and `launch_token` equals the launcher's own computation from the secret (§5.3.2; `/api/health` carries no `health_token`)\"; §4.12 check 5: \"the right `health_token`\" becomes \"the right `launch_token`\". §4.7 `VP_READY` table, row `health_token`: replace its meaning with \"Vestigial: nothing checks it, and §5.3.2 keeps tokens off stdout; it is to be dropped (the launcher masks it in its log meanwhile)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "test-isolation.md",
+  "item": "PaidCallBlocked vs PaidCallRefused",
+  "target": [
+   "9.7.1",
+   "5.5.2"
+  ],
+  "kind": "spec_change",
+  "summary": "§9.7.1 says PaidCallBlocked, §5.5.2 and §5.6 say PaidCallRefused (code refused_in_mode); there is one class, PaidCallRefused, and NetworkBlocked subclasses OSError.",
+  "code_check": "voxpop_engine/paid/guard.py:18-27 CODE = 'refused_in_mode', class PaidCallRefused(RuntimeError); voxpop_engine/netguard.py:19 class NetworkBlocked(OSError).",
+  "fold": "§9.7.1, the paid guard bullet: replace \"raises `PaidCallBlocked`\" with \"raises `PaidCallRefused` (code `refused_in_mode`, §5.5.2)\"; the socket guard bullet: after \"raises `NetworkBlocked`\" add \"(an `OSError`)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "test-isolation.md",
+  "item": "§5.5.2 the guard replaces each GUARDED constructor",
+  "target": [
+   "5.5.2",
+   "9.7.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "control has neither anthropic nor openai installed, so the T0 tests inject stub modules into sys.modules; the guard patches each class's __init__ and restores it on uninstall.",
+  "code_check": "voxpop_engine/paid/guard.py:55-81 patches cls.__init__ and restores the original on uninstall. Separately open: the engine itself never calls the guard's install in fake or dev mode (followups-open.md:47; §5.5.2 says it is installed before the first request).",
+  "fold": "§5.5.2, **The guard**: replace \"replaces the constructor of every class in `GUARDED` … with one that raises\" with \"patches the `__init__` of every class in `GUARDED` … to raise (restored when the guard is uninstalled)\", and add \"While `control` installs neither SDK (M0), T0 tests check it on stub modules placed in `sys.modules`.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "test-isolation.md",
+  "item": "§9.7.1 the path check",
+  "target": [
+   "9.7.1",
+   "1.8.9"
+  ],
+  "kind": "spec_gap",
+  "summary": "The paths fixture calls helpers.roots.assert_paths_not_real, raising RealRootError (an AssertionError); real roots come from the password database, not $HOME, so a test that fakes HOME can't hide them; the fixture also puts models_root and lease_dir under the test root.",
+  "code_check": "engine/tests/helpers/roots.py:12-23 RealRootError and _real_roots (pwd); :49-54 assert_paths_not_real over every Paths attribute; engine/tests/conftest.py:241-249 the paths fixture.",
+  "fold": "§9.7.1, bullet **the path check**: add \"(`helpers.roots.assert_paths_not_real` over every path a `config.Paths` resolves, raising `RealRootError`, an `AssertionError`; the real roots come from the password database, not `$HOME`, so a test that sets `HOME` can't hide them). The `paths` fixture also puts `models_root` and `lease_dir` under the test root.\"",
+  "owner_review": false
+ },
+ {
+  "errata_file": "test-isolation.md",
+  "item": "own_addresses fixture",
+  "target": [
+   "9.7.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "own_addresses is a callable fixture: with no arguments it allows this machine's interface addresses (from ip -o addr), with arguments only those; allowances reset after each test.",
+  "code_check": "engine/tests/conftest.py:217-225 own_addresses; voxpop_engine/netguard.py:62-67 allow_addresses/reset_allowed.",
+  "fold": "§9.7.1, socket guard bullet: after \"through the `own_addresses` fixture\" add \"(a callable: with no arguments it allows this machine's interface addresses, read with `ip -o addr`; with arguments, only those; allowances end with the test)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "test-isolation.md",
+  "item": "Name lookups",
+  "target": [
+   "9.7.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "Only loopback IPs, 'localhost', '', '0.0.0.0', '::' and allowed addresses pass a name lookup; any other name or IP lookup raises.",
+  "code_check": "voxpop_engine/netguard.py:16 _LOOKUP_OK = {'', 'localhost', '0.0.0.0', '::'}; :30-40 and :86-100 the lookup checks.",
+  "fold": "§9.7.1, socket guard bullet: after \"Any other `connect`, `connect_ex` or name lookup raises `NetworkBlocked`\" add \"; a lookup passes only for a loopback address, `localhost`, the empty name, `0.0.0.0`, `::` or an allowed address\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.2 --check and CRLF",
+  "target": [
+   "18.5.2"
+  ],
+  "kind": "spec_gap",
+  "summary": ".gitattributes has '* text=auto', so a committed SVG may be checked out with CRLF on Windows; --check and its T0 test compare after turning CRLF into LF.",
+  "code_check": "setup/make_icon.py:418-419 compares p.read_bytes().replace(b'\\r\\n', b'\\n') with the drawing.",
+  "fold": "§18.5.2 table, row `--check`: after \"exits 1 if a committed SVG differs by a byte from what it would write\" add \"(compared after turning CRLF into LF, since a Windows checkout may convert line ends)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.2 --check and CRLF: .gitattributes",
+  "target": [
+   "18.5.2",
+   "2"
+  ],
+  "kind": "code_followup",
+  "summary": "Follow-up: add '*.svg text eol=lf' to .gitattributes, which icon-mark didn't own.",
+  "code_check": "Still open: .gitattributes has *.sh, *.py (lf), *.ps1/*.cs/*.bat/*.cmd (crlf), '* text=auto' and binaries, but no *.svg (nor *.diff) rule; followups-open.md:112.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.1 inner edge of white at 6%",
+  "target": [
+   "18.5.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "The tile's 'inner edge of white at 6%' is drawn as a 2-unit band just inside the tile edge (between the tile and a rounded rect inset by 2, radius 54), white at 6%, over the gradient.",
+  "code_check": "setup/make_icon.py:58 the frame shape; :79 Layer(('frame', 8, 8, 248, 248, 56, 2), color='#FFFFFF', opacity=0.06).",
+  "fold": "§18.5.1 table, row Tile, Fill: replace \"with a 2-unit inner edge of white at 6%\" with \"with a 2-unit band of white at 6% just inside its edge (between the tile and the rounded rectangle inset by 2, radius 54), over the gradient\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.1 mesh spacing",
+  "target": [
+   "18.5.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "'10 units apart' is the perpendicular distance between parallel mesh lines, with the lines anchored on the filter's centre.",
+  "code_check": "setup/make_icon.py:98 the mesh layer (tier A, ink at 16%); setup/make_icon.py:118-124 _mesh_hit: u = (x − cx) ± (y − cy), u/√2 is the perpendicular distance from the ±45° line through the filter centre, lines every MESH_STEP units; setup/make_icon.py:249-260 the same lines in the SVG.",
+  "fold": "§18.5.1 table, row Mesh: replace \"lines at +45° and −45°, 10 units apart\" with \"lines at +45° and −45°, 10 units apart measured perpendicular to the lines, one family through the filter's centre (100,140)\".",
+  "owner_review": true
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.1 gradient sampling",
+  "target": [
+   "18.5.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "A gradient's colour is taken at the pixel's centre, while coverage is supersampled 4×4.",
+  "code_check": "setup/make_icon.py:37 SS = 4; setup/make_icon.py:189-193 coverage from SS×SS sample points; setup/make_icon.py:198 the layer's colour from _paint_at at the pixel row's centre ((py + 0.5) × scale).",
+  "fold": "§18.5.2 **Rendering**: after \"a pixel's coverage of a shape is the share of its 16 sample points inside it\" add \"; a gradient's colour is taken at the pixel's centre\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.3 'both entries'",
+  "target": [
+   "18.5.3"
+  ],
+  "kind": "superseded",
+  "summary": "The UI had one entry (ui/index.html), so only it got the SVG favicon.",
+  "code_check": "Superseded by ui-gallery, which added the second entry: ui/gallery.html:8 and ui/index.html:8 both have <link rel=\"icon\" type=\"image/svg+xml\" href=\"/voxpop-small.svg\" />, as §18.5.3 says.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.2 stdout with --frames",
+  "target": [
+   "18.5.2"
+  ],
+  "kind": "code_followup",
+  "summary": "With --frames, voxpop-256.png is reported twice, because the default PNG and the 256 px frame PNG are the same file and bytes.",
+  "code_check": "Still so: setup/make_icon.py:428 writes and reports OUT_DIR/voxpop-256.png (PNG_NAME), then :429-431 writes and reports voxpop-<size>.png for every frame, 256 included. §18.5.2 says \"One stdout line per file\"; skip the 256 frame (or report it once) to keep that rule.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "icon-mark.md",
+  "item": "§18.5.2 validation, tier C amber",
+  "target": [
+   "18.5.2"
+  ],
+  "kind": "spec_gap",
+  "summary": "An amber pixel is an opaque pixel within 24 per channel of #F2A93B.",
+  "code_check": "setup/make_icon.py:227-231: alpha 255 and each channel's difference from #F2A93B < 24.",
+  "fold": "§18.5.2 **Validation**: replace \"tier C frames contain amber pixels\" with \"tier C frames contain amber pixels (opaque, each channel less than 24 from `#F2A93B`)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-booth.md",
+  "item": "§18.6.6 a Select of the voices §6 lists",
+  "target": [
+   "18.6.6",
+   "6.8"
+  ],
+  "kind": "spec_change",
+  "summary": "The M0 client has no voices route, so the Booth preview has an Engine select plus a Voice select built from installed engines' presets in /state; the line limit is the default model's max_chars (else 350); Perform sends voice: {preset}.",
+  "code_check": "ui/src/screens/booth/BoothPreview.tsx:24 DEFAULT_LIMIT = 350; :93 installed engines with presets; :181-183 voice and limit; :218 performLine({…, voice: {preset: voice.key}}).",
+  "fold": "§18.6.6, bullet **Voice**: replace \"a Select of the voices §6 lists. In fake mode §9 provides at least one.\" with \"an Engine select of the installed engines with presets (`/state`, §6.8) and a Voice select of that engine's `presets`; Perform sends `voice: {\"preset\": <key>}` (§6.9). In fake mode §9 provides at least one.\"; bullet **Line**: \"The limit is the engine's per-call limit as §6 reports it\" becomes \"The limit is the engine's default model's `max_chars` (§6.8), 350 if absent\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-booth.md",
+  "item": "§12 work-item state words",
+  "target": [
+   "18.6.6",
+   "12.6.2"
+  ],
+  "kind": "code_followup",
+  "summary": "Not finding §12's state list, the Booth mapped queued/waiting/pending → Waiting, running/rendering/performing → Performing, checking, cancelled, failed/error and done-like states, showing unknown states raw.",
+  "code_check": "ui/src/screens/booth/BoothPreview.tsx:36-50 statusOf. §12.6.2 does list the states (queued, waiting, dispatched, done, failed, cancelled, quarantined, check_before_resend; schema_v1.sql:570), and the map misses dispatched and quarantined, so the Booth shows raw 'dispatched' (followups-open.md:81). Map §12.6.2's states: dispatched → Performing (Checking for a check item), quarantined → Failed with its reason.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-booth.md",
+  "item": "Take numbering",
+  "target": [
+   "18.6.6"
+  ],
+  "kind": "spec_gap",
+  "summary": "'Take {n}' is the row's position counting oldest first across all Booth lines (takes plus take-less work items).",
+  "code_check": "ui/src/screens/booth/BoothPreview.tsx:30-31 row.n; :143 \"Take {row.n}\".",
+  "fold": "§18.6.6 takes table, row Name: replace \"\"Take {n}\"\" with \"\"Take {n}\", n being the row's position counted oldest first across all Booth lines, rows for work items with no take yet included\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "ui-booth.md",
+  "item": "'take (unmastered)' in the PlayButton label",
+  "target": [
+   "18.6.6",
+   "6.10"
+  ],
+  "kind": "spec_gap",
+  "summary": "The 'take (unmastered)' label of §6.10 is carried in the PlayButton's label, e.g. 'Play take 2 (unmastered)'.",
+  "code_check": "ui/src/screens/booth/BoothPreview.tsx:5, 149 PlayButton what=`take ${row.n} (unmastered)`.",
+  "fold": "§18.6.6 takes table, row Play: add \"; its label says \"Play take {n} (unmastered)\" (§6.10)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "main-cli.md",
+  "item": "§4.1 / §5.3.5 --dev-no-auth needs an explicit dev port",
+  "target": [
+   "4.1",
+   "5.3.5"
+  ],
+  "kind": "already_in_spec",
+  "summary": "--dev-no-auth with no --port uses the default 8680, outside 8690–8694, so it is refused; dev engines must name their port; --ports with --dev-no-auth is refused too.",
+  "code_check": "__main__.py:55 DEV_PORTS; :157-182 the combination refusals (\"--dev-no-auth needs --port 8690-8694\"; --ports entries must be in 8680-8685). §4.1 already refuses --dev-no-auth \"with a port outside 8690–8694\", which covers the 8680 default and every --ports value.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "main-cli.md",
+  "item": "§4.5 step 2: remove credential variables",
+  "target": [
+   "4.5",
+   "5.4.2"
+  ],
+  "kind": "superseded",
+  "summary": "Step 2's 'remove credential variables from the environment' lists no names (they are §5's), so main-cli didn't implement it, and left core-dump disabling to engine-startup.",
+  "code_check": "Superseded: __main__.py:411-417 now calls credentials.scrub_environment() and credentials.disable_core_dumps() (credentials.py:19-33, names classed as §5.4.5 says), built by later units.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "main-cli.md",
+  "item": "§4.5 step 5 / §4.7: only VP_STARTING listen",
+  "target": [
+   "4.5",
+   "4.7"
+  ],
+  "kind": "superseded",
+  "summary": "With a launcher run, main-cli printed only VP_STARTING listen; the other steps belonged to engine-startup.",
+  "code_check": "Superseded by engine-startup: __main__.py:444, 446, 459, 482, 483, 492, 511 print sweep, database, migrate, recover, gpu and listen, as §4.5 and §4.7 list.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "main-cli.md",
+  "item": "§4.7 lease_dir is a string",
+  "target": [
+   "4.7"
+  ],
+  "kind": "already_in_spec",
+  "summary": "VP_READY's lease_dir is a string; when Paths.lease_dir is None (unresolved) it prints \"\".",
+  "code_check": "__main__.py:536 \"lease_dir\": str(p.lease_dir) if p.lease_dir else \"\"; a started engine always resolves it (config.py:285), so \"\" is only the type-safe fallback. §4.7 already types it as a string.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "main-cli.md",
+  "item": "Oversize lines raise ValueError",
+  "target": [
+   "4.7"
+  ],
+  "kind": "already_in_spec",
+  "summary": "A VP_* line over 64 KiB raises ValueError from format_line and isn't caught: callers keep payloads small, and an oversize line is a programming error.",
+  "code_check": "__main__.py:51 MAX_LINE_BYTES; :83-91 format_line raises; :94-97 emit builds the line outside its try. §4.7 already caps a line at 64 KiB; messages are capped at 200 characters, so a longer line can only come from a bug.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fixture-db.md",
+  "item": "1. perf_stats.voice_id '' and dbcheck",
+  "target": [
+   "12.10.1",
+   "12.4.6"
+  ],
+  "kind": "code_followup",
+  "summary": "perf_stats.voice_id is '' for 'no voice' (the schema default and a primary-key sentinel), and dbcheck's ids_times reports it as a bad id, so test_db_upgrade.py filters that one finding until dbcheck skips the sentinel.",
+  "code_check": "Still open: engine/tests/test_db_upgrade.py:30-34 filters \"voice_id: not a valid id: ''\" for perf_stats; voxpop_engine/dbcheck.py doesn't skip it (its _NOT_RECORD_IDS at :23 don't cover it); schema_v1.sql:654, 661 voice_id TEXT NOT NULL DEFAULT '' in the primary key. followups-open.md:51.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "fixture-db.md",
+  "item": "2. JSON summary rows vs the copy-hygiene test",
+  "target": [
+   "12.10.2",
+   "1.1.1"
+  ],
+  "kind": "spec_gap",
+  "summary": "Lease rows quote the sister app's name in lease_json, which the copy-hygiene test forbids outside docs/, so make_fixture_db.py leaves any column whose text names the sister app out of the sampled rows; counts are unaffected and the .db keeps the data.",
+  "code_check": "tools/make_fixture_db.py:138-140 drops such columns from the JSON sample.",
+  "fold": "§12.10.2 **Fixture databases**: after \"`\"rows\": [a few expected rows]`\" add \"; a column whose text names the sister app is left out of the sampled rows, because §1.1.1's copy-hygiene test scans the JSON (the counts and the `.db` keep everything)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-install.md",
+  "item": "SPEC 4.13 step order: self-test last",
+  "target": [
+   "4.13"
+  ],
+  "kind": "already_in_spec",
+  "summary": "§4.13 lists the self-test last and says -Fake changes the shortcut only; implemented as specified (shortcut before self-test).",
+  "code_check": "setup/install.ps1:418-425 Shortcut, then Self-test steps. No mismatch with §4.13.",
+  "fold": "",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-install.md",
+  "item": "The CR check when engine/run-engine.sh is absent",
+  "target": [
+   "4.13"
+  ],
+  "kind": "spec_gap",
+  "summary": "§4.13 doesn't say what the CR check does when engine/run-engine.sh is missing; it is reported as a missing prerequisite.",
+  "code_check": "setup/install.ps1:209-219: a CR byte → \"contains a CR byte …\"; absent → \"engine\\run-engine.sh was not found; is this a complete VoxPop checkout?\" as a problem.",
+  "fold": "§4.13 step 1, bullet \"`engine/run-engine.sh` contains no CR byte\": replace with \"`engine/run-engine.sh` exists and contains no CR byte, since a CRLF checkout breaks bash (a missing file is a missing prerequisite)\".",
+  "owner_review": false
+ },
+ {
+  "errata_file": "skel-install.md",
+  "item": "WSL-side checks skipped when the distro probe fails",
+  "target": [
+   "4.13"
+  ],
+  "kind": "spec_gap",
+  "summary": "The WSL-side checks (uv, the control environment, ffmpeg and ffprobe) are skipped by construction when the distro probe fails; the CR check, which reads the file from Windows, runs regardless.",
+  "code_check": "setup/install.ps1:170-220: uv, control and ffmpeg/ffprobe checks run only after the Ubuntu probe passes; the run-engine.sh CR check at :209 runs either way.",
+  "fold": "§4.13 step 1: add \"When the distro check fails, the other WSL checks (uv, `control`, ffmpeg and ffprobe) aren't run; the CR check, which reads the file from Windows, still runs.\"",
+  "owner_review": false
+ }
+]

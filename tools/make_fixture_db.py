@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sqlite3
 import sys
@@ -30,6 +31,7 @@ MAX_BYTES = 5 * 1024 * 1024
 PORT = 8691
 LINE = "It was a bright cold day in April, and the clocks were striking thirteen."
 SAMPLE_ROWS = 3
+SISTER = re.compile(r'lyre\s*bird|music\s*prompter', re.I)
 
 
 def call(method: str, path: str, body: Any = None) -> Any:
@@ -133,8 +135,10 @@ def summarise(db: Path, name: str) -> dict[str, Any]:
                 continue                    # a shadow table of a virtual one
             if counts[t] and "_fts_" not in t:      # shadow tables hold blobs: counts only
                 got = cx.execute(f'SELECT * FROM "{t}" ORDER BY 1 LIMIT {SAMPLE_ROWS}').fetchall()
-                rows[t] = [{k: (v if not isinstance(v, bytes) else v.hex().upper()) for k, v in dict(r).items()}
-                           for r in got]
+                # a column quoting the sister app's name (a lease note) is left out of the sample:
+                # the copy-hygiene test forbids that name outside docs/ (errata fixture-db 2)
+                rows[t] = [{k: (v if not isinstance(v, bytes) else v.hex().upper()) for k, v in dict(r).items()
+                            if not (isinstance(v, str) and SISTER.search(v))} for r in got]
         return {"schema": 1, "milestone": name, "user_version": cx.execute("PRAGMA user_version").fetchone()[0],
                 "counts": counts, "rows": rows}
     finally:

@@ -855,7 +855,13 @@ class WorkerClient:
     def _environment(self, lease_fd: int | None, host_env: Mapping[str, str]) -> dict[str, str]:
         """Built from nothing (§8.2, §5.4.5) by ``hostenv.build``, plus the model cache and the
         lease fd. Real mode adds the lock's ``host_env`` and drops the fake-only variables."""
-        extra = {**host_env, MODELS_ENV: str(self.paths.models_dir)}
+        lock_env = dict(host_env)
+        if self.host == NQ_HOST and not self.cpu_nq:
+            # §14.8's table: the nq lock's CUDA_VISIBLE_DEVICES="" is for CPU mode only, where
+            # hostenv sets it anyway; a GPU nq host must see the card (w1-nq-probe; decided by
+            # Claude 2026-12-16, owner to review).
+            lock_env.pop("CUDA_VISIBLE_DEVICES", None)
+        extra = {**lock_env, MODELS_ENV: str(self.paths.models_dir)}
         if lease_fd is not None:
             extra[P.LEASE_FD_ENV] = str(lease_fd)
         try:

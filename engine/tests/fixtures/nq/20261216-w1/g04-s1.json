@@ -1,0 +1,488 @@
+{
+ "schema": 1,
+ "key": "g04-s1",
+ "set": "F",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "golden_a",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 11721625,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  }
+ },
+ "expected_text": "Siobhan met Aoife outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+ "audio": {
+  "audio_sha256": "e0f8421269209bccc562483822a3906d4816095f17841c095d55d56e76826313",
+  "duration_s": 5.2,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g04-s1.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "Siobhan met Aoife outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+   "words": [
+    {
+     "end_s": 0.46,
+     "probability": 0.9873046875,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.66,
+     "probability": 0.99755859375,
+     "start_s": 0.46,
+     "word": "met"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.7069091796875,
+     "start_s": 0.66,
+     "word": "Aoife"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.97607421875,
+     "start_s": 1.08,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.99267578125,
+     "start_s": 1.38,
+     "word": "the"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.9593098958333334,
+     "start_s": 1.74,
+     "word": "Worcester"
+    },
+    {
+     "end_s": 2.34,
+     "probability": 0.96484375,
+     "start_s": 2.04,
+     "word": "Arms,"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.99755859375,
+     "start_s": 2.46,
+     "word": "and"
+    },
+    {
+     "end_s": 2.88,
+     "probability": 0.99658203125,
+     "start_s": 2.68,
+     "word": "together"
+    },
+    {
+     "end_s": 3.12,
+     "probability": 0.99365234375,
+     "start_s": 2.88,
+     "word": "they"
+    },
+    {
+     "end_s": 3.36,
+     "probability": 0.99658203125,
+     "start_s": 3.12,
+     "word": "walked"
+    },
+    {
+     "end_s": 3.5,
+     "probability": 0.99609375,
+     "start_s": 3.36,
+     "word": "the"
+    },
+    {
+     "end_s": 3.7,
+     "probability": 0.99853515625,
+     "start_s": 3.5,
+     "word": "long"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 0.99658203125,
+     "start_s": 3.7,
+     "word": "way"
+    },
+    {
+     "end_s": 4.12,
+     "probability": 0.9326171875,
+     "start_s": 3.88,
+     "word": "round"
+    },
+    {
+     "end_s": 4.38,
+     "probability": 0.9970703125,
+     "start_s": 4.12,
+     "word": "to"
+    },
+    {
+     "end_s": 4.78,
+     "probability": 0.7730305989583334,
+     "start_s": 4.38,
+     "word": "Marylebone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.0,
+   "cer": 0.0,
+   "max_gap_s": 0.12,
+   "transcribe_s": 0.73
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "Siobhan met Aoifei outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+   "words": [
+    {
+     "end_s": 0.54,
+     "probability": 0.9775390625,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9931640625,
+     "start_s": 0.54,
+     "word": "met"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.732666015625,
+     "start_s": 0.76,
+     "word": "Aoifei"
+    },
+    {
+     "end_s": 1.58,
+     "probability": 0.998046875,
+     "start_s": 1.36,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.99755859375,
+     "start_s": 1.58,
+     "word": "the"
+    },
+    {
+     "end_s": 2.1,
+     "probability": 0.9931640625,
+     "start_s": 1.8,
+     "word": "Worcester"
+    },
+    {
+     "end_s": 2.42,
+     "probability": 0.83056640625,
+     "start_s": 2.1,
+     "word": "Arms,"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 0.9990234375,
+     "start_s": 2.56,
+     "word": "and"
+    },
+    {
+     "end_s": 2.98,
+     "probability": 0.99951171875,
+     "start_s": 2.72,
+     "word": "together"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9990234375,
+     "start_s": 2.98,
+     "word": "they"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.9990234375,
+     "start_s": 3.14,
+     "word": "walked"
+    },
+    {
+     "end_s": 3.58,
+     "probability": 0.9990234375,
+     "start_s": 3.4,
+     "word": "the"
+    },
+    {
+     "end_s": 3.78,
+     "probability": 0.99755859375,
+     "start_s": 3.58,
+     "word": "long"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 0.99853515625,
+     "start_s": 3.78,
+     "word": "way"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 0.87841796875,
+     "start_s": 3.96,
+     "word": "round"
+    },
+    {
+     "end_s": 4.44,
+     "probability": 0.9990234375,
+     "start_s": 4.2,
+     "word": "to"
+    },
+    {
+     "end_s": 4.92,
+     "probability": 0.7132161458333334,
+     "start_s": 4.44,
+     "word": "Marylebone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.058823529411764705,
+   "cer": 0.00980392156862745,
+   "max_gap_s": 0.14,
+   "transcribe_s": 0.347
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "Siobhan met Aoife outside the Worcester Arms, and together they walked the long way round to Merrillbone.",
+   "words": [
+    {
+     "end_s": 0.46,
+     "probability": 0.9839640855789185,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.66,
+     "probability": 0.9977343082427979,
+     "start_s": 0.46,
+     "word": "met"
+    },
+    {
+     "end_s": 1.08,
+     "probability": 0.7240532338619232,
+     "start_s": 0.66,
+     "word": "Aoife"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.962440550327301,
+     "start_s": 1.08,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.74,
+     "probability": 0.99272620677948,
+     "start_s": 1.38,
+     "word": "the"
+    },
+    {
+     "end_s": 2.04,
+     "probability": 0.9625102082888285,
+     "start_s": 1.74,
+     "word": "Worcester"
+    },
+    {
+     "end_s": 2.32,
+     "probability": 0.9632461071014404,
+     "start_s": 2.04,
+     "word": "Arms,"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.9976158142089844,
+     "start_s": 2.46,
+     "word": "and"
+    },
+    {
+     "end_s": 2.88,
+     "probability": 0.996591329574585,
+     "start_s": 2.68,
+     "word": "together"
+    },
+    {
+     "end_s": 3.12,
+     "probability": 0.993435263633728,
+     "start_s": 2.88,
+     "word": "they"
+    },
+    {
+     "end_s": 3.36,
+     "probability": 0.9966158270835876,
+     "start_s": 3.12,
+     "word": "walked"
+    },
+    {
+     "end_s": 3.5,
+     "probability": 0.9962813258171082,
+     "start_s": 3.36,
+     "word": "the"
+    },
+    {
+     "end_s": 3.7,
+     "probability": 0.9982455968856812,
+     "start_s": 3.5,
+     "word": "long"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 0.9962232112884521,
+     "start_s": 3.7,
+     "word": "way"
+    },
+    {
+     "end_s": 4.1,
+     "probability": 0.9463698267936707,
+     "start_s": 3.88,
+     "word": "round"
+    },
+    {
+     "end_s": 4.38,
+     "probability": 0.996859073638916,
+     "start_s": 4.1,
+     "word": "to"
+    },
+    {
+     "end_s": 4.78,
+     "probability": 0.6727797587712606,
+     "start_s": 4.38,
+     "word": "Merrillbone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.058823529411764705,
+   "cer": 0.0392156862745098,
+   "max_gap_s": 0.14,
+   "transcribe_s": 5.103
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "Siobhan met Aoifei outside the Worcester Arms, and together they walked the long way round to Marylebone.",
+   "words": [
+    {
+     "end_s": 0.54,
+     "probability": 0.9848088423411051,
+     "start_s": 0.0,
+     "word": "Siobhan"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9958528280258179,
+     "start_s": 0.54,
+     "word": "met"
+    },
+    {
+     "end_s": 1.36,
+     "probability": 0.7084983984629313,
+     "start_s": 0.76,
+     "word": "Aoifei"
+    },
+    {
+     "end_s": 1.58,
+     "probability": 0.9991260170936584,
+     "start_s": 1.36,
+     "word": "outside"
+    },
+    {
+     "end_s": 1.8,
+     "probability": 0.9987943172454834,
+     "start_s": 1.58,
+     "word": "the"
+    },
+    {
+     "end_s": 2.1,
+     "probability": 0.9953166842460632,
+     "start_s": 1.8,
+     "word": "Worcester"
+    },
+    {
+     "end_s": 2.42,
+     "probability": 0.822834312915802,
+     "start_s": 2.1,
+     "word": "Arms,"
+    },
+    {
+     "end_s": 2.72,
+     "probability": 0.9995296001434326,
+     "start_s": 2.56,
+     "word": "and"
+    },
+    {
+     "end_s": 2.98,
+     "probability": 0.9997846484184265,
+     "start_s": 2.72,
+     "word": "together"
+    },
+    {
+     "end_s": 3.14,
+     "probability": 0.9993844032287598,
+     "start_s": 2.98,
+     "word": "they"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.9994334578514099,
+     "start_s": 3.14,
+     "word": "walked"
+    },
+    {
+     "end_s": 3.58,
+     "probability": 0.9992431402206421,
+     "start_s": 3.4,
+     "word": "the"
+    },
+    {
+     "end_s": 3.78,
+     "probability": 0.9981926083564758,
+     "start_s": 3.58,
+     "word": "long"
+    },
+    {
+     "end_s": 3.96,
+     "probability": 0.9988487958908081,
+     "start_s": 3.78,
+     "word": "way"
+    },
+    {
+     "end_s": 4.2,
+     "probability": 0.8908003568649292,
+     "start_s": 3.96,
+     "word": "round"
+    },
+    {
+     "end_s": 4.46,
+     "probability": 0.9996278285980225,
+     "start_s": 4.2,
+     "word": "to"
+    },
+    {
+     "end_s": 4.92,
+     "probability": 0.6592086454232534,
+     "start_s": 4.46,
+     "word": "Marylebone."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.058823529411764705,
+   "cer": 0.00980392156862745,
+   "max_gap_s": 0.14,
+   "transcribe_s": 3.208
+  }
+ },
+ "planted": null,
+ "owner_verdict": null
+}

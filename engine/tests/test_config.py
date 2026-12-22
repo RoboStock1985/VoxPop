@@ -132,16 +132,24 @@ def test_relative_roots_refused(env, which):
     refused("startup", **kw)
 
 
-@pytest.mark.parametrize("which", ["home", "app", "models"])
+@pytest.mark.parametrize("which", ["home", "app"])
 def test_mnt_roots_refused(env, which):
     kw = dict(library_root="C:/L", env=env)
     if which == "home":
         env["VOXPOP_HOME"] = "/mnt/c/vp"
-    elif which == "app":
-        kw["app_home"] = "/mnt/c/vp/app"
     else:
-        env["VOXPOP_MODELS"] = "/mnt/d/models"
+        kw["app_home"] = "/mnt/c/vp/app"
     refused("startup", **kw)
+
+
+def test_model_cache_may_lie_under_mnt(env, tmp_path):
+    """The owner keeps models on a Windows drive: named directly, or through a link."""
+    env["VOXPOP_MODELS"] = "/mnt/e/AI Models/VoxPop/models"
+    assert str(default_paths(library_root="C:/L", env=env).models_dir) == "/mnt/e/AI Models/VoxPop/models"
+    link = tmp_path / "models-link"
+    link.symlink_to("/mnt/e/AI Models/VoxPop/models")
+    env["VOXPOP_MODELS"] = str(link)
+    assert default_paths(library_root="C:/L", env=env).models_dir == link
 
 
 def test_mnt_via_symlink_refused(env, tmp_path):

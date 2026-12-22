@@ -1104,3 +1104,17 @@ def test_the_client_has_no_kill_path() -> None:
         client._signal(None, signal.SIGKILL)  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="never sends"):
         client._signal(None, signal.SIGINT)  # type: ignore[arg-type]
+
+
+def test_the_nq_lock_hides_the_card_only_from_the_cpu_judge(paths: Paths) -> None:
+    """The nq lock's CUDA_VISIBLE_DEVICES="" is for CPU mode (§14.8's table); a GPU nq host keeps
+    the card (w1-nq-probe's nq_gpu found every GPU judge saw no device)."""
+    lock = {"CUDA_VISIBLE_DEVICES": "", "LOCK_HOST_ENV": "1"}
+    gpu = WC.WorkerClient(paths, host="nq", fake=False, device="cuda", log=lambda line: None,
+                          lease=object())  # type: ignore[arg-type]  # stored only, never used here
+    env = gpu._environment(None, lock)
+    assert "CUDA_VISIBLE_DEVICES" not in env and env["LOCK_HOST_ENV"] == "1"
+    cpu = WC.WorkerClient(paths, host="nq", fake=False, device="cpu", log=lambda line: None,
+                          lease=None)
+    env = cpu._environment(None, lock)
+    assert env["CUDA_VISIBLE_DEVICES"] == "" and env["LOCK_HOST_ENV"] == "1"

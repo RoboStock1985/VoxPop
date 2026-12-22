@@ -1,0 +1,422 @@
+{
+ "schema": 1,
+ "key": "g03-s1.drop_span",
+ "set": "K",
+ "source": {
+  "window_id": "20261216-w1",
+  "step": "known_bad",
+  "engine_key": "chatterbox",
+  "model_key": "chatterbox-en",
+  "model_rev": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+  "seed": 2925620982,
+  "settings": {
+   "exaggeration": 0.5,
+   "cfg_weight": 0.35,
+   "temperature": 0.8,
+   "repetition_penalty": 1.2,
+   "min_p": 0.08,
+   "top_p": 0.92
+  },
+  "planted_into": "g03-s1",
+  "source_path": "library:Lab/gpu-windows/20261216-w1/golden_a/A.g03-s1.flac"
+ },
+ "expected_text": "On the fourth of March, nineteen sixty-eight, the ferry left Dover at a quarter past nine, carrying two hundred and twelve passengers.",
+ "audio": {
+  "audio_sha256": "227545b47d3546609f3107a9b170c1509b8ba3feedea128ade09c3715df55440",
+  "duration_s": 5.614208,
+  "sample_rate": 24000,
+  "path": "library:Lab/gpu-windows/20261216-w1/known_bad/g03-s1.drop_span.flac"
+ },
+ "judges": {
+  "j_d9463a120049ee78": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "gpu_fp16",
+   "transcript": "On the 4th of March 1968, the ferry quarter -passed 9, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.12,
+     "probability": 0.98193359375,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.2,
+     "probability": 0.79541015625,
+     "start_s": 0.12,
+     "word": "the"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.99755859375,
+     "start_s": 0.2,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.9970703125,
+     "start_s": 0.46,
+     "word": "of"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.99951171875,
+     "start_s": 0.54,
+     "word": "March"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.8525390625,
+     "start_s": 0.76,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 0.99951171875,
+     "start_s": 1.84,
+     "word": "the"
+    },
+    {
+     "end_s": 2.46,
+     "probability": 0.99072265625,
+     "start_s": 2.24,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.7734375,
+     "start_s": 2.46,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 0.8115234375,
+     "start_s": 2.68,
+     "word": "-passed"
+    },
+    {
+     "end_s": 3.2,
+     "probability": 0.3974609375,
+     "start_s": 3.1,
+     "word": "9,"
+    },
+    {
+     "end_s": 3.84,
+     "probability": 0.99951171875,
+     "start_s": 3.42,
+     "word": "carrying"
+    },
+    {
+     "end_s": 4.42,
+     "probability": 0.99853515625,
+     "start_s": 3.84,
+     "word": "212"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 1.0,
+     "start_s": 4.42,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.2777777777777778,
+   "cer": 0.21348314606741572,
+   "max_gap_s": 0.46,
+   "transcribe_s": 0.636
+  },
+  "j_f6a0fbfa09f2a613": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "gpu_fp16",
+   "transcript": "On the 4th of March 1968, the ferry quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.2,
+     "probability": 0.96728515625,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.28,
+     "probability": 0.78759765625,
+     "start_s": 0.2,
+     "word": "the"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.997802734375,
+     "start_s": 0.28,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.62,
+     "probability": 0.99658203125,
+     "start_s": 0.52,
+     "word": "of"
+    },
+    {
+     "end_s": 0.88,
+     "probability": 1.0,
+     "start_s": 0.62,
+     "word": "March"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 0.8251953125,
+     "start_s": 0.88,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.32,
+     "probability": 0.99951171875,
+     "start_s": 2.04,
+     "word": "the"
+    },
+    {
+     "end_s": 2.56,
+     "probability": 0.9892578125,
+     "start_s": 2.32,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 0.837890625,
+     "start_s": 2.56,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.79736328125,
+     "start_s": 2.76,
+     "word": "past"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.66748046875,
+     "start_s": 3.06,
+     "word": "nine,"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 1.0,
+     "start_s": 3.62,
+     "word": "carrying"
+    },
+    {
+     "end_s": 4.62,
+     "probability": 0.992919921875,
+     "start_s": 3.88,
+     "word": "212"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 1.0,
+     "start_s": 4.62,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.2222222222222222,
+   "cer": 0.1797752808988764,
+   "max_gap_s": 0.64,
+   "transcribe_s": 0.285
+  },
+  "j_57d9ecf7dcd9a7c7": {
+   "model_key": "faster-whisper-large-v3",
+   "placement": "cpu_int8",
+   "transcript": "On the 4th of March 1968, the ferry quarter -passed 9, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.14,
+     "probability": 0.9808735251426697,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.2,
+     "probability": 0.7801626324653625,
+     "start_s": 0.14,
+     "word": "the"
+    },
+    {
+     "end_s": 0.46,
+     "probability": 0.9970321357250214,
+     "start_s": 0.2,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.54,
+     "probability": 0.9954783320426941,
+     "start_s": 0.46,
+     "word": "of"
+    },
+    {
+     "end_s": 0.76,
+     "probability": 0.9993213415145874,
+     "start_s": 0.54,
+     "word": "March"
+    },
+    {
+     "end_s": 1.38,
+     "probability": 0.8524951934814453,
+     "start_s": 0.76,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.24,
+     "probability": 0.9994118213653564,
+     "start_s": 1.86,
+     "word": "the"
+    },
+    {
+     "end_s": 2.46,
+     "probability": 0.9879144430160522,
+     "start_s": 2.24,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.68,
+     "probability": 0.7977054119110107,
+     "start_s": 2.46,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.1,
+     "probability": 0.8177144726117452,
+     "start_s": 2.68,
+     "word": "-passed"
+    },
+    {
+     "end_s": 3.2,
+     "probability": 0.43904629349708557,
+     "start_s": 3.1,
+     "word": "9,"
+    },
+    {
+     "end_s": 3.84,
+     "probability": 0.9995529055595398,
+     "start_s": 3.42,
+     "word": "carrying"
+    },
+    {
+     "end_s": 4.42,
+     "probability": 0.9980908036231995,
+     "start_s": 3.84,
+     "word": "212"
+    },
+    {
+     "end_s": 4.96,
+     "probability": 0.9998587369918823,
+     "start_s": 4.42,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.2777777777777778,
+   "cer": 0.21348314606741572,
+   "max_gap_s": 0.48,
+   "transcribe_s": 4.518
+  },
+  "j_9efedc7ff8201e9c": {
+   "model_key": "faster-whisper-large-v3-turbo",
+   "placement": "cpu_int8",
+   "transcript": "On the 4th of March 1968, the ferry quarter past nine, carrying 212 passengers.",
+   "words": [
+    {
+     "end_s": 0.2,
+     "probability": 0.956447422504425,
+     "start_s": 0.0,
+     "word": "On"
+    },
+    {
+     "end_s": 0.26,
+     "probability": 0.7636366486549377,
+     "start_s": 0.2,
+     "word": "the"
+    },
+    {
+     "end_s": 0.52,
+     "probability": 0.9974749088287354,
+     "start_s": 0.26,
+     "word": "4th"
+    },
+    {
+     "end_s": 0.62,
+     "probability": 0.9920502305030823,
+     "start_s": 0.52,
+     "word": "of"
+    },
+    {
+     "end_s": 0.88,
+     "probability": 0.999796450138092,
+     "start_s": 0.62,
+     "word": "March"
+    },
+    {
+     "end_s": 1.4,
+     "probability": 0.7966804504394531,
+     "start_s": 0.88,
+     "word": "1968,"
+    },
+    {
+     "end_s": 2.32,
+     "probability": 0.9996064305305481,
+     "start_s": 2.04,
+     "word": "the"
+    },
+    {
+     "end_s": 2.56,
+     "probability": 0.9925293326377869,
+     "start_s": 2.32,
+     "word": "ferry"
+    },
+    {
+     "end_s": 2.76,
+     "probability": 0.8077731728553772,
+     "start_s": 2.56,
+     "word": "quarter"
+    },
+    {
+     "end_s": 3.06,
+     "probability": 0.7558212876319885,
+     "start_s": 2.76,
+     "word": "past"
+    },
+    {
+     "end_s": 3.4,
+     "probability": 0.6576414108276367,
+     "start_s": 3.06,
+     "word": "nine,"
+    },
+    {
+     "end_s": 3.88,
+     "probability": 0.9996707439422607,
+     "start_s": 3.6,
+     "word": "carrying"
+    },
+    {
+     "end_s": 4.62,
+     "probability": 0.9929933249950409,
+     "start_s": 3.88,
+     "word": "212"
+    },
+    {
+     "end_s": 5.16,
+     "probability": 0.999875545501709,
+     "start_s": 4.62,
+     "word": "passengers."
+    }
+   ],
+   "vad_speech_s": null,
+   "wer": 0.2222222222222222,
+   "cer": 0.1797752808988764,
+   "max_gap_s": 0.64,
+   "transcribe_s": 3.708
+  }
+ },
+ "planted": {
+  "kind": "drop_span",
+  "at_s": 2.606833,
+  "len_s": 0.865792
+ },
+ "owner_verdict": null
+}

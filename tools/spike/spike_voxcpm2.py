@@ -12,8 +12,9 @@ job's snapshot directory without the denoiser, renders the warm-up line g01 and 
 
 Written from the pinned package's own source (voxcpm 2.0.3, `voxcpm/core.py`):
 - `VoxCPM(voxcpm_model_path, zipenhancer_model_path=None, enable_denoiser=False, optimize=True,
-  device="cuda:0")` loads a local directory; `optimize=True` (the default) torch.compiles the
-  model and runs a warm-up generate inside the constructor.
+  device="cuda")` loads a local directory; `optimize=True` (the default) torch.compiles the
+  model and runs a warm-up generate inside the constructor. The device must be exactly "cuda":
+  for "cuda:0" upstream's optimize() skips torch.compile with only a warning.
 - `generate(text, prompt_wav_path=, prompt_text=, reference_wav_path=, ...)` returns one float32
   numpy array at `tts_model.sample_rate`. "Ultimate" cloning is the prompt audio with its exact
   transcript (continuation), plus the same audio as the reference.
@@ -141,16 +142,28 @@ def run(job, result):
     t_imports = time.monotonic()
     used_before = device_used_mb()
     t_load0 = time.monotonic()
+    # device "cuda", not "cuda:0": voxcpm 2.0.3's optimize() tests `self.device != "cuda"` and
+    # silently skips torch.compile for "cuda:0" (w2-spike-voxcpm2 erratum 1). "cuda" is what the
+    # package's own default (device=None, auto) picks; the host sees one card.
     model = VoxCPM(snapshot, zipenhancer_model_path=None, enable_denoiser=False,
-                   optimize=optimize, device="cuda:0")
+                   optimize=optimize, device="cuda")
     torch.cuda.synchronize()
     load_s = time.monotonic() - t_load0
     result["times"].update(load_s=round(load_s, 3),
                            first_start_s=round(time.monotonic() - t_start, 3),
                            jit_s=None)
-    if optimize:
-        notes.append("torch.compile's warm-up runs inside the constructor: it is part of load_s and "
-                     "first_start_s, and not separable here (jit_s is null)")
+    # optimize() sets _feat_encoder_raw only once it has wrapped the modules in torch.compile
+    compiled = hasattr(model.tts_model, "_feat_encoder_raw")
+    result["compiled"] = compiled
+    if optimize and compiled:
+        notes.append("torch.compile is active (mode reduce-overhead); its warm-up runs inside the "
+                     "constructor: it is part of load_s and first_start_s, and not separable here "
+                     "(jit_s is null)")
+    elif optimize:
+        notes.append("optimize was asked for but voxcpm disabled torch.compile (its warning is in "
+                     "spike.log): this attempt ran eager")
+    else:
+        notes.append("torch.compile off: eager")
     rate = int(model.tts_model.sample_rate)
     result["sample_rate"] = rate
     result["cuda"] = {"initialized": bool(torch.cuda.is_initialized()),
@@ -184,7 +197,9 @@ def run(job, result):
         sf.write(line["out_wav"], audio, rate, subtype="PCM_24")
         rec = {"gen_s": round(gen_total, 3), "audio_s": round(len(audio) / rate, 3)}
         if line["role"] == "passage":
-            rec["pieces"] = rec_pieces
+            # gpu_window's passage record reads `pieces` as a count (w2-spike-voxcpm2 erratum 2)
+            rec["pieces"] = len(rec_pieces)
+            rec["piece_records"] = rec_pieces
         else:
             result["times"]["warmup_s"] = round(gen_total, 3)
         result["lines"][key] = rec
