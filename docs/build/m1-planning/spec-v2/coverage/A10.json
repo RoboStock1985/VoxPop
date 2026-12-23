@@ -1,0 +1,279 @@
+{
+ "author": "A10",
+ "met": [
+  {
+   "id": "X-033",
+   "where": "§2.2 rules 6-11; §1.8.10; §32.3; §34.6 rules 5-6"
+  },
+  {
+   "id": "X-138",
+   "where": "§32.4"
+  },
+  {
+   "id": "X-139",
+   "where": "§32.2"
+  },
+  {
+   "id": "X-140",
+   "where": "§32.6"
+  },
+  {
+   "id": "X-141",
+   "where": "§32.5.1"
+  },
+  {
+   "id": "X-142",
+   "where": "§32.5.2"
+  },
+  {
+   "id": "X-143",
+   "where": "§32.5.3"
+  },
+  {
+   "id": "X-144",
+   "where": "§32.7"
+  },
+  {
+   "id": "X-145",
+   "where": "§32.8"
+  },
+  {
+   "id": "X-220",
+   "where": "§2.2 (the export.py row and rules 6-11); §32.1"
+  },
+  {
+   "id": "A-104",
+   "where": "§1.6 (M1's minor versions); §34.7 row 7; §34.9"
+  },
+  {
+   "id": "A-119",
+   "where": "§34.7 rows 3-6; §12.10.2; §9.12"
+  },
+  {
+   "id": "A-120",
+   "where": "§34.7 rows 9-10"
+  },
+  {
+   "id": "C-117",
+   "where": "§34.7 (the M1c column, rows 3-10)"
+  },
+  {
+   "id": "X-009",
+   "where": "§34.1"
+  },
+  {
+   "id": "X-010",
+   "where": "§34.1"
+  },
+  {
+   "id": "X-011",
+   "where": "§34.1"
+  },
+  {
+   "id": "X-012",
+   "where": "§34.1"
+  },
+  {
+   "id": "X-013",
+   "where": "§34.2; §34.6 rule 1"
+  },
+  {
+   "id": "X-015",
+   "where": "§34.2; §34.6 rule 3"
+  },
+  {
+   "id": "X-016",
+   "where": "§34.7 row 9; §9.12; §12.10.2"
+  },
+  {
+   "id": "X-017",
+   "where": "§12.10.2 (the m1 fixture); §34.7 row 3"
+  },
+  {
+   "id": "X-018",
+   "where": "§9.12; §12.10.2; §34.7 row 4"
+  },
+  {
+   "id": "X-019",
+   "where": "§9.12; §12.10.2 (tools/db_upgrade_check.py); §34.7 row 5"
+  },
+  {
+   "id": "X-020",
+   "where": "§9.12; §34.7 row 6"
+  },
+  {
+   "id": "X-021",
+   "where": "§12.10.2 (the scenarios); §9.12; §34.7 rows 3-5"
+  },
+  {
+   "id": "X-034",
+   "where": "§1.6 (M1's minor versions); §34.7 row 7"
+  },
+  {
+   "id": "X-035",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-036",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-037",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-038",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-043",
+   "where": "§34.2 (official sources, pinned); §34.6 rule 9"
+  },
+  {
+   "id": "X-044",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-045",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-049",
+   "where": "§34.2; §34.7 row 12"
+  },
+  {
+   "id": "X-080",
+   "where": "§34.5 (with §34.3 and §34.4)"
+  },
+  {
+   "id": "X-081",
+   "where": "§34.3 (the rule); §34.4 (engine jobs)"
+  },
+  {
+   "id": "X-133",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-134",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-135",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-136",
+   "where": "§34.2; §34.9"
+  },
+  {
+   "id": "X-137",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-156",
+   "where": "§34.2; §12.8"
+  },
+  {
+   "id": "X-189",
+   "where": "§34.2"
+  },
+  {
+   "id": "X-190",
+   "where": "§34.8"
+  },
+  {
+   "id": "X-196",
+   "where": "§12.9.6; §34.8"
+  },
+  {
+   "id": "X-197",
+   "where": "§34.6 rule 14"
+  },
+  {
+   "id": "X-198",
+   "where": "§34.6 rule 4"
+  },
+  {
+   "id": "X-199",
+   "where": "§34.6 rules 5-6"
+  },
+  {
+   "id": "X-202",
+   "where": "§34.6 rule 13"
+  },
+  {
+   "id": "X-203",
+   "where": "§34.6 rules 7, 10-12"
+  },
+  {
+   "id": "X-204",
+   "where": "§34.7 row 11"
+  },
+  {
+   "id": "X-205",
+   "where": "§34.6 rule 8"
+  },
+  {
+   "id": "X-206",
+   "where": "§34.6 rule 8"
+  },
+  {
+   "id": "X-207",
+   "where": "§34.6 rule 9"
+  },
+  {
+   "id": "X-209",
+   "where": "§34.7 row 14"
+  },
+  {
+   "id": "X-210",
+   "where": "§34.6 rule 15; §34.7 row 15"
+  },
+  {
+   "id": "X-211",
+   "where": "§34.6 rule 16; §34.8"
+  },
+  {
+   "id": "A-101",
+   "where": "§12.8 (the registry; logged once)"
+  },
+  {
+   "id": "B-224",
+   "where": "§12.9.7 (migration 2's SQL); §12.9.5; §12.10.2; §34.7 rows 3-5"
+  },
+  {
+   "id": "B-228",
+   "where": "§12.10.2 (the m1b and m1 fixtures)"
+  },
+  {
+   "id": "C-106",
+   "where": "§12.9.8 (migration 3's SQL); §12.9.5; §34.7 rows 3-5"
+  },
+  {
+   "id": "X-022",
+   "where": "§12.9.5"
+  },
+  {
+   "id": "X-023",
+   "where": "§4.5 steps 2, 9 and 10; §4.3; §12.9.5"
+  },
+  {
+   "id": "X-101",
+   "where": "§12.7 (a)"
+  },
+  {
+   "id": "X-184",
+   "where": "§12.7"
+  },
+  {
+   "id": "X-212",
+   "where": "§12.8 (logged once)"
+  }
+ ],
+ "deferred": [
+  {
+   "id": "X-208",
+   "why": "M1 adds no model: gate v1 uses librosa's pYIN and faster-whisper's bundled VAD (§22), calibration's candidate judges are the two Whisper models already installed (§31), and the nine models stay on WSL's ext4 disk (STATUS.md, 2026-12-17), so nothing in M1 loads a model from E:. A model cache under /mnt/ is already allowed (SPEC §4.3's roots table), so E:\\AI Models can serve as a root today; what is missing is several roots or a per-model link and a measured load time from /mnt/e, which only matter for a model kept on E:. §34.6 rule 9 keeps the owner's E: rule for any model a unit finds it needs, and §34.10 item 11 schedules the manager for the first unit that adds a model (changing §1.8.5 and §14.9 then); the review may move it into M1."
+  }
+ ]
+}

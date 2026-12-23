@@ -504,7 +504,7 @@
       "spec_v1_coverage": "full",
       "m0_code": "ui/src/lib/keyboard.ts:76-95 (resolveKey) applies these rules, tested by ui/tests/keyboard.test.ts. But ui/src/App.tsx:42-56 installs the shortcuts with the default scope 'booth' (keyboard.ts:115), so Review needs its own scope.",
       "port": null,
-      "notes": ""
+      "notes": "Scope follows the visible room or rail step through the one key handler that req-m1a A-131 builds in M1a, so the Booth's Space and J/K never act while Review is shown."
     },
     {
       "id": "C-043",
@@ -517,6 +517,18 @@
       "m0_code": "none",
       "port": null,
       "notes": ""
+    },
+    {
+      "id": "C-125",
+      "area": "Fixes",
+      "text": "For a line that still fails after its retries, Review offers performing it with another voice or engine, as a choice you make; nothing switches by itself. The take it makes is a new take of that line, with its own recipe, and goes through NQ like any other.",
+      "kind": "feature",
+      "plan": ["PLAN §9.5 (lines 839–840)", "PLAN §15 M1c (lines 1669–1671)"],
+      "spec_v1": [],
+      "spec_v1_coverage": "none",
+      "m0_code": "none",
+      "port": null,
+      "notes": "req-m1b B-111 states the rule and gives its UI to M1c. In M1 only Chatterbox parity narrates, so the offer is another voice on the same engine until M4 adds engines."
     },
     {
       "id": "C-044",
@@ -701,7 +713,7 @@
     {
       "id": "C-059",
       "area": "Approval",
-      "text": "The level targets checked at approval are PLAN §9.8's: whole-file and speech-only RMS each within −22 to −19 dB; peak at or below −3.5 dBFS; noise floor below −60 dB (the RMS of the quietest 0.5 s between the first and last word); head about 1 s and tail 2–3 s, never over 5 s; LUFS reported.",
+      "text": "The level targets checked at approval are PLAN §9.8's: whole-file and speech-only RMS each within −22 to −19 dB; peak at or below −3.5 dBFS; noise floor below −60 dB (the RMS of the quietest 0.5 s between the first and last word); head about 1 s and tail 2–3 s, never over 5 s; and the book's RMS spread within 1 dB, as C-060 defines it. LUFS is reported, not gated.",
       "kind": "rule",
       "plan": ["PLAN §9.8 (lines 910, 934–942)"],
       "spec_v1": ["SPEC §1.4.1"],
@@ -713,14 +725,14 @@
     {
       "id": "C-060",
       "area": "Approval",
-      "text": "At approval, the RMS spread across the book's approved chapters, this one included, is at most 1 dB.",
+      "text": "At approval, the book's RMS spread is at most 1 dB: the largest minus the smallest whole-file RMS over the book's approved chapters plus the one being approved. With no other approved chapter the spread is 0 dB, a measured pass, never not_measurable. A spread over 1 dB refuses the approval and names the chapters at each end; re-mastering this chapter, or reopening an approved one, is the way out.",
       "kind": "rule",
-      "plan": ["PLAN §9.8 (line 941)"],
+      "plan": ["PLAN §9.8 (lines 890–891, 941)", "PLAN §15 M1c (lines 1672–1673, 1681–1682)"],
       "spec_v1": [],
       "spec_v1_coverage": "none",
       "m0_code": "none",
       "port": null,
-      "notes": "With no other approved chapter there is nothing to compare. SPEC must word that state so it never reads as a pass."
+      "notes": "This row decides the rule; req-m1b B-144 reports the same spread before approval exists. PLAN lists 'chapters within 1 dB RMS of each other' among the level targets the frozen master 'must pass' (lines 890–891), so it blocks approval rather than opening a flag that could be accepted. Defined over the approved chapters plus this one, so a book's first chapter can be approved (C-058 refuses not_measurable). A chapter whose own RMS can't be measured is not_measurable and refuses, as C-058 says."
     },
     {
       "id": "C-061",
@@ -876,7 +888,19 @@
       "spec_v1_coverage": "partial",
       "m0_code": "tools/gpu_window.py:3055 (plant_defect) and :3130 (plant_file) make truncate_tail, insert_gap, drop_span and repeat_span; tools/probe_rules.py:775 (signature) and :793 (detected) score them.",
       "port": null,
-      "notes": "PLAN names planted derails and truncations; the plan review adds omissions, insertions and invented audio (docs/research/2026-12-08-plan-review.md:1194). M0 has no way to plant invented audio yet."
+      "notes": "PLAN names planted derails and truncations; the plan review adds omissions, insertions and invented audio (docs/research/2026-12-08-plan-review.md:1194). SPEC §17.4's K set has no invented-audio plant; C-119 adds one and sets the least count per type. The checks themselves are req-m1a A-041, A-121 and A-122."
+    },
+    {
+      "id": "C-119",
+      "area": "Calibration",
+      "text": "The labelled set holds at least 20 defects of each gated type, planted ones included. Truncation uses SPEC §17.4's truncate_tail, and invented audio gets a deterministic plant of its own, such as the render's own span [0.3·d, 0.3·d + 1.0 s], reversed and appended after the last word with a 10 ms crossfade. Each plant records the type it is meant to test.",
+      "kind": "data",
+      "plan": ["PLAN §15 M1c (lines 1674–1678)", "PLAN §10 item 5 (lines 1113–1115)"],
+      "spec_v1": ["SPEC §17.4"],
+      "spec_v1_coverage": "partial",
+      "m0_code": "tools/gpu_window.py:3055 (plant_defect) and :3130 (plant_file) make SPEC §17.4's four kinds for GPU window 1's K set; no invented-audio plant",
+      "port": null,
+      "notes": "SPEC §17.4's K set (spec-v1-draft1.md:9003–9008) plants only truncate_tail, insert_gap, drop_span and repeat_span. QC-3's default makes a type with fewer than 20 defects 'not measurable', which blocks the pass. Under gate v1's rule (req-m1a A-035) SPEC §17.4's insert_gap is cut back to 1.2 s before judging, so it counts as a dead-air plant (NQ must not flag it), not as a derailment. Derailment plants must survive the cuts: an inserted run of 3 or more words, a drop that leaves less than half the words, or a long gap filled with sound the cut verification keeps."
     },
     {
       "id": "C-074",
@@ -1008,7 +1032,19 @@
       "spec_v1_coverage": "none",
       "m0_code": "none",
       "port": null,
-      "notes": "PLAN doesn't say how the floor is derived. The labelled set is segments, but the floor applies to masters, so the run needs the labelled chapters' masters, ideally with planted master-level faults (a missing, repeated or out-of-order segment; a word lost at a splice). For SPEC."
+      "notes": "PLAN doesn't say how the floor is derived. The labelled set is segments, but the floor applies to masters; C-126 adds the masters it needs."
+    },
+    {
+      "id": "C-126",
+      "area": "Calibration",
+      "text": "Calibration includes chapter masters as well as segments: a few clean masters, each heard and judged by you, and copies of them with planted master-level faults (a dropped line, a repeated line, two swapped lines, a word lost at a splice), made deterministically. The proof's match-rate floor is proposed from the match rates measured on them, and the report shows every clean master's rate and whether each planted fault was caught.",
+      "kind": "data",
+      "plan": ["PLAN §15 M1c (line 1678)", "PLAN §9.8 (lines 946–948)", "PLAN §2 rule 3 (lines 84–85)"],
+      "spec_v1": [],
+      "spec_v1_coverage": "none",
+      "m0_code": "none (req-m1b B-160 plants the same faults on fakes, for the proof's tests)",
+      "port": null,
+      "notes": "Without masters the floor can't be measured, so it would stay at PLAN's starting 97% with no data behind it. The blocking classes (a missing, repeated or out-of-order line, a word lost at a splice) block delivery whatever the match rate (req-m1b B-152), so the planted copies test both those and the floor."
     },
     {
       "id": "C-085",
@@ -1145,14 +1181,14 @@
     {
       "id": "C-096",
       "area": "NQ placement",
-      "text": "If the rule picks GPU fp16, nq_placement becomes gpu_fp16 for every engine, recorded with its evidence. Under Tier 1, NQ then runs in chapter-level passes: TTS, then NQ, then retries.",
+      "text": "If the rule picks GPU fp16, nq_placement takes its GPU value for every engine, recorded with its evidence. Under Tier 1, NQ then runs in chapter-level passes: TTS, then NQ, then retries. C-120 to C-124 must hold before the switch.",
       "kind": "feature",
       "plan": ["PLAN §6 Rule 2 (lines 433–436)", "PLAN §15 M1c (line 1679)"],
       "spec_v1": ["SPEC §16.4"],
       "spec_v1_coverage": "partial",
       "m0_code": "engine/voxpop_engine/settings.py:118 stores nq_placement as 'cpu' or 'gpu', while SPEC §16.4 says cpu_int8 or gpu_fp16 (an open owner item, followups-open.md §7). engine/voxpop_engine/scheduler.py:681-684 and :865-871 move each check to the GPU lane one by one, not in chapter passes. The setting is read only at start (followups-open.md §2).",
       "port": null,
-      "notes": ""
+      "notes": "SPEC names the values two ways: cpu and gpu in §6.7 (spec-v1-draft1.md:2596), which the code and live databases use (settings.py:118), against cpu_int8 and gpu_fp16 in §16.4 and §16.8 (8698–8700); the M1c spec settles one (spec-c K1; carry-list D8)."
     },
     {
       "id": "C-097",
@@ -1179,6 +1215,66 @@
       "notes": "SPEC §16.9's criteria use H, K and F, and say 'M1c measures turbo again with its larger set'. Window 1 left turbo not_run."
     },
     {
+      "id": "C-120",
+      "area": "NQ placement",
+      "text": "When nq_placement changes, every queued check moves to the new placement's lane in the same transaction as the setting, so no check is dispatched on the old lane afterwards.",
+      "kind": "rule",
+      "plan": ["PLAN §6 Rule 2 (lines 431–439)", "PLAN §15 M1c (lines 1679–1680)"],
+      "spec_v1": ["SPEC §16.4", "SPEC §12.6.2"],
+      "spec_v1_coverage": "none",
+      "m0_code": "Only a new take's check is moved to the gpu lane (engine/voxpop_engine/scheduler.py:865-870); a queued check left in lane cpu stays there (carry-list B11).",
+      "port": null,
+      "notes": "spec-b G8: §10 doesn't say what happens to checks already queued on the CPU lane."
+    },
+    {
+      "id": "C-121",
+      "area": "NQ placement",
+      "text": "With the GPU placement, a check whose command fails records a not_run check with its reason, as the CPU runner does: its work item doesn't fail, the take reads 'Couldn't check', and the check never moves to the CPU on its own.",
+      "kind": "safety",
+      "plan": ["PLAN §2 rule 2 (lines 80–83)", "PLAN §6 Rule 6 (lines 530–532)", "PLAN §10 item 7 (lines 1132–1134)"],
+      "spec_v1": ["SPEC §16.2", "SPEC §16.4", "SPEC §1.5.4"],
+      "spec_v1_coverage": "full",
+      "m0_code": "apply records only a GPU result (engine/voxpop_engine/scheduler.py:859-863), so an error fails the item; the CPU runner records not_run (scheduler.py:938-952) (carry-list B12; spec-errata/pipeline-flow.md:22-26).",
+      "port": null,
+      "notes": "SPEC §16.4 (spec-v1-draft1.md:8701–8702) already says it: 'If the GPU judge fails, its checks are not_run; they never move to the CPU on their own.' M0's GPU path doesn't do it yet."
+    },
+    {
+      "id": "C-122",
+      "area": "NQ placement",
+      "text": "A placement change takes effect without restarting the engine: the change stops the old judge's worker once it is idle, and the next check starts the new one. If the M1c spec keeps a restart instead, the change says so and asks you to restart; it never restarts by itself.",
+      "kind": "ux",
+      "plan": ["PLAN §2 rule 2 (lines 80–83)", "PLAN §15 M1c (lines 1679–1680)"],
+      "spec_v1": ["SPEC §6.7", "SPEC §16.4"],
+      "spec_v1_coverage": "none",
+      "m0_code": "nq_placement is read once, when the flow is built at start (engine/voxpop_engine/wiring.py:721-722; carry-list C6; baseline-engine D15).",
+      "port": null,
+      "notes": ""
+    },
+    {
+      "id": "C-123",
+      "area": "NQ placement",
+      "text": "Chapter proof on a GPU NQ host never exceeds asr.transcribe's bounds: the master is transcribed in windows that each fit the maximum hold (one command per section), and the windows' words are joined before alignment; or SPEC gives the proof a bound of its own. A master is never refused, or marked hung, for its length.",
+      "kind": "rule",
+      "plan": ["PLAN §9.8 (lines 943–945)", "PLAN §15 M1c (lines 1679–1680)", "PLAN §9.9 (line 956)"],
+      "spec_v1": ["SPEC §10.4.1", "SPEC §10.3.5"],
+      "spec_v1_coverage": "partial",
+      "m0_code": "With no learned expected_s, a GPU transcription gets the 600 s cap, so at the measured RTF of 0.140 a master over about 71 minutes is marked hung (engine/voxpop_engine/arbiter.py:2028-2036; spec-b C1).",
+      "port": null,
+      "notes": "SPEC §10.4.1 gives asr.transcribe (GPU or CPU) a maximum hold of 600 s and refuses a request whose expected_s exceeds it (spec-v1-draft1.md:4965–4966, 4973); at the default 1.0 s per audio second that refuses any master over 10 minutes. On the CPU the code uses §8.11.2's bound instead (worker_client.py:726-727). req-m1b B-151 owns the proof."
+    },
+    {
+      "id": "C-124",
+      "area": "NQ placement",
+      "text": "Before the placement moves to the GPU, a T2 run on the real nq environment provokes the GPU judge's failure checks: CTranslate2's out-of-memory text matches OOM_MARKERS, a missing cuBLAS or cuDNN surfaces in load, a temperature-fallback take transcribed twice gives the same words, and vram_model_mb is sensible. The switch waits until they pass.",
+      "kind": "test",
+      "plan": ["PLAN §15 (lines 1577–1579)", "PLAN §6 Rule 6 (lines 530–532)"],
+      "spec_v1": ["SPEC §16.2", "SPEC §16.7", "SPEC §9.7.3"],
+      "spec_v1_coverage": "partial",
+      "m0_code": "Never provoked: GPU window 1 measured the no-CUDA check and the warm-up costs only (docs/build/followups-open.md:27; docs/build/done/w1-nq-probe.md:16-27; carry-list B13).",
+      "port": null,
+      "notes": "A GPU step: the card is checked idle first, one GPU process at a time (C-094)."
+    },
+    {
       "id": "C-099",
       "area": "Calibration",
       "text": "Before labelling starts, NQ has a check for each gated type: beside the derailment gate and the word alignment, the invented-audio check (speech with no aligned word, or speech after the last word) and the truncated-ending check (last words missing, or the last word ending within about 50 ms of the file's end).",
@@ -1188,7 +1284,7 @@
       "spec_v1_coverage": "none",
       "m0_code": "Gate v0 has only mismatch, gap, nothing_heard and qc (engine/voxpop_engine/nq.py:299-346). engine/voxpop_engine/textnorm.py:1592 (failures) finds skips, hallucinations and catastrophic WER.",
       "port": null,
-      "notes": "PLAN §15 doesn't say which slice builds §10 item 5. Without these checks, invented audio and truncation can't meet their targets. They belong in M1a's gate v1 or early in M1c."
+      "notes": "PLAN §15 doesn't say which slice builds §10 item 5. Without these checks, invented audio and truncation can't meet their targets. Built in M1a's gate v1: req-m1a A-041 (detection), A-121 (the Listen verdict), A-122 (the VAD intervals) and A-123 (the fakes); C-119 plants the defects."
     },
     {
       "id": "C-100",
@@ -1200,7 +1296,7 @@
       "spec_v1_coverage": "full",
       "m0_code": "engine/voxpop_engine/fake_tts.py, fake_asr.py and faults.py give the faults garble, truncate, repeat, insert, gap, silent, mishear and deaf.",
       "port": null,
-      "notes": "SPEC §9.4 adds the asr_digits and asr_us_spelling faults in M1. The fakes have no fault for invented audio."
+      "notes": "SPEC §9.4 adds the asr_digits and asr_us_spelling faults in M1. The fakes have no fault for invented audio yet; req-m1a A-123 adds one."
     },
     {
       "id": "C-101",
@@ -1265,12 +1361,12 @@
     {
       "id": "C-106",
       "area": "Tests",
-      "text": "Any schema change M1c needs is migration 2, and it passes on M0's fixture database and on a copy of the latest backup.",
+      "text": "Any schema change M1c needs is one migration with the next number after M1b's (req-cross X-022), and it passes on every earlier fixture (m0, m1a and m1b exits) and on a copy of the latest live backup.",
       "kind": "rule",
       "plan": ["PLAN §15 (lines 1581–1583)"],
       "spec_v1": ["SPEC §12.9.5", "SPEC §12.10.2", "SPEC §9.12"],
       "spec_v1_coverage": "full",
-      "m0_code": "engine/tests/fixtures/db/m0-exit.db and engine/tests/test_db_upgrade.py.",
+      "m0_code": "engine/tests/fixtures/db/m0-exit.db and engine/tests/test_db_upgrade.py (runs over every committed m*-exit.db).",
       "port": null,
       "notes": "Review's tables already exist (flags, plays, approvals, nq_thresholds); calibration storage may need new ones (C-087)."
     },
@@ -1337,74 +1433,74 @@
     {
       "id": "C-112",
       "area": "Done when",
-      "text": "Using defaults only, and without opening the Engine room, the owner takes a chapter from import to an approved master in one sitting.",
+      "text": "M1c's part of req-cross X-001 to X-003: the acceptance run ends with M1c's Approve, on defaults only and without opening the Engine room.",
       "kind": "done_when",
       "plan": ["PLAN §15 M1 (lines 1683–1684)"],
       "spec_v1": [],
       "spec_v1_coverage": "none",
       "m0_code": "none",
       "port": null,
-      "notes": "M1-wide exit that ends in M1c's approval; the other slices' lists may carry it too."
+      "notes": "req-cross X-001 to X-003 own the M1-wide exit; this row only marks that it ends in M1c's approval."
     },
     {
       "id": "C-113",
       "area": "Done when",
-      "text": "Each screen has one primary action.",
+      "text": "M1c's part of req-cross X-004: Review and its QC sheet each show exactly one visible primary button (a dialog may add its own).",
       "kind": "done_when",
       "plan": ["PLAN §15 M1 (lines 1684–1685)", "PLAN §4.3 (line 218)"],
-      "spec_v1": [],
-      "spec_v1_coverage": "none",
+      "spec_v1": ["SPEC §18.7.2", "SPEC §18.12"],
+      "spec_v1_coverage": "partial",
       "m0_code": "none",
       "port": null,
-      "notes": "M1-wide exit."
+      "notes": "req-cross X-004 owns the M1-wide rule. SPEC §18.7.2 (spec-v1-draft1.md:9764): 'One primary button is visible per screen (PLAN §4.3); a dialog may have its own.' §18.12 (10257) checks 'at most one visible primary button per screen', not exactly one; X-004 records the difference."
     },
     {
       "id": "C-114",
       "area": "Done when",
-      "text": "Every long job shows progress and can be cancelled.",
+      "text": "M1c's part of req-cross X-005 and X-006: a re-master, a chapter proof and the calibration run each show progress and can be cancelled.",
       "kind": "done_when",
       "plan": ["PLAN §15 M1 (line 1685)", "PLAN §4.3 (line 235)"],
-      "spec_v1": [],
-      "spec_v1_coverage": "none",
+      "spec_v1": ["SPEC §6.4", "SPEC §7.3"],
+      "spec_v1_coverage": "partial",
       "m0_code": "M0 cancels a work item at the next boundary (engine/voxpop_engine/routes/booth.py:358, POST /api/v1/work-items/{work_item_id}/cancel) and shows queue progress in the status chip.",
       "port": null,
-      "notes": "M1-wide exit. In M1c the long jobs are re-masters, chapter proofs and the calibration run."
+      "notes": "req-cross X-005 and X-006 own the M1-wide rule. SPEC gives per-item progress and cancel only (§6.4, §7.3; spec-a G6, K8); the calibration run has neither."
     },
     {
       "id": "C-115",
       "area": "Done when",
-      "text": "Keyboard triage works.",
+      "text": "M1c's part of req-cross X-007: Review's keyboard triage works end to end on fakes, with the keys X-007 lists.",
       "kind": "done_when",
       "plan": ["PLAN §15 M1 (line 1685)"],
       "spec_v1": ["SPEC §18.10.3"],
       "spec_v1_coverage": "partial",
       "m0_code": "ui/src/lib/keyboard.ts:41-51 holds a guessed Review map that doesn't match PLAN §4.3.",
       "port": null,
-      "notes": "M1-wide exit."
+      "notes": "req-cross X-007 owns the key list and the P-key difference with SPEC §18.10.3."
     },
     {
       "id": "C-116",
       "area": "Done when",
-      "text": "The owner signs off a short walkthrough with screenshots of each room.",
+      "text": "M1c's part of req-cross X-008: the walkthrough you sign off includes screenshots of Review.",
       "kind": "done_when",
       "plan": ["PLAN §15 M1 (lines 1685–1686)"],
       "spec_v1": ["SPEC §18.1"],
       "spec_v1_coverage": "partial",
       "m0_code": "The gallery shooter ui/mock/shoot.ts (SPEC §18.11.3), which SPEC §18.1 says the M1 walkthrough reuses.",
       "port": null,
-      "notes": "M1-wide exit."
+      "notes": "req-cross X-008 owns the walkthrough."
     },
     {
       "id": "C-117",
       "area": "Done when",
-      "text": "M1's exit also has SPEC.md and STATUS.md updated, the schema upgrade passing on M0's fixture database and on a copy of the latest backup, and M1's port-ledger rows closed.",
+      "text": "M1c's part of the milestone exit checks that req-cross X-016 to X-020 and X-139 own: SPEC.md and STATUS.md updated, the schema upgrade passing, and M1c's port-ledger rows closed.",
       "kind": "done_when",
       "plan": ["PLAN §15 (lines 1581–1583)"],
       "spec_v1": ["SPEC §9.12", "SPEC §12.10.2"],
       "spec_v1_coverage": "full",
       "m0_code": "engine/tests/test_db_upgrade.py and engine/tests/fixtures/db/m0-exit.db.",
       "port": null,
-      "notes": "M1-wide exit (PLAN's rule for every milestone)."
+      "notes": "PLAN's rule for every milestone; the cross rows hold the detail (fixtures, the live-backup check, the ledger)."
     },
     {
       "id": "C-118",
@@ -1423,8 +1519,8 @@
     {
       "id": "QC-1",
       "question": "Do you confirm the calibration targets before labelling starts: at least 95% recall and at most 20% false flags, for each defect type NQ is built to catch (derailment, truncation, omission, insertion, invented audio)?",
-      "default": "Yes: 95% recall and at most 20% false flags per gated type, stored with the time before the first label and fixed from then on.",
-      "why": "PLAN §15 M1c (lines 1676–1677) and §19.18 (lines 2073–2076) need your confirmation before labelling, so the bar can't move afterwards. Claude adopted the default provisionally on 2026-12-08 (STATUS). The numbers go into SPEC."
+      "default": "Yes: 95% recall and at most 20% false flags per gated type, stored with the time before the first label and fixed from then on. Heteronym and prosody misses are reported, not gated.",
+      "why": "PLAN §15 M1c (lines 1676–1677) and §19.18 (lines 2073–2076) need your confirmation before labelling, so the bar can't move afterwards. Claude adopted the default provisionally on 2026-12-08 (STATUS). The numbers go into SPEC and M1c's pass rule. Asked once, here; req-cross no longer asks it."
     },
     {
       "id": "QC-2",
@@ -1448,7 +1544,7 @@
       "id": "QC-5",
       "question": "Do you confirm the full-listen bar for approval: at least 98% of the master heard at up to 1.25×, or an explicit waiver printed on the QA report as 'not proof-listened'?",
       "default": "Yes, as §19.19's default. Ranges heard on an earlier master count only for lines whose audio hasn't changed since.",
-      "why": "PLAN §9.7 (lines 884–885) leaves what counts as a full listen to SPEC and asks you to confirm the gate (§19.19, lines 2077–2082). Claude adopted the default provisionally on 2026-12-08."
+      "why": "PLAN §9.7 (lines 884–885) leaves what counts as a full listen to SPEC and asks you to confirm the gate (§19.19, lines 2077–2082). It sets M1c's approval gate, what the chapter player logs as heard, and the QA report's waiver text. Claude adopted the default provisionally on 2026-12-08. Asked once, here; req-cross no longer asks it."
     },
     {
       "id": "QC-6",

@@ -368,8 +368,9 @@ event stream refuses `lab:` topics (`routes/events.py:74-75`).
   flags, plays, approvals or exports (SPEC §12.1 "Decided here"). The first migration is planned
   for M2 (SPEC §12.9.6).
 - Migration 1 is **frozen** now: M0's exit saved its fixture database
-  (`engine/tests/fixtures/db/m0-exit.db`, SPEC §12.9.2; regenerated and not yet committed, §11.3),
-  and `test_db_upgrade.py` runs the migration checks on it. Any M1 schema change is migration 2, must pass SPEC §12.9.5 on that
+  (`engine/tests/fixtures/db/m0-exit.db`, SPEC §12.9.2; committed at `661b16f`, §11.3),
+  and `test_db_upgrade.py` runs the migration checks on it. Any M1 schema change is the next numbered migration (2 for
+  the first; no two slices share a number, req-cross X-022), must pass SPEC §12.9.5 on every earlier
   fixture, and must read the stored library before the database opens so the `premigrate`
   backup can be written (open follow-up from `engine-startup`, `followups-open.md` §2).
 - `db.APP_VERSION` is the constant `"0.0.0"` (`db.py:26`), so `migrations.app_version` and
@@ -965,10 +966,11 @@ Each was checked in the code on 2026-12-22 unless it says otherwise. `followups-
   `engine/~/.local/share/voxpop/engine.lock` (created 2026-12-16 15:08 UTC) is that lock, so the
   "no other engine" check didn't look at the real engine in that run (`w1-parity-smoke`
   errata 6).
-- M0 is uncommitted: `git status --short` lists 73 changed or untracked paths on top of
-  `da9a21c`, among them `engine/voxpop_engine/capabilities/`, `tests/test_worker_orphans.py` and a
-  regenerated `tests/fixtures/db/m0-exit.db` and `.json` (modified since `da9a21c`). The frozen
-  fixture M1's upgrade test relies on is the working-tree copy until the owner commits it.
+- M0 is committed: when this baseline was read, 73 paths were uncommitted on top of `da9a21c`;
+  the owner then committed them as `661b16f` ("VoxPop Development", 2026-12-22 15:43:58 UTC, 187
+  files), among them `engine/voxpop_engine/capabilities/`, `tests/test_worker_orphans.py` and the
+  regenerated `tests/fixtures/db/m0-exit.db` and `.json`. So the fixture M1's upgrade test uses is
+  committed at `661b16f`; the code read here is the same.
 - The owner's open steps that touch M1's start: review the arbiter and incident choices
-  (`followups-open.md` §7), the golden verdicts and the optional capability A/B (`w1-decide`), and
-  the commit of M0.
+  (`followups-open.md` §7), and the golden verdicts and the optional capability A/B (`w1-decide`).
+  The commit of M0 is done (`661b16f`).

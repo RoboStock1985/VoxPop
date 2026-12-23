@@ -1,0 +1,5 @@
+docs/SPEC.md is the master since the fold's assembly on 2026-12-22; don't run assemble_spec.py again.
+
+The section files in this folder (pre.md, 00.md to 20.md) are stale: they are the fold's working copy as it was
+just before the assembly. The fold's fix step (the two reviews' findings) edited docs/SPEC.md directly, so
+these files lack its changes. Read docs/SPEC.md instead.

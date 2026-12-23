@@ -67,6 +67,22 @@ asking - we can always fix later."
   - SPEC.md was written while GPU windows were "given by the owner"; read that as "run by Claude
     when the card is idle" (PLAN §15, §19.8).
 
+- **2026-12-23, M1's spec (owner asleep; the 01:01 wake-up's instructions):** SPEC v2 is written to the defaults
+  in `docs/build/m1-planning/inputs/INDEX.md` §2 for all 39 owner questions, each marked "*Default adopted (Q-id),
+  owner to review*" where its rule is stated. Five of them change a schema, route or slice boundary, so look at
+  these first:
+  - QA-4, the Booth's preview and export: one `booth-line` preset (dead-air cuts, 80 Hz high-pass, about −20 dB RMS,
+    −3.5 dBFS true peak, 44.1 kHz; WAV 24-bit or MP3 192 kbps);
+  - QB-5, a narrated line with no usable take: the chapter is still mastered, with a bed-only gap, a blocking
+    "line missing" flag, and a failed proof;
+  - QB-2, the 15-minute checkpoint: it holds back every Perform in the book until approved, per book, asked again
+    after a cast change;
+  - QB-1, local engines' attempts: 3 retries after the first take (new seed, sampling change, clause split);
+  - **QB-15, superseded working masters: the one exception.** Its default (delete the file 1 h after a newer master
+    replaces it) contradicts PLAN §5.3 ("masters are never purged automatically"), and PLAN wins, so the spec
+    follows PLAN and keeps every master file. The deletion is written beside it as the recommended change, for the
+    owner to decide.
+
 ## M0 COMPLETE: 149 of 149 units (2026-12-16 19:23)
 - **Window 1 (`20261216-w1`):** every step passed.
   - The NQ judge's placement is **CPU int8**: rule R1, provisional until the H set is
@@ -131,6 +147,12 @@ asking - we can always fix later."
   files: `docs/build/m1-planning/README.md`. No M1 code until the owner has reviewed the spec and the units.
   Snapshot at 15:33 (owner low on usage): gather's 12 readers done, 16 files saved in `inputs/`, critics running;
   fold's classifiers 4 of 8 returned, SPEC.md not yet changed. The README says how to resume.
+  2026-12-23 01:01 (owner's wake-up): gather 15 of 16 done (only INDEX.md left); fold: wave 1 of 3 folded and
+  checked (§6–8, §12, §13, §15–16), wave 2 resumed part-way, wave 3 and the assembly not started; SPEC.md unchanged.
+  ~02:00: gather finished (`inputs/INDEX.md`, the brief); workflow 3 (SPEC v2: ten authors, then integration once
+  the fold has finished, six reviews and fixes) launched as run `wf_87b689f7-0d3` while the fold finished wave 2.
+  02:15 workflow 3 paused (owner at 91%; its authors had saved nothing); 06:01 both resumed (fold: 29 of 38 done,
+  wave 3 part-way; workflow 3's authors starting fresh).
 - **Images (owner, 2026-12-22):** new pictures may be made locally with FLUX through ComfyUI, as ChapterStream's
   `scripts/genre_banners.py` does; GPU rules apply. The icon, splash and UI icons stay code-drawn (SPEC §18.5).
 

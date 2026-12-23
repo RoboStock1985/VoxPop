@@ -1,0 +1,202 @@
+{
+  "author": "A4",
+  "met": [
+    {
+      "id": "B-037",
+      "where": "§25.2.1, §25.2.2 (nothing in §25 writes the manuscript; a manuscript fix goes through §24's revision route)"
+    },
+    {
+      "id": "B-038",
+      "where": "§25.4.8 (years, decades, cardinals with the British 'and', ordinals left as digits; QB-12 default adopted)"
+    },
+    {
+      "id": "B-039",
+      "where": "§25.4.5 step 6 (numeric dates day first, month names, ISO)"
+    },
+    {
+      "id": "B-040",
+      "where": "§25.4.5 step 7 (clock times; QB-13 default adopted)"
+    },
+    {
+      "id": "B-041",
+      "where": "§25.4.6 `money` (pounds, dollars, euros, multipliers; pre-decimal sums decided as left as written)"
+    },
+    {
+      "id": "B-042",
+      "where": "§25.4.7 (titles, Saint/Street, No., Latin abbreviations)"
+    },
+    {
+      "id": "B-043",
+      "where": "§25.4.4 (Roman numerals before acronyms: heading, page and regnal contexts); §25.4.9 rule 2"
+    },
+    {
+      "id": "B-044",
+      "where": "§25.4.9 (acronyms spelt, except lexicon terms, numerals, caps runs and the common-word list)"
+    },
+    {
+      "id": "B-045",
+      "where": "§25.4.10 `semicolon`"
+    },
+    {
+      "id": "B-046",
+      "where": "§25.4.2 step 3 (`marker_run`); §25.9.1 and §25.9.6 (a scene-break block has no line)"
+    },
+    {
+      "id": "B-047",
+      "where": "§25.4.10 `terminator`"
+    },
+    {
+      "id": "B-048",
+      "where": "§25.4.2 step 1 (folds of every quote form)"
+    },
+    {
+      "id": "B-049",
+      "where": "§25.4.2 step 2 (`markup`)"
+    },
+    {
+      "id": "B-050",
+      "where": "§25.2.3 (version stored), §25.4.1 (versioning), §25.8 (normaliser_upgrade job: new revision only where the spoken text changes)"
+    },
+    {
+      "id": "B-051",
+      "where": "§25.3 (word map in segment_texts.word_map_json); amendments §12.4.3, §6.16"
+    },
+    {
+      "id": "B-052",
+      "where": "§25.5 (golden file with ChapterStream's failures), §25.15 (test_normaliser, test_normaliser_golden)"
+    },
+    {
+      "id": "B-053",
+      "where": "§25.6.1 (scopes; a book entry wins over a global one)"
+    },
+    {
+      "id": "B-054",
+      "where": "§25.6.1 (respelling or IPA, per-engine override, IPA stored and shown only in M1)"
+    },
+    {
+      "id": "B-055",
+      "where": "§25.6.2 (deterministic regex, whole terms, case, flexible separators)"
+    },
+    {
+      "id": "B-056",
+      "where": "§25.2.2 (edits, then lexicon, then normaliser), §25.6.2 (matched on the manuscript form)"
+    },
+    {
+      "id": "B-057",
+      "where": "§25.8 (re-derivation; new revision only where the spoken text changes), §25.2.3 (lexicon_sha256 of the entries applied)"
+    },
+    {
+      "id": "B-058",
+      "where": "§25.8 (Impact, a superset of §24.6.5's StaleCount), §25.11 (dry runs), §25.13 (the editor's impact line)"
+    },
+    {
+      "id": "B-059",
+      "where": "§25.6.3 (seed list; respelling seeds only after the ear check in §33's window w4)"
+    },
+    {
+      "id": "B-060",
+      "where": "§25.6.4, §25.11.1 (carrier sentence, narrator voice, interactive priority, wait on the button)"
+    },
+    {
+      "id": "B-068",
+      "where": "§25.9.4 (packing on spoken length to the model's safe_chars, 350 for parity); amendment §15.8"
+    },
+    {
+      "id": "B-069",
+      "where": "§25.9.5 (clause splits only over the limit, never inside a word)"
+    },
+    {
+      "id": "B-070",
+      "where": "§25.9.6 (no line crosses a block)"
+    },
+    {
+      "id": "B-071",
+      "where": "§25.9.3 (quotation units with their tags; no break at a quote in M1)"
+    },
+    {
+      "id": "B-072",
+      "where": "§25.9.6 (boundary per line; splitter_version lines-en-1)"
+    },
+    {
+      "id": "B-073",
+      "where": "§25.9.6 (a heading is a line of its own, read by the narrator)"
+    },
+    {
+      "id": "B-074",
+      "where": "§25.15 test_segmenter.py (real-prose fixtures: long sentences, quotes with tags, dialogue, scene breaks, headings, numbers over the limit once spoken)"
+    },
+    {
+      "id": "B-075",
+      "where": "§25.9.7 (long context off in M1b)"
+    },
+    {
+      "id": "B-237",
+      "where": "§25.5 (equivalence table against §22's passes, golden cross-test through §22's comparison)"
+    },
+    {
+      "id": "B-244",
+      "where": "§25.4.6 (per cent, decimals, ranges, fractions, units, symbols)"
+    },
+    {
+      "id": "B-245",
+      "where": "§25.4.2 (dialogue dash, ellipsis), §25.4.10 (em dash, interrupted speech, slash by context), §25.7 (keep as written)"
+    },
+    {
+      "id": "B-246",
+      "where": "§25.4.3 (e-mail and web addresses in pass 17's connectors), §25.5"
+    },
+    {
+      "id": "B-249",
+      "where": "§25.10; amendments §6.9, §6.3, §6.16, §9.3.2, §16.5"
+    },
+    {
+      "id": "X-039",
+      "where": "§25.2.2, §25.2.4 (manuscript never altered; NQ compares with the spoken text, never tags); amendment §16.5"
+    },
+    {
+      "id": "X-148",
+      "where": "§25.9.4, §25.9.7 (one line per generate item, within the safe length; nothing over it is sent)"
+    },
+    {
+      "id": "X-151",
+      "where": "§25.9.4, §25.9.7; amendment §15.8"
+    },
+    {
+      "id": "X-157",
+      "where": "§25.4.8"
+    },
+    {
+      "id": "X-158",
+      "where": "§25.4.5 step 7"
+    },
+    {
+      "id": "X-159",
+      "where": "§25.4.10 `semicolon`"
+    },
+    {
+      "id": "X-160",
+      "where": "§25.4.2 step 3"
+    },
+    {
+      "id": "X-161",
+      "where": "§25.4.10 `terminator`"
+    },
+    {
+      "id": "X-162",
+      "where": "§25.4.2 step 1 (folds), §25.5 (golden case with every Unicode quote form)"
+    },
+    {
+      "id": "X-163",
+      "where": "§25.6.2"
+    },
+    {
+      "id": "X-164",
+      "where": "§25.6.2 (separators match any run of punctuation and spaces)"
+    },
+    {
+      "id": "X-165",
+      "where": "§25.6.1, §25.13 (respelling first, IPA behind a disclosure)"
+    }
+  ],
+  "deferred": []
+}

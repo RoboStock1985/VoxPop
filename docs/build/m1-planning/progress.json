@@ -1,0 +1,92 @@
+{
+ "written": "2026-12-23 16:00",
+ "gather": {
+  "run": "wf_9d60d677-729",
+  "finished": [
+   "baseline-engine",
+   "baseline-ui",
+   "carry-list",
+   "critic:accuracy",
+   "critic:coverage",
+   "fix:inputs",
+   "port-audio",
+   "port-text",
+   "req-cross",
+   "req-m1a",
+   "req-m1b",
+   "req-m1c",
+   "spec-a",
+   "spec-b",
+   "spec-c",
+   "synthesize:INDEX"
+  ],
+  "running_or_cut_off": []
+ },
+ "fold": {
+  "run": "wf_bccbe317-0da",
+  "finished": [
+   "assemble",
+   "check:meta",
+   "check:s0-s1",
+   "check:s10-s11",
+   "check:s12",
+   "check:s13",
+   "check:s14",
+   "check:s15-s16",
+   "check:s17",
+   "check:s18",
+   "check:s2-s3",
+   "check:s4",
+   "check:s5",
+   "check:s6-s7",
+   "check:s8",
+   "check:s9",
+   "classify:1",
+   "classify:2",
+   "classify:3",
+   "classify:4",
+   "classify:5",
+   "classify:6",
+   "classify:7",
+   "classify:8",
+   "fix:SPEC.md",
+   "fold:meta",
+   "fold:s0-s1",
+   "fold:s10-s11",
+   "fold:s12",
+   "fold:s13",
+   "fold:s14",
+   "fold:s15-s16",
+   "fold:s17",
+   "fold:s18",
+   "fold:s2-s3",
+   "fold:s4",
+   "fold:s5",
+   "fold:s6-s7",
+   "fold:s8",
+   "fold:s9",
+   "review:as-built",
+   "review:consistency"
+  ],
+  "running_or_cut_off": []
+ },
+ "spec_v2": {
+  "run": "wf_87b689f7-0d3",
+  "finished": [
+   "author:A1",
+   "author:A10",
+   "author:A2",
+   "author:A3",
+   "author:A4",
+   "author:A5",
+   "author:A6",
+   "author:A7",
+   "author:A8",
+   "author:A9",
+   "registry:A10"
+  ],
+  "running_or_cut_off": [
+   "integrate:prep"
+  ]
+ }
+}

@@ -4,7 +4,7 @@ Gatherer C of workflow 1 (`voxpop-m1-gather`), 2026-12-22. Status: **complete** 
 
 - **Source:** the frozen copy `docs/build/m1-planning/spec-v1-draft1.md`, lines 6061–10609 (SPEC §12–§20).
   "Line" is that copy's line number. `docs/SPEC.md` is being folded by another workflow and was not read.
-- **Code checked:** `engine/voxpop_engine/` and `ui/src/` as on disk on 2026-12-22 (M0 complete, uncommitted).
+- **Code checked:** `engine/voxpop_engine/` and `ui/src/` as on disk on 2026-12-22 (M0 complete), the same code the owner then committed as `661b16f` (2026-12-22 15:43 UTC), fixtures included.
 - **Columns:** SPEC §n.m (line) | what it fixes now | what M1 must add | slice | M0 code status.
 - **Slice:** M1a (Booth), M1b (one chapter end to end), M1c (Review), or M1 (generally, or more than one slice).
 - **Code status:** implemented, partly, stub or none, with the path. "Schema only" means migration 1 creates the
@@ -253,10 +253,12 @@ Things M1 clearly needs that §12–§20 neither fix nor reserve. "Needs" cites 
 Places where a contract reserved for M1 clashes with PLAN v0.3, with another part of SPEC, or with M0's code as
 built. Each ends with a suggested default for M1's SPEC writers (not decided here).
 
-- **K1. `nq_placement` values.** SPEC §16.4 (8700–8702) says `cpu_int8` and `gpu_fp16`. The code stores `cpu`
-  and `gpu` (`settings.py:118`), and the window tooling writes `cpu` (`docs/build/spec-errata/window-rules.md`,
-  item 21). Still open (`docs/build/followups-open.md:145`). M1c's re-decision writes this setting. *Default:*
-  SPEC adopts `cpu` and `gpu`, because live databases already hold `cpu`.
+- **K1. `nq_placement` values.** A conflict inside SPEC: §6.7's settings table (2596) gives `cpu` or `gpu`, default
+  `cpu`, while §16.4 (8698–8700) says `cpu_int8` and `gpu_fp16`, default `cpu_int8` (§16.8's rule table, 8771–8778,
+  uses §16.4's names). The code follows §6.7 (`settings.py:118`), and the window tooling writes `cpu`
+  (`docs/build/spec-errata/window-rules.md`, item 21). Still open (`docs/build/followups-open.md:145`). M1c's
+  re-decision writes this setting. *Default:* align §16.4 and §16.8 with §6.7 (`cpu`, `gpu`), which live databases
+  already hold.
 - **K2. "Install · size · time".** SPEC §6 (2634) tags the engine's `install` field M1b, for the first-run
   checklist; SPEC §18.9.2 (10027) tags the Install buttons M4a. PLAN §4.4 puts them in the first-run checklist
   (lines 250–256), and PLAN §15 M1 says the checklist offers only what's built (1642–1643). *Default:* M1's
@@ -270,9 +272,11 @@ built. Each ends with a suggested default for M1's SPEC writers (not decided her
   `docs/build/spec-errata/pipeline-flow.md`). PLAN §10 item 2 ranks by not derailed, then confirmed word errors,
   then consistency, then score (lines 1086–1088). *Default:* PLAN's order, keeping "never replace the owner's
   circle".
-- **K5. The checkpoint and the production lock.** PLAN §15 M1b builds the 15-minute checkpoint (1657), and PLAN
-  §9.5 says approving it locks the book's recipe (827–832). SPEC §12.9.6 puts `production_locks` in M2 (7353).
-  *Default:* M1b records the checkpoint's approval without a lock; the lock lands with M2's migration.
+- **K5. The checkpoint and the production lock (no clash).** PLAN §15 M1b builds the 15-minute checkpoint (1657),
+  and PLAN §9.5 says approving it locks the book's recipe (827–832), but PLAN itself puts the lock in M2 ("the
+  production lock and its canary (§9.5)", 1702), and SPEC §12.9.6 agrees (`production_locks` and `lock_breaks` are
+  M2's, 7353). The only open point is where M1b stores the checkpoint's approval (G9). *Default:* M1b records the
+  checkpoint's approval without a lock; the lock lands with M2's migration.
 - **K6. Search scope.** PLAN §4.2: Ctrl+K "finds any line, take, voice or project" (211). SPEC indexes segment
   text only (§12.4.3, 6372–6390, 6437). *Default:* lines through `segments_fts`; voices and projects by name;
   takes through their line.

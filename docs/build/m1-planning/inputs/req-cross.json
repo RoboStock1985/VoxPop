@@ -364,7 +364,7 @@
   {
    "id": "X-021",
    "area": "Slices and exits",
-   "text": "Each slice exit also runs the exit checks (a fixture database per slice, and the upgrade check on the previous fixture and on the latest live backup), because the owner uses each slice on real data before the next slice's migrations arrive.",
+   "text": "Each slice exit also runs the exit checks: the slice saves its own fixture database from its fake scenarios (m1a-exit.db at M1a's exit, m1b-exit.db at M1b's, and m1-exit.db at M1c's, which is M1's exit, X-017), and the upgrade test runs on every earlier fixture and on a copy of the latest live backup, because the owner uses each slice on real data before the next slice's migration arrives.",
    "kind": "rule",
    "plan": [
     "PLAN §15 (lines 1575, 1581–1583)",
@@ -376,12 +376,12 @@
    "spec_v1_coverage": "none",
    "m0_code": "tools/make_fixture_db.py (m0 only).",
    "port": null,
-   "notes": "Derived, not stated in PLAN: a slice that is 'usable when it exits' gets real data. Suggested fixtures: m1a-exit.db, m1b-exit.db and m1-exit.db. Decide in the spec."
+   "notes": "Derived, not stated in PLAN: a slice that is 'usable when it exits' gets real data. Every slice saves a fixture, not only a slice that migrated, so a later migration is also tested on the rows that slice writes. Owner-run, or run with the owner's OK, for the live backup (X-019)."
   },
   {
    "id": "X-022",
    "area": "Slices and exits",
-   "text": "Any M1 schema change is a new numbered migration (migration 1 is frozen since M0's exit fixture), and each passes SPEC §12.9.5 on every earlier fixture, including its premigrate backup.",
+   "text": "Any M1 schema change is the next numbered migration: migration 1 is frozen since M0's exit fixture, each slice that changes the schema adds the next number after the previous slice's, and no two slices share a number. Each migration passes SPEC §12.9.5 on every earlier fixture, including its premigrate backup, and none runs before X-023 (the stored library read first) has landed.",
    "kind": "rule",
    "plan": [
     "PLAN §5.3 (lines 346–348)",
@@ -395,7 +395,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "engine/voxpop_engine/db.py (MIGRATIONS, premigrate backup at db.py:169 and 179–184); engine/voxpop_engine/backup.py.",
    "port": null,
-   "notes": "Schema v1 already holds every table up to M1 (SPEC §12.1), and §12.9.6 plans no M1 migration, so M1 may need few or none."
+   "notes": "Known schema needs, by slice: M1a, a voice's primary clip (req-m1a A-057; position 1 may serve, then none) and a voice's pitch history (A-039); M1b, the checkpoint's approval record (req-m1b B-104), anchors (B-164), and possibly the Sound settings and proof details (B-224); M1c, the calibration targets, labels and results (req-m1c C-087), unless SPEC keeps them as versioned files. SPEC §12.1 and §12.9.6 planned no M1 migration (baseline-engine §4.9), so these are new. X-023 is carry-list B1."
   },
   {
    "id": "X-023",
@@ -456,7 +456,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": null,
-   "notes": "The targets must be confirmed before labelling starts (QX-2)."
+   "notes": "The targets must be confirmed before labelling starts (req-m1c QC-1)."
   },
   {
    "id": "X-027",
@@ -502,7 +502,7 @@
     "SPEC §15.8",
     "SPEC §17.7"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "engine/voxpop_engine/capabilities/chatterbox.json: cfg_weight and exaggeration both 'fail' (no measurable effect), provisional under D13 until the owner's blind picks.",
    "port": null,
    "notes": "If neither passes, the parity Engine room has no controls; the spec must say what it shows then (hidden, or one line saying no control had a measurable effect)."
@@ -545,16 +545,16 @@
   {
    "id": "X-032",
    "area": "Owner time and prerequisites",
-   "text": "The owner reviews M0's 'decided by Claude' items and docs/build/spec-errata/, and commits M0, before M1's units change the same files.",
+   "text": "The owner reviews M0's 'decided by Claude' items and docs/build/spec-errata/ before M1's units change the same files. (M0 itself is committed: 661b16f.)",
    "kind": "rule",
    "plan": [
     "docs/STATUS.md:102–103"
    ],
    "spec_v1": [],
    "spec_v1_coverage": "none",
-   "m0_code": "The owner last committed on 2026-12-15 (da9a21c); 73 paths are uncommitted on 2026-12-22 (git status: later M0 units, the GPU windows' fixes, done files and errata).",
+   "m0_code": "Done: the owner committed M0 as 661b16f ('VoxPop Development', 2026-12-22 15:43:58 UTC, 187 files, fixtures and the capability manifest included); git status is clean apart from docs/build/m1-planning/. The review step is still open (docs/STATUS.md:102).",
    "port": null,
-   "notes": "Keeps the owner's review of M0 separate from M1's changes."
+   "notes": "Keeps the owner's review of M0 separate from M1's changes. docs/STATUS.md:103 still lists 'Commit VoxPop' as open; STATUS.md should record it as done."
   },
   {
    "id": "X-033",
@@ -836,10 +836,10 @@
     "SPEC §0 rule 13",
     "SPEC §6.10"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "M0 plays the raw take FLAC through /api/v1/takes/{id}/audio; the /preview route is M1a (SPEC §6.4).",
    "port": null,
-   "notes": ""
+   "notes": "SPEC v1 names the default delivery preset (§0 rule 13, spec-v1-draft1.md:139–141; §6.10, 2721–2726) but no section defines it: no key, format, level chain or link to the chapter-MP3 profile (spec-a G1). req-m1a QA-4 proposes a 'Booth line' preset."
   },
   {
    "id": "X-049",
@@ -1086,7 +1086,7 @@
   {
    "id": "X-063",
    "area": "Rooms and shell",
-   "text": "The app mounts the real Settings drawer instead of App.tsx's placeholder, and the chip popover's 'GPU settings' opens it at Advanced › GPU.",
+   "text": "The app mounts the real Settings drawer instead of App.tsx's placeholder (req-m1a A-100 owns it).",
    "kind": "feature",
    "plan": [
     "PLAN §4.2 (lines 207–210)"
@@ -1098,7 +1098,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "ui/src/shell/SettingsDrawer.tsx is mounted only in the gallery; ui/src/App.tsx shows a placeholder drawer (followups-open.md:80).",
    "port": null,
-   "notes": "An M1 shell task, needed before any slice adds a Settings section."
+   "notes": "Cross-reference: needed before any slice adds a Settings section."
   },
   {
    "id": "X-064",
@@ -1112,10 +1112,10 @@
    "spec_v1": [
     "SPEC §18.9.2"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "settings.py has no default-narrator key.",
    "port": null,
-   "notes": "QX-4 decides whether it is a setting or a choice in every new project."
+   "notes": "SPEC §18.9.2 puts the section in M1, but §6.7's settings table (spec-v1-draft1.md:2591–2603) has no key for the default narrator engine (spec-a G11). QX-4 decides whether it is a setting or a choice in every new project."
   },
   {
    "id": "X-065",
@@ -1224,7 +1224,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "engine/voxpop_engine/chip.py (rows 1–20, mastering at chip.py:308, cancel_run at chip.py:200); ui/src/shell/StatusChip.tsx. The chip is fed only partly (followups-open.md:61).",
    "port": null,
-   "notes": ""
+   "notes": "SPEC fixes every row; M0 feeds only some of them, so in M0's incident test the chip read 'Ready' while the breaker had paused the lane. req-m1a A-124 feeds the rest in M1a."
   },
   {
    "id": "X-071",
@@ -1323,10 +1323,10 @@
     "SPEC §18.7.2",
     "SPEC §18.8.2"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "chip.py leaves eta_s null without a measured basis.",
    "port": null,
-   "notes": ""
+   "notes": "SPEC v1 contradicts itself here: §6.12 (spec-v1-draft1.md:2781) gives null with source 'none' until something has been measured, while §10.5.5 (5214) uses the host bounds (§8) before there are measurements. req-m1a A-079 proposes the capability manifest's measured load time instead. The choice is for the M1a spec or the owner (see A-078)."
   },
   {
    "id": "X-077",
@@ -1453,12 +1453,13 @@
     "PLAN §4.3 (line 235)"
    ],
    "spec_v1": [
-    "SPEC §18.8.5"
+    "SPEC §18.8.5",
+    "SPEC §6.4"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "cancel_run in chip.py; the confirmation text isn't built (M1b).",
    "port": null,
-   "notes": ""
+   "notes": "§18.8.5 (spec-v1-draft1.md:9942) fixes the action and its wording, but no route cancels a chapter or book run: §6.4 has per-item cancel only (spec-a G6)."
   },
   {
    "id": "X-085",
@@ -1475,7 +1476,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "none",
    "port": null,
-   "notes": "SPEC reserves the checklist for M1 but gives no contract: its steps, how 'first launch' is detected, and what 'skipped' stores."
+   "notes": "SPEC reserves the checklist for M1 but gives no contract: its steps, how 'first launch' is detected, and what 'skipped' stores. It ships in M1a with the library and engines steps (req-m1a A-099); req-m1a A-132 says how first launch is detected."
   },
   {
    "id": "X-086",
@@ -1573,7 +1574,7 @@
   {
    "id": "X-091",
    "area": "First run, empty rooms and coming back",
-   "text": "The Projects room with no project offers one action, 'Drop a manuscript' (M1b), and VoxPop proposes the project kind from the file; in M1 the only kind offered is a book.",
+   "text": "The Projects room's empty state offers one action, 'Drop a manuscript' (req-m1b B-014 owns it).",
    "kind": "feature",
    "plan": [
     "PLAN §4.4 (line 260)",
@@ -1583,12 +1584,12 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": null,
-   "notes": "PLAN's wording is 'Drop a manuscript or script'; scripts arrive in M7, so 'or script' waits."
+   "notes": "Cross-reference. PLAN's wording is 'Drop a manuscript or script'; scripts arrive in M7, so 'or script' waits (X-011)."
   },
   {
    "id": "X-092",
    "area": "First run, empty rooms and coming back",
-   "text": "The Voices room with no voice offers exactly one action (the spec picks it; 'Upload a reference clip' matches the Booth).",
+   "text": "The Voices room's empty state offers one action, upload a reference clip (req-m1a A-074 owns it).",
    "kind": "feature",
    "plan": [
     "PLAN §4.4 (line 257)",
@@ -1598,7 +1599,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": null,
-   "notes": "PLAN §4.4 names empty states for the Booth, Projects and Lab, not Voices."
+   "notes": "Cross-reference. PLAN §4.4 names empty states for the Booth, Projects and Lab, not Voices."
   },
   {
    "id": "X-093",
@@ -1619,7 +1620,7 @@
   {
    "id": "X-094",
    "area": "First run, empty rooms and coming back",
-   "text": "Coming back, the Booth opens with a Continue card naming the active project and its next step, once projects exist (M1b).",
+   "text": "Coming back, the Booth opens with a Continue card naming the active project and its next step, once projects exist (req-m1b B-015 owns it).",
    "kind": "feature",
    "plan": [
     "PLAN §4.4 (line 262)"
@@ -1631,12 +1632,12 @@
    "spec_v1_coverage": "partial",
    "m0_code": "none",
    "port": null,
-   "notes": "Before M1b there is nothing to continue, so the card doesn't appear."
+   "notes": "Cross-reference. Before M1b there is nothing to continue, so the card doesn't appear."
   },
   {
    "id": "X-095",
    "area": "First run, empty rooms and coming back",
-   "text": "After an overnight run the Continue card adds a summary: lines rendered, lines that need the owner's ear, failures, GPU incidents, quarantined lines, and the time the GPU lane spent paused, hung or wedged.",
+   "text": "After runs that finish while you are away, the Continue card adds their summary (req-m1b B-016 owns the list and defines 'run' and 'away').",
    "kind": "feature",
    "plan": [
     "PLAN §4.4 (lines 263–264)"
@@ -1648,12 +1649,12 @@
    "spec_v1_coverage": "partial",
    "m0_code": "none",
    "port": null,
-   "notes": "SPEC never defines which period 'overnight' covers (e.g. since the owner's last UI action, or runs that finished while unattended)."
+   "notes": "Cross-reference. The list there is PLAN §4.4's four items plus quarantined lines and the time the GPU lane spent paused, hung or wedged."
   },
   {
    "id": "X-096",
    "area": "First run, empty rooms and coming back",
-   "text": "The overnight summary is stored, not kept in memory, so it survives VoxPop quitting itself after background work and shows on the next start's Continue card.",
+   "text": "The overnight summary is stored, not kept in memory, so it survives VoxPop quitting after background work (req-m1b B-016 owns it).",
    "kind": "data",
    "plan": [
     "PLAN §4.4 (lines 262–264)"
@@ -1665,7 +1666,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "Alerts are held in memory only (evidence.py:1383, the newest 20 of the last 24 h).",
    "port": null,
-   "notes": "SPEC §7.7 keeps the newest 20 alerts of the last 24 h, without saying they persist; §4.9's background mode quits when work ends."
+   "notes": "Cross-reference. SPEC §7.7 keeps the newest 20 alerts of the last 24 h without saying they persist; §4.9's background mode quits when work ends. Alerts are held in memory only today (evidence.py:1383)."
   },
   {
    "id": "X-097",
@@ -1682,10 +1683,10 @@
     "SPEC §4.9",
     "SPEC §10.10.7"
    ],
-   "spec_v1_coverage": "full",
-   "m0_code": "launcher/VoxPop.cs ShowAlerts shows the engine's alerts while no window is connected, gpu_wedged always (VoxPop.cs:4802–4812; evidence.py ALWAYS_SHOWN); it ignores an alert's tray field (followups-open.md:83); ui/src/lib/notify.ts exists but nothing calls it.",
+   "spec_v1_coverage": "partial",
+   "m0_code": "launcher/VoxPop.cs ShowAlerts (VoxPop.cs:4802–4830) shows each new alert as a tray balloon only while no window is connected, gpu_wedged always (AlertItem.AlwaysShow, :2495–2498; evidence.py ALWAYS_SHOWN); it ignores an alert's tray field (followups-open.md:83), and the engine sets that field false whenever a window is open when the alert is raised (engine/voxpop_engine/evidence.py:1428); ui/src/lib/notify.ts exists but nothing calls it. So today an incident while the window is minimised raises no Windows notification.",
    "port": null,
-   "notes": ""
+   "notes": "This row owns the notification rule; req-m1b B-216 and B-236 are its M1b part. SPEC v1 contradicts itself: §10.10.7 (spec-v1-draft1.md:5831–5832) has the UI raise a Chrome notification for the same notices as the tray, while §18.6.5 (9686–9691) raises Chrome notifications only for events §10 doesn't cover (finished runs and the overnight summary), from M1b (spec-b C4). PLAN §4.4 (lines 264–265) is the rule followed here, so workflow 3 must change §18.6.5 to match §10.10.7."
   },
   {
    "id": "X-098",
@@ -1700,10 +1701,10 @@
     "SPEC §18.6.5",
     "SPEC §18.9.2"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "engine/voxpop_engine/evidence.py already defines the run_finished and overnight alert kinds and keys (evidence.py:163–171, 1324–1340), but nothing raises them; settings.py notify_desktop (settings.py:117); ui/src/lib/notify.ts.",
    "port": null,
-   "notes": ""
+   "notes": "Which events raise a Chrome notification is contested inside SPEC (§10.10.7 against §18.6.5; see X-097), and no record defines a 'run' or the period 'overnight' covers (X-095; spec-c G8)."
   },
   {
    "id": "X-099",
@@ -1806,12 +1807,12 @@
    "spec_v1_coverage": "full",
    "m0_code": "engine/voxpop_engine/disk.py; settings disk_warn_free_gb, disk_stop_free_gb and wsl_disk_drive.",
    "port": null,
-   "notes": ""
+   "notes": "Only the refusal before a run; enforcement item by item during a run is req-m1b B-240 (M0 never builds DiskMonitor, baseline-engine D5)."
   },
   {
    "id": "X-105",
    "area": "Architecture and data",
-   "text": "The database is backed up daily (14 kept), before each migration, and when a chapter is approved (M1c); 'Back up now' and restore are in Settings (M1b).",
+   "text": "The database is backed up daily, before each migration and when a chapter is approved, with 'Back up now' and restore in Settings (req-m1b B-190 to B-195 own them; the approval backup is req-m1c C-064).",
    "kind": "data",
    "plan": [
     "PLAN §5.3 (lines 346–348)"
@@ -1819,15 +1820,15 @@
    "spec_v1": [
     "SPEC §13.8"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "engine/voxpop_engine/backup.py (daily and premigrate built; approval, manual and prerestore defined but not wired).",
    "port": null,
-   "notes": ""
+   "notes": "Cross-reference. §13.8 fixes the backups and their triggers, but no route lists backups, makes a manual one or restores one (spec-a G7)."
   },
   {
    "id": "X-106",
    "area": "Architecture and data",
-   "text": "At start-up and after a restore the database is reconciled with the files: a missing file marks its take 'audio missing', an approved segment is never regenerated on its own, and unknown files are quarantined, never deleted (M1b).",
+   "text": "At start-up and after a restore the database is reconciled with the files (req-m1b B-196 to B-204 and B-242 own it).",
    "kind": "data",
    "plan": [
     "PLAN §5.3 (lines 349–351)"
@@ -1838,12 +1839,12 @@
    "spec_v1_coverage": "full",
    "m0_code": "engine/voxpop_engine/recovery.py (start-up recovery of the work set only).",
    "port": null,
-   "notes": "Listed because every later slice relies on it."
+   "notes": "Cross-reference, listed because every later slice relies on it."
   },
   {
    "id": "X-107",
    "area": "Architecture and data",
-   "text": "The retention purge keeps the circled take and the last 2 rejects per line, runs only after approval and an age floor, spares takes a manifest references and every Lab or pilot take, and keeps each purged take's row and recipe (M1b).",
+   "text": "The retention purge keeps the circled take and the last 2 rejects per line, after approval and an age floor (req-m1b B-205 to B-211 own it).",
    "kind": "data",
    "plan": [
     "PLAN §5.3 (lines 352–355)"
@@ -1854,7 +1855,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "settings purge_age_floor_days and purge_keep_rejects; no purge code.",
    "port": null,
-   "notes": "Listed because every later slice relies on it."
+   "notes": "Cross-reference, listed because every later slice relies on it."
   },
   {
    "id": "X-108",
@@ -1941,7 +1942,7 @@
     "SPEC §10.12"
    ],
    "spec_v1_coverage": "full",
-   "m0_code": "The helpers exist, but neither raise_oom_score_adj(500) nor choom_argv(argv, 700) is called (followups-open.md:49).",
+   "m0_code": "The CPU judge already runs at +500 from spawn: the client passes --oom-score-adj 500 (engine/voxpop_engine/worker_client.py:75, :852) and the worker writes it at start_host step 7 (protocol.py:2532, write_oom_score_adj at :1534); engine/tests/test_worker_client.py:316-318 asserts ready.oom_score_adj is 500. Open: ffmpeg's choom +700 (choom_argv, admission.py:865, has no caller; M0 starts no ffmpeg job), and admission.raise_oom_score_adj (admission.py:870) is an unused duplicate to drop (followups-open.md:49).",
    "port": null,
    "notes": "Matters from M1b, when the CPU judge and mastering run beside the parity host for a whole chapter."
   },
@@ -2014,10 +2015,10 @@
     "SPEC §10.8",
     "SPEC §18.8.5"
    ],
-   "spec_v1_coverage": "full",
+   "spec_v1_coverage": "partial",
    "m0_code": "engine/voxpop_engine/guard.py, foreign_apps.py; the gpu_guard_decisions setting.",
    "port": null,
-   "notes": ""
+   "notes": "SPEC lets a small unmatched compute context pass and has no RoboStock row; req-m1a A-126 and A-127 add both before M1's real runs."
   },
   {
    "id": "X-117",
@@ -2035,7 +2036,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "gpu.idle_baseline is stored but the key isn't registered in settings.py (followups-open.md:41).",
    "port": null,
-   "notes": "Window 1's baseline (2,676 MiB) includes the RoboStock worker's idle CUDA context."
+   "notes": "Window 1's baseline (2,676 MiB) includes the RoboStock worker's idle CUDA context. Measure again only after req-m1a A-127's RoboStock row exists; without it, RoboStock's idle context reads as unknown and every context creation asks 'Proceed once' (spec-b G6)."
   },
   {
    "id": "X-118",
@@ -2077,7 +2078,7 @@
   {
    "id": "X-120",
    "area": "GPU, lanes and unattended runs",
-   "text": "The engine records the time of the owner's last state-changing UI request, so breaker B2 (2 incidents in 60 minutes while unattended) protects unattended chapter renders.",
+   "text": "Breaker B2 (2 incidents in 60 minutes while unattended) protects unattended chapter renders through the record of your last state-changing UI request (req-m1a A-095 owns the record), which lands before the first unattended chapter render.",
    "kind": "safety",
    "plan": [
     "PLAN §6 Rule 5 (lines 503–504)"
@@ -2088,7 +2089,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "incidents.is_unattended (incidents.py:480) exists, but last_user_action is never recorded, so a live engine always counts as unattended (followups-open.md:40).",
    "port": null,
-   "notes": "Must be fixed before the first unattended chapter render."
+   "notes": "Cross-reference for the record; this row keeps M1b's dependency on it."
   },
   {
    "id": "X-121",
@@ -2237,7 +2238,7 @@
   {
    "id": "X-129",
    "area": "GPU, lanes and unattended runs",
-   "text": "Out of memory during a render is not an incident: VoxPop frees memory, unloads idle models and retries once.",
+   "text": "Out of memory during a render is not an incident: VoxPop frees memory, unloads idle models and retries once. A failed load leaves nothing behind for that retry: its failure path drops the exception's saved frames (__context__) that hold the failed call's tensors, so the free really frees them.",
    "kind": "safety",
    "plan": [
     "PLAN §6 Rule 5 (line 527)"
@@ -2246,10 +2247,10 @@
     "SPEC §10.7.5",
     "SPEC §10.9.1"
    ],
-   "spec_v1_coverage": "full",
-   "m0_code": "arbiter.py's oom retry with its retry id.",
+   "spec_v1_coverage": "partial",
+   "m0_code": "arbiter.py's oom retry with its retry id. Open: TtsHost._load's failure path keeps __context__ frames that hold the failed call's tensors, so free_memory after an oom can't free them (no __context__ = None in gpu_worker.py; baseline-engine D23; followups-open.md §2).",
    "port": null,
-   "notes": ""
+   "notes": "SPEC §10.7.5 fixes the retry, not how a failed load must release its memory; the fix is code-level, due with M1a's real loads (baseline-engine D23)."
   },
   {
    "id": "X-130",
@@ -2280,10 +2281,10 @@
    "spec_v1": [
     "SPEC §10.10.5"
    ],
-   "spec_v1_coverage": "full",
-   "m0_code": "The version record exists; settings.py doesn't register gpu.versions (followups-open.md:41).",
+   "spec_v1_coverage": "partial",
+   "m0_code": "The version record is read and compared at start (engine/voxpop_engine/wiring.py:656-664), but nothing stores it (no writer of gpu.versions; settings.py doesn't register the key), and the WSL nvidia-smi header parse fails on driver 617.68 (gpu.py:282), so a driver change never pauses the lane (carry-list A13, C10; baseline-engine D3).",
    "port": null,
-   "notes": ""
+   "notes": "req-m1a A-130 stores the record, fixes the parse, adds a read-only T2 test and says what a start with no stored record does, which SPEC §10.10.5 leaves open. The driver has changed since PLAN's baseline (610.62, PLAN §5.4 line 362) to 617.68."
   },
   {
    "id": "X-132",
@@ -2300,7 +2301,7 @@
     "SPEC §8.9"
    ],
    "spec_v1_coverage": "full",
-   "m0_code": "Telemetry from the hosts; the perf store and SpillWatch's median aren't wired (followups-open.md:49–50).",
+   "m0_code": "Telemetry from the hosts; each generate writes rtf and vram_peak_mb to the perf store (engine/voxpop_engine/states.py:289-292), but nothing reads it, so SpillWatch.check gets no median (followups-open.md:49–50).",
    "port": null,
    "notes": ""
   },
@@ -2451,7 +2452,7 @@
   {
    "id": "X-141",
    "area": "Port ledger",
-   "text": "M1a's candidate rows are confirmed in the ledger and closed at M1a's exit: the NQ scorer (gate v1), the clip gate, the composite and primary reference rules, the Soundbooth endpoints and page (the Voices room), the NQ badge, and the Chatterbox piece loop with gap excision and seam stitching.",
+   "text": "M1a's candidate rows are confirmed in the ledger and closed at M1a's exit: the NQ scorer (gate v1) with its pitch check, the clip gate, the composite and primary reference rules, the Soundbooth endpoints and page (the Voices room), the NQ badge, and soundbooth_engine.py's M1a part (the derailment check, and the dead-air cut plan with its edge refinement, cut verification and word-time remap).",
    "kind": "data",
    "plan": [
     "PLAN §15 M1a (lines 1644–1649)"
@@ -2462,13 +2463,13 @@
    ],
    "spec_v1_coverage": "partial",
    "m0_code": "M0 built its own VerdictBadge (ui/src/kit/Badge.tsx), which may replace NqBadge.tsx.",
-   "port": "backend/services/narration_quality.py; backend/services/soundbooth_clips.py; backend/services/soundbooth_profiles.py; backend/routers/soundbooth.py; frontend/app/soundbooth/page.tsx; frontend/components/NqBadge.tsx, frontend/lib/nq.ts; backend/services/soundbooth_engine.py",
-   "notes": "Mapping derived from PLAN M1a's scope; soundbooth_engine.py may split between M1a (take path) and M1b (assembly). The 'Generate a Chatterbox clip' row (plan-review.md:1169) belongs here too."
+   "port": "backend/services/narration_quality.py; backend/services/narration_pitch.py; backend/services/soundbooth_clips.py; backend/services/soundbooth_profiles.py; backend/routers/soundbooth.py; frontend/app/soundbooth/page.tsx; frontend/components/NqBadge.tsx, frontend/lib/nq.ts; backend/services/soundbooth_engine.py, M1a part (:425-569 _chunk_looks_derailed; :572-702 and :927-1065 the cut plan; :718-817 edge refinement; :833-924 cut verification; :1133-1150 remap)",
+   "notes": "soundbooth_engine.py is split across two rows, as port-audio §12 (SA:380) says: M1a computes the cut plan with the check (ED1–ED3, ED5; NQ1; req-m1a A-035), and M1b splices, removes noise bursts and stitches seams (ED4, ED6, ED7; X-142). routers/soundbooth.py has no row in either ledger; the soundbooth audit marks it Adapt, 'endpoints map cleanly once auth is removed' (docs/research/2026-12-04-chapterstream-soundbooth-post-audit.md:385). Proposed verdict, from its route list: adapt the profile, clip and preview endpoints (backend/routers/soundbooth.py:41-69, 149-205, 235-268, 294-458: profiles, clips, the primary clip, the reference audio and the sample) onto VoxPop's /api/v1/voices routes (SPEC §6.14), without its auth and storage glue; the Google endpoints (:71-136) wait for M4b, record-clip and the guided script (:269, :33) for M3, duplicate, tags and pitch calibration (:137, :206, :225) for M6, and generate-clip (:279) is skipped (SB7). The 'Generate a Chatterbox clip' row (plan-review.md:1169) is port-audio SB7, verdict Skip."
   },
   {
    "id": "X-142",
    "area": "Port ledger",
-   "text": "M1b's candidate rows are confirmed and closed at M1b's exit: import, spoken-form normalisation and chunking, the deterministic dictionary and acronym expansion, the chunk state machine with assembly and anchor rebuild, anchors and MP3 durations, two-pass loudnorm, loudness and the ACX checks, the narration runner, the room-tone and bed-loop logic, the respelling rule, and the dictionary pipeline test.",
+   "text": "M1b's candidate rows are confirmed and closed at M1b's exit: import (with text repair), spoken-form normalisation and chunking, sentence splitting, the deterministic dictionary and acronym expansion, the chunk state machine with assembly and anchor rebuild, soundbooth_engine.py's M1b part (splicing, noise bursts, the seam pass), anchors and MP3 durations, two-pass loudnorm for LUFS reporting, loudness and the ACX checks, the bed's looping, and the dictionary pipeline test.",
    "kind": "data",
    "plan": [
     "PLAN §15 M1b (lines 1652–1663)"
@@ -2476,8 +2477,8 @@
    "spec_v1": [],
    "spec_v1_coverage": "none",
    "m0_code": "none",
-   "port": "backend/services/document_text.py; backend/services/book_import/parse.py; backend/services/tts_service.py (chunk_text, preprocess_text, number and date handling, two-pass loudnorm); backend/services/tts_script_prep.py; backend/services/podcast_narrator.py (dictionary regex, chunking); backend/services/chapter_narration.py; backend/services/narration_anchors.py; backend/services/audio_duration.py; backend/services/loudness.py; backend/services/acx_audio.py; backend/routers/batch_producer.py (narration runner); backend/services/segment_ambient_mixer.py (room tone); backend/audio/loop_and_level.py; backend/services/sof_pronunciation.py; backend/scripts/test_pron_dict_pipeline.py; backend/services/chunk_store.py, job_store.py, feature_flags.py (rewritten as VoxPop's transactions, queue and config); backend/routers/chapter_narration.py, backend/routers/audio.py (rewritten as local routes)",
-   "notes": "Uncertain: whether the constant bed reuses segment_ambient_mixer.py's room-tone logic and loop_and_level.py, or is new."
+   "port": "backend/services/document_text.py; backend/services/book_import/parse.py; backend/services/text_repair.py; trashfire-web/src/lib/reader/sentences.ts (rules adapted into the Python segmenter); backend/services/tts_service.py (chunk_text, preprocess_text, number and date handling, two-pass loudnorm for LUFS reporting); backend/services/tts_script_prep.py; backend/services/podcast_narrator.py (dictionary regex, chunking); backend/services/chapter_narration.py; backend/services/soundbooth_engine.py, M1b part (:1068-1130 splicing; :1153-1245 noise bursts; :1741-1856 seam pass); backend/services/narration_anchors.py; backend/services/audio_duration.py; backend/services/loudness.py; backend/services/acx_audio.py; backend/audio/loop_and_level.py (looping only); backend/scripts/test_pron_dict_pipeline.py; backend/services/chunk_store.py, job_store.py, feature_flags.py (rewritten as VoxPop's transactions, queue and config); backend/routers/chapter_narration.py, backend/routers/audio.py (rewritten as local routes)",
+   "notes": "Matches the ledgers: text_repair.py is port-text T9 (M1b) and sentences.ts is S2 (M1b), a departure from the plan review, which dropped sentences.ts with Read Aloud (docs/research/2026-12-08-plan-review.md:1172): only its rules are adapted, and Read Aloud stays dropped. sof_pronunciation.py is not M1b's: port-text L6 maps its respelling rule to M2 (X-144). segment_ambient_mixer.py is skipped (port-audio AS3; PLAN §12.1 drops the SOF room-tone pass); only loop_and_level.py's looping is adapted. batch_producer.py is not M1b's: it has no row in either ledger, and the audit marks it 'Adapt ~330: narration and mix runners for the queue' (soundbooth audit :408), but its runners produce Serially show episodes (SOF and mythology episodes, the cinematic mix; backend/routers/batch_producer.py:381-1347) through podcast_narrator.py. Proposed verdict: its job queue is superseded by M0's work items and scheduler (SPEC §12.6.2, §10.5), and the episode runners go with the show modules to M7 (X-144)."
   },
   {
    "id": "X-143",
@@ -2496,7 +2497,7 @@
   {
    "id": "X-144",
    "area": "Port ledger",
-   "text": "Rows that stay open past M1 are re-mapped explicitly, each with its milestone: e.g. pitch and pitch calibration (M2 or M6), the guided recording script and manual takes (M3), dialogue attribution (M6), Google TTS (M4b), filters and FilterPicker (Post, §12), and the podcast and show modules (M7).",
+   "text": "Rows that stay open past M1 are re-mapped explicitly, each with its milestone: e.g. pitch calibration (M6), the respelling rule for pronunciation suggestions (M2), the guided recording script and manual takes (M3), dialogue attribution (M6), Google TTS (M4b), filters and FilterPicker (Post, §12), and the podcast and show modules (M7).",
    "kind": "data",
    "plan": [
     "PLAN §15 M2 (lines 1703–1706)",
@@ -2507,8 +2508,8 @@
    "spec_v1": [],
    "spec_v1_coverage": "none",
    "m0_code": "none",
-   "port": "backend/services/narration_pitch.py, voice_pitch_calibration.py, soundbooth_script.py, dialogue_attribution.py, multi_voice_narration.py, google_tts.py, scene_directions.py; frontend/components/FilterPicker.tsx",
-   "notes": "Whether gate v1 already ports the pitch penalty (PLAN §18, line 1964) is for the M1a spec."
+   "port": "backend/services/voice_pitch_calibration.py, sof_pronunciation.py, soundbooth_script.py, dialogue_attribution.py, multi_voice_narration.py, google_tts.py, scene_directions.py, backend/routers/batch_producer.py (episode runners); frontend/components/FilterPicker.tsx",
+   "notes": "narration_pitch.py is not deferred: gate v1 ports the pitch check in M1a (req-m1a A-039, A-120; X-141). Pitch calibration is M6 by PLAN §15 M6 (lines 1838–1839); sof_pronunciation.py's respelling rule is M2 (port-text L6)."
   },
   {
    "id": "X-145",
@@ -2526,6 +2527,24 @@
    "m0_code": "none",
    "port": "backend/audio/music_generator.py; the Skip modules (e.g. backend/services/media_storage.py, gpu_hosts.py, book_import/__init__.py, extract.py)",
    "notes": "The soundbooth audit marks music_generator.py 'Adapt'; dropping it follows PLAN §1 (LyreBird makes music; VoxPop imports its files) and rule 1. Flag it at sign-off."
+  },
+  {
+   "id": "X-220",
+   "area": "Port ledger",
+   "text": "Any LyreBird code M1 copies, such as its ffmpeg export code and audio QC for M1a's export (req-m1a A-030; PLAN §5.2, line 307), is copied from commit b9f631f only after SPEC §2.2's table or §19 gives it a VoxPop place, which is its origin record. The M1 spec adds those rows before the copy.",
+   "kind": "rule",
+   "plan": [
+    "PLAN §5.2 (lines 293–310)",
+    "PLAN §16 (lines 1898–1901)"
+   ],
+   "spec_v1": [
+    "SPEC §2.2",
+    "SPEC §19"
+   ],
+   "spec_v1_coverage": "partial",
+   "m0_code": "SPEC §2.2's table and §19 give LyreBird's export.py no VoxPop place yet. engine/voxpop_engine/audio.py has a preview peak-normalised to −1 dBFS after LyreBird's 'video_edit' preset (audio.py:41-43, preview_wav_bytes at :206), which nothing calls.",
+   "port": "LyreBird engine/lyrebird_engine/export.py at b9f631f (FORMATS :96-126, BUILTIN_PRESETS :172-185)",
+   "notes": "PLAN §16's port ledger covers ChapterStream and Serially; LyreBird copies are governed by SPEC §2.2 (rule 1: from b9f631f; rule 2: only with a place in the table or §19). inputs/ has no LyreBird ledger, so the M1 spec draws these rows from docs/research/2026-12-04-lyrebird-reuse.md."
   },
   {
    "id": "X-146",
@@ -2625,7 +2644,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "scheduler.py (safe_chars check); capabilities/chatterbox.json safe_chars 350.",
    "port": null,
-   "notes": "M1a (the Booth's limit) and M1b (segmentation)."
+   "notes": "Cross-reference: owned by req-m1a A-007 (the Booth's limit) and req-m1b B-068 (segmentation)."
   },
   {
    "id": "X-152",
@@ -2639,7 +2658,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/soundbooth_engine.py:585 (_EXCISABLE_GAP_THRESHOLD_S = 2.0)",
-   "notes": "M1a (gate v1, take path) and M1b (assembly)."
+   "notes": "Cross-reference: owned by req-m1a A-035; assembly applies the same plan (req-m1b B-132, B-134)."
   },
   {
    "id": "X-153",
@@ -2653,7 +2672,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/soundbooth_engine.py:600 (_NATURAL_PAUSE_PAD_S = 0.8)",
-   "notes": ""
+   "notes": "Cross-reference: owned by req-m1b B-132 (trailing silence cut to 0.8 s; ChapterStream's _NATURAL_PAUSE_PAD_S, soundbooth_engine.py:600)."
   },
   {
    "id": "X-154",
@@ -2684,7 +2703,7 @@
    "spec_v1_coverage": "full",
    "m0_code": "engine/voxpop_engine/seeds.py (derived seeds; project base seeds are M1a, followups-open.md:153–156).",
    "port": null,
-   "notes": ""
+   "notes": "Cross-reference: owned by req-m1b B-106 (the ladder's first rung)."
   },
   {
    "id": "X-156",
@@ -2715,7 +2734,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py (preprocess_text)",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-038."
   },
   {
    "id": "X-158",
@@ -2729,7 +2748,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-040."
   },
   {
    "id": "X-159",
@@ -2744,7 +2763,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-045."
   },
   {
    "id": "X-160",
@@ -2759,7 +2778,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-046."
   },
   {
    "id": "X-161",
@@ -2774,7 +2793,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-047."
   },
   {
    "id": "X-162",
@@ -2789,7 +2808,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/tts_service.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-048."
   },
   {
    "id": "X-163",
@@ -2805,7 +2824,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/podcast_narrator.py (dictionary regex); backend/services/tts_script_prep.py",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-055."
   },
   {
    "id": "X-164",
@@ -2820,7 +2839,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/podcast_narrator.py (dictionary regex)",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-055."
   },
   {
    "id": "X-165",
@@ -2835,7 +2854,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/sof_pronunciation.py (its ordinary-English respelling rule)",
-   "notes": "M1b."
+   "notes": "Cross-reference: owned by req-m1b B-054."
   },
   {
    "id": "X-166",
@@ -2867,7 +2886,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "engine/voxpop_engine/textnorm.py re-joins words with single spaces before WER.",
    "port": "backend/services/narration_quality.py",
-   "notes": "M1a: the ported scorer's own length checks."
+   "notes": "Cross-reference: owned by req-m1a A-035 (the length ratio). M1a: the ported scorer's own length checks."
   },
   {
    "id": "X-168",
@@ -2883,7 +2902,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "The fake TTS's `insert` fault produces such a run (fake_tts.py:209–212); gate v0 doesn't classify it.",
    "port": "backend/services/narration_quality.py",
-   "notes": "M1a."
+   "notes": "Cross-reference: owned by req-m1a A-035."
   },
   {
    "id": "X-169",
@@ -2911,7 +2930,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/narration_quality.py",
-   "notes": "M1a."
+   "notes": "Cross-reference: owned by req-m1a A-033."
   },
   {
    "id": "X-171",
@@ -2925,12 +2944,12 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": "backend/services/narration_quality.py",
-   "notes": "M1a."
+   "notes": "Cross-reference: owned by req-m1a A-033."
   },
   {
    "id": "X-172",
    "area": "Lessons (PLAN §18)",
-   "text": "Pitch counts as a penalty against the voice's own 95th percentile.",
+   "text": "Pitch counts as a penalty against the voice's own 95th percentile (req-m1a A-039 owns the rule, with port-audio B1's unit correction).",
    "kind": "rule",
    "plan": [
     "PLAN §18 (line 1964)"
@@ -2938,8 +2957,8 @@
    "spec_v1": [],
    "spec_v1_coverage": "none",
    "m0_code": "none",
-   "port": "backend/services/narration_pitch.py; backend/services/voice_pitch_calibration.py",
-   "notes": "M1a or M2: PLAN M2 adds pitch offsets to the voice-consistency triggers (lines 1703–1705)."
+   "port": "backend/services/narration_pitch.py",
+   "notes": "Cross-reference: owned by req-m1a A-039. Pitch calibration (voice_pitch_calibration.py) is M6 (PLAN §15 M6, lines 1838–1839); M2 adds pitch offsets to the voice-consistency triggers (lines 1703–1705)."
   },
   {
    "id": "X-173",
@@ -3261,7 +3280,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "none",
    "port": null,
-   "notes": "Open, default adopted (STATUS.md:44–47); QX-2."
+   "notes": "Open, default adopted (STATUS.md:44–47); asked once, as req-m1c QC-1."
   },
   {
    "id": "X-194",
@@ -3277,7 +3296,7 @@
    "spec_v1_coverage": "none",
    "m0_code": "none",
    "port": null,
-   "notes": "Open, default adopted; QX-3."
+   "notes": "Open, default adopted; asked once, as req-m1c QC-5."
   },
   {
    "id": "X-195",
@@ -3563,7 +3582,7 @@
   {
    "id": "X-212",
    "area": "Session rules and machine notes",
-   "text": "Real mode logs no repeating noise: the gpu.idle_baseline, gpu.versions and gpu.wedged_at keys are registered, and an unknown stored key warns once, not about 8 times a second.",
+   "text": "Real mode logs no repeating noise from unknown settings keys (req-m1a A-101 owns it).",
    "kind": "ux",
    "plan": [
     "docs/build/followups-open.md:72",
@@ -3575,7 +3594,7 @@
    "spec_v1_coverage": "partial",
    "m0_code": "1,289 'unknown key' warnings in 3 minutes on 2026-12-18 (engine-20261218.log, per followups-open.md:72).",
    "port": null,
-   "notes": "Fix before the icon switches to real mode at M1a's exit."
+   "notes": "Cross-reference: fix before the icon switches to real mode at M1a's exit."
   },
   {
    "id": "X-213",
@@ -3700,18 +3719,6 @@
    "question": "Which chapter should M1's acceptance run use, and how long may 'one sitting' be?",
    "default": "A real chapter you choose, of typical length (about 3,000–5,000 words, 20–35 minutes finished), in one session with no app restart: rendering and checking take roughly 1–1.5 times the runtime on Chatterbox with the CPU judge, chapter proof about 0.9 times, and your QC listen about 1.2 times, so about 2–3 hours in all. The render may run while you do other things in VoxPop.",
    "why": "PLAN §15 (lines 1683–1685) names neither the chapter nor its length, and the spec must define the acceptance test. Length dominates the time: parity generates at about RTF 0.74–0.96, slower beside the CPU judge, which runs at about RTF 1.05 under load (gpu-window-1.md:37–41)."
-  },
-  {
-   "id": "QX-2",
-   "question": "Do you confirm NQ calibration's targets before labelling: at least 95% recall and at most 20% false flags for derailment, truncation, missing or extra words and invented audio?",
-   "default": "Yes, PLAN §19.18's default, adopted by Claude on 2026-12-08; heteronym and prosody misses are reported, not gated.",
-   "why": "PLAN §15 M1c (lines 1676–1678) needs targets you confirm before labelling, so the bar can't move afterwards; the spec writes them into M1c's pass rule. The M1c gatherer asks the same as QC-1 (req-m1c.json)."
-  },
-  {
-   "id": "QX-3",
-   "question": "Must every chapter have a full QC listen before approval (at least 98% heard at up to 1.25×), or an explicit waiver printed as 'not proof-listened'?",
-   "default": "Yes, required, as PLAN §19.19's default.",
-   "why": "It sets M1c's approval gate, what the chapter player logs as heard, and the QA report's waiver text (PLAN §9.7, lines 882–885). The M1c gatherer asks the same as QC-5 (req-m1c.json)."
   },
   {
    "id": "QX-4",

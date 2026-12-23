@@ -1,0 +1,1481 @@
+{
+ "written": "2026-12-23 16:00",
+ "results": {
+  "author:A9": {
+   "summary": "This run picked up after a cut-off. My earlier drafts of §31, §33, amend/A9.md and coverage/A9.json were already complete. This pass checked them against v1.1 and against the other authors' drafts, which are now on disk, and fixed the differences. All 17 amendment anchors still match spec-work/16.md and 17.md word for word (checked at 14:36; STALE.txt doesn't exist yet). The coverage file is valid JSON: 64 of 64 requirements met, none deferred.\n\nAlignments made this pass:\n- §31.9 now uses A2's §22.8 format for threshold records (`source` `calibration`, plus a `measured` object) and A2's names for the score bounds (`score.retry_below`, `score.pass_above`). A judge with no thresholds version gets version 1 written just before its first proposal. Records are never rewritten, so a passing fresh batch writes a new approvable version.\n- §31.10 uses A7's floor key `match_rate_floor`. The four planted master faults are renamed `master_*`, each mapped to one of §28.5.2's blocking kinds. The lost-word fault is placed only next to a splice as §28.5.3 defines one. A clean master whose proof shows an uncovered blocking difference counts against the floor. A7's open item 9 is answered.\n- §31.8.1 reads defect types through A8's §29.3.1 mapping, adding an `untyped` column. The report's Review-labels section follows §29.3.5. QC-4's marker now covers only the blind half; A8's §29.3.5 holds the other half.\n- §31.2 is rewritten to match A10's draft of the migration 3 tables: its kinds, states, `judge_id`, `voice_id`, a hashed `manifest.json`, `results_json`, `tags_json`, `replays`. Two schema changes remain for A10 (open item 8). Calibration's jobs now follow §34.4: engine jobs `calibration_build` and `calibration_report`, measurements as `score` work items at `background` priority, and routes `…/measurements/cancel`, `…/measurements/resume` and `…/cancel`.\n- §31.12.3 follows A1's §21: a clip's transcript moves with the placement. Under `gpu` the CPU worker unloads large-v3 but stays up for `pitch.track`.\n\nRequests from other authors, now met:\n- A1: QA-2's marker moved into §33.5.2.\n- A2: window 3 gains a CPU-only `golden_v1` step (the golden set's gate-v1 verdicts for §15.10 rule 5).\n- A4: window 4 gains a `seed_ear` step, with 15 minutes of your listening added to the time budget.\n- A5: window 4 now records the backpressure count and the run's ETA against its real finish.\n\nRunning coverage_check.py for all authors shows 665 of 729 met, 2 deferred and 62 unclaimed. None of the 62 are mine; most probably belong to A7, whose §30 and amend/A7.md are missing after the cut-off. The script wrote spec-v2/coverage-report.md, which isn't one of my files and didn't exist before, so I deleted it. No other file was touched.",
+   "sections": [
+    "§31 NQ calibration and placement (new/31.md)",
+    "§33 M1's acceptance, GPU windows and the owner's time (new/33.md)",
+    "§16.4 (four blocks: nq_placement values and live change, re-lane on change, GPU failure records not_run, gpu_fp16 row)",
+    "§16.8 (calibration re-decides placement)",
+    "§16.9 (turbo measured again in M1c)",
+    "§16.10 (labelled set as fixtures, set C)",
+    "§17 opening (M1's windows)",
+    "§17.1 (plans w3–w5, later-day steps, engine steps, nq_placement not written by windows from M1c)",
+    "§17.4 (invent_tail, derail_loop, derail_skip; intended_type)",
+    "§17.8 (tests of M1's window tooling)",
+    "§17.9 Window 3",
+    "§17.10 Window 4",
+    "§17.11 Window 5"
+   ],
+   "amendment_blocks": 17,
+   "met": 64,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§31.3.1",
+     "decision": "No lines are performed for calibration: the set comes from book takes already performed on parity. One take per segment, one voice per calibration, expected text from the normaliser.",
+     "why": "It measures NQ on the takes it really judges, and costs no GPU time."
+    },
+    {
+     "section": "§31.3.2",
+     "decision": "300 lines: 125 plants (25 per gated type), 10 dead-air controls and 165 natural lines, with at least 30 hard-name lines (found from the aligned rows' proper_noun and lexicon_of flags).",
+     "why": "Leaves headroom over QC-3's 20 defects per type and fits the 2–3 h labelling budget."
+    },
+    {
+     "section": "§31.3.4",
+     "decision": "The proof floor is measured on 2–3 masters you approved, plus a planted copy of each with four master_* faults mapped to §28.5.2's blocking kinds. The lost word is planted only beside a splice.",
+     "why": "Costs you no extra listening, and every planted fault can actually be caught."
+    },
+    {
+     "section": "§31.2",
+     "decision": "Integer row ids. Kinds labelled_set, top_up and fresh_batch; states as in A10's migration 3 draft. Each line's audio is copied into the Lab folder; a hashed manifest.json records the set.",
+     "why": "Matches A10's draft, keeps the set safe from the purge, and keeps the build atomic (§34.4)."
+    },
+    {
+     "section": "§31.5",
+     "decision": "Four judges are measured (large-v3 and turbo, each on CPU int8 and GPU fp16). Measurements are score work items at background priority, last in their slot, and never force a needless model switch. The CPU judge's existing proofs of approved masters are reused.",
+     "why": "Compares judges on the same labels without delaying any production work."
+    },
+    {
+     "section": "§31.5.4",
+     "decision": "No new event for measurement progress: the views re-fetch the calibration after each label and every 5 s.",
+     "why": "Avoids a new catalogue entry for one screen."
+    },
+    {
+     "section": "§31.6",
+     "decision": "A blind labelling view with no waveform. Plant counts stay hidden until labelling ends, and a line the reference judge couldn't measure is left out.",
+     "why": "Keeps the labels independent of NQ and of the plants."
+    },
+    {
+     "section": "§31.7",
+     "decision": "Labels can be changed until the first report job starts.",
+     "why": "The report shows NQ's verdicts."
+    },
+    {
+     "section": "§31.8.4",
+     "decision": "95% intervals use Wilson's score interval.",
+     "why": "It stays accurate near 0 and 1 with a few dozen items."
+    },
+    {
+     "section": "§31.9.2",
+     "decision": "A judge that passes as it is gets its unchanged values written again as a new calibrated version.",
+     "why": "Every later check then names a version with calibration evidence behind it."
+    },
+    {
+     "section": "§31.9.3",
+     "decision": "The tuning sweep covers both score bounds from 4.0 to 10.0 in 0.5 steps and picks the passing candidate nearest the current values. The fresh batch is 150 lines, not about 100 (QC-7's default otherwise adopted).",
+     "why": "Smallest change the data allows; QC-3's 20-defect minimum must hold on the batch alone, and false flags need natural lines."
+    },
+    {
+     "section": "§31.10",
+     "decision": "Floor = max(0.970, ⌊1000×(worst approved master − 0.020)⌋ ÷ 1000). A judge first seen after a calibration starts from §28.6.2's copied floor until a new calibration measures it.",
+     "why": "Never below PLAN's 97%, and never weakened for a new judge."
+    },
+    {
+     "section": "§31.11",
+     "decision": "No disagreement step. Turbo is never adopted in M1, even if it qualifies.",
+     "why": "Your labels already settle every line; the judge model is fixed in code, so adopting turbo is a SPEC change."
+    },
+    {
+     "section": "§31.12",
+     "decision": "Moving NQ to the GPU is your action, never automatic. It takes effect without a restart, and the old judge is unloaded once idle.",
+     "why": "It changes the judge of every verdict from then on, and a restart would stop work in flight."
+    },
+    {
+     "section": "§31.16.2",
+     "decision": "Calibration fixtures enter the repository only with your go-ahead.",
+     "why": "Their texts come from your book (QB-11's default)."
+    },
+    {
+     "section": "§31.18",
+     "decision": "Calibration lives in the engine (calibration.py). The plant generator and the statistics move into shared engine modules that the tools import.",
+     "why": "Progress and cancel then work like every other long job, and no helper is copied."
+    },
+    {
+     "section": "§33.2",
+     "decision": "The acceptance chapter is imported as the only narrated chapter. A short list of settings are exempt from the defaults check. The engine records each Engine room opening, and tools/m1_acceptance.py writes the run record.",
+     "why": "The checkpoint then never holds the run back, and the record is built from durable data only."
+    },
+    {
+     "section": "§33.4",
+     "decision": "Four real-run screenshots, taken by you.",
+     "why": "The shooter can't drive your real app."
+    },
+    {
+     "section": "§17.1",
+     "decision": "Window engine steps run a real engine in a fresh app home, driven through its routes.",
+     "why": "A window never writes into your database, and the real path is what the step tests."
+    },
+    {
+     "section": "§17.4",
+     "decision": "Invented audio is planted as the line's own speech reversed, after the last word. Derailment plants are a five-times loop and a 60% skip.",
+     "why": "Sounds like speech but holds no word of the text; both survive gate v1's dead-air cuts."
+    },
+    {
+     "section": "§17.10",
+     "decision": "Window 4 uses Stave One of A Christmas Carol when you name no chapter.",
+     "why": "The window then needs nothing from you."
+    },
+    {
+     "section": "§17.11",
+     "decision": "The out-of-memory check loads judge copies inside one process until the card is full.",
+     "why": "A second CUDA process never runs beside the first."
+    }
+   ],
+   "open_for_review": [
+    "§31.20.1 (A10): score work-item kind; §34.4 adds calibration_build; §34.5's calibration row has no generate items",
+    "§31.20.2 (A5): score in §26.4.1's lanes, after proof in §26.4.5's order, the model-switch rule; the re-lane transaction and live placement change are §26's and §10's code paths; a chip row",
+    "§31.20.3 (A3): a calibration key scope or route; window-sized modal; Settings › Advanced › NQ in the drawer table; shooter scripts",
+    "§31.20.4 (A2, A7): §22.8's record format vs §28.6.2's version-1 floor record",
+    "§31.20.5 (A6): Lab\\nq-calibration storage and sidecar kind; purge test classifies item take refs as not keeping; reconcile of orphan folders",
+    "§31.20.6 (A5): what later_pass (R6) changes in the queue",
+    "§31.20.7 (A10): unlisted names (calibrations list, item audio, measurements cancel/resume, cancel, CalibrationView, NextItem, reasons, folder stamp, §6.7 nq_placement row now live)",
+    "§31.20.8 (A10): migration 3 SQL deltas: add top_up with the parent CHECK, audio_path NOT NULL",
+    "§31.20.9 (A10): modules calibration.py, plants.py, nqstats.py, tools/nq_fixtures.py",
+    "§31.20.10 (A2): fake ASR reads planted files' fake sidecars",
+    "§33.8.1 (A1, A10): POST /api/v1/engine-room/opened and property engine_room_opens",
+    "§33.8.2 (A3): shooter room scripts for the walkthrough pack and §31's views",
+    "§33.8.3 (§0 owner): rules 14–15 still say windows 'the owner gives'; Claude has run them since 2026-12-08",
+    "§33.8.4 (A10): tools/m1_acceptance.py in §19",
+    "§33.8.5 (A3): §18's list of screen states with no primary action, for X-004"
+   ]
+  },
+  "author:A2": {
+   "summary": "A2 finished SPEC v2 draft 1's §22 (NQ gate v1) plus 26 amendment blocks to §8, §9, §12.7, §14.1, §15.10 and §16, and coverage for all 40 owned requirements (40 met, 0 deferred). This run continued the cut-off draft and audited it against INDEX, the requirement rows, the current v1.1 section files and the other authors' latest drafts. Fixes: every PLAN line citation shifted +11 (the fold added 11 lines to PLAN §5.4); passes 19 `manuscript_form` (word-map changes, M1b) and 20 `roman_heading` added, the regnal pass widened to ordinals 1-39 and pass 18's dot-free comparison barred from digits, so §25.5's cross-test forms (\"£9.99\", \"50p\", \"£5m\", \"4km\", \"24/7\", \"½\", \"e.g.\", \"Chapter IV\", \"World War II\") match; whisper-en-1's coverage was checked by running the vendored normaliser read-only. Also: one pure `nq_align.compare` with `nq_align.VERSION` for gate v1, §25's cross-test and §28's proof; lexicon and edit leniency read from the take's own text revision's word map; one thresholds envelope for take and proof records, and the in-force contradiction fixed; §29's tie rule adopted in the best take; Not checked/Couldn't check words aligned with v1.1 §18; engine telemetry (hit_token_cap) kept out of verdicts; §22.7.5 cites §26.6.1, §29.4.2 and §29.4.3 instead of restating them. All 26 anchors were verified verbatim in spec-work (incl. §14 after its fold check); one v1.1 M0 'decided in the M0 build' marker was restored in §8.9.2; no other author claims A2's requirements. The other authors are being re-run at the same time, so the review should recheck cross-references once they finish.",
+   "sections": [
+    "§22 NQ gate v1 (new: c:/repos/VoxPop/docs/build/m1-planning/spec-v2/new/22.md)",
+    "§8.5 ready.tasks",
+    "§8.6 ModelInfo (task pitch, null weights, installed, languages, progress by command name, a model with no weights of its own)",
+    "§8.7 command table (pitch.track)",
+    "§8.7.1 load without weights",
+    "§8.7.9 pitch.track (new sub-section)",
+    "§8.9.2 vad intervals from M1a",
+    "§8.11.2 pitch bounds and duration",
+    "§8.16 pitch.track built, vad.detect reserved",
+    "§9.3.4 sidecar fault records",
+    "§9.4 fake ASR written forms; fake pitch tracker",
+    "§9.5.2 pitch fault placement",
+    "§9.5.3 gap row post-cut; NQ worker applies M1a faults",
+    "§12.7 item 4 under gate v1",
+    "§14.1 nq row (no new package)",
+    "§15.10 regression rule 5",
+    "§16.1 NQ worker tracks pitch",
+    "§16.2 progress names command",
+    "§16.5 points to §22 (two blocks)",
+    "§16.12 gate v1 tests"
+   ],
+   "amendment_blocks": 26,
+   "met": 40,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§22.3.1",
+     "decision": "VAD intervals come inside asr.transcribe (faster-whisper's own get_speech_timestamps after the transcript is consumed); vad.detect stays reserved",
+     "why": "the intervals are exactly the speech the judge transcribed, with no second round trip and no new model or judge id"
+    },
+    {
+     "section": "§22.2",
+     "decision": "pitch.track always runs on the CPU NQ worker, whatever the placement",
+     "why": "it needs no GPU, and sending it to the GPU host would hold the machine-wide lease for CPU work"
+    },
+    {
+     "section": "§22.3.2",
+     "decision": "the worker returns the cleaned pYIN contour in a result file; the engine judges it",
+     "why": "judging needs the voice's history from the database, control has no librosa/scipy, and a file avoids the 1 MiB line limit"
+    },
+    {
+     "section": "§22.1",
+     "decision": "no engine telemetry (e.g. hit_token_cap) feeds a verdict",
+     "why": "PLAN §10: a verdict must mean the same whichever engine made the take; a runaway is caught by its audio (invented audio, truncation, derailment)"
+    },
+    {
+     "section": "§22.4.1",
+     "decision": "one pure function nq_align.compare(spoken_text, heard_words, prefix_context, maps) with nq_align.VERSION 'nq-align-1'",
+     "why": "gate v1, §25.5's golden cross-test and §28's chapter proof must apply exactly the same comparison"
+    },
+    {
+     "section": "§22.4.3",
+     "decision": "passes 15-20 ship in gate v1 (M1a): regnal widened to ordinals 1-39, clock times, addresses, whisper-en-1 spans, manuscript_form (word-map changes, M1b) and roman_heading (§25.4.4's heading words)",
+     "why": "M1b's normaliser forms are then matched by the gate M1c calibrates with no gate change; each accepts only forms computed from the expected words or taken from the manuscript"
+    },
+    {
+     "section": "§22.4.3 pass 18",
+     "decision": "the dot-free same-characters comparison never applies when either side holds a digit",
+     "why": "so '£999' can never pass for a line that says '£9.99'"
+    },
+    {
+     "section": "§22.4.4",
+     "decision": "lexicon and line-edit leniency is read from the take's own text revision's word map changes, not the lexicon as it stands at check time",
+     "why": "the changes are exactly what made the spoken text, frozen with the revision; §25.5's cross-test uses the same input"
+    },
+    {
+     "section": "§22.5",
+     "decision": "the cut plan (severe and trailing tiers on; moderate and contextual ported, off: QB-10 default) is computed and stored with the check; refined edges measure every silence; a burst over a word makes the take Listen",
+     "why": "the gate and the master never disagree about what was cut, and nothing hidden ships unheard"
+    },
+    {
+     "section": "§22.6.2",
+     "decision": "Retry below 5.5 and Pass above 8.5 on the unrounded stored score; the shown integer is round()",
+     "why": "exactly ChapterStream's integer bands under its round(), so no take changes band in the port (B16)"
+    },
+    {
+     "section": "§22.6.3",
+     "decision": "'Whisper may have repaired a mispronunciation' is made testable as a near miss (difflib ratio at least 0.5)",
+     "why": "a close surface match is where the judge's language model can bend speech towards a known spelling; only M2's second opinion can tell"
+    },
+    {
+     "section": "§22.6.4",
+     "decision": "invented audio (incl. speech before the first word) and truncated endings give Listen with times, never Retry or Pass",
+     "why": "PLAN gives no verdict; only confirmed defects trigger retries (PLAN §10 item 4)"
+    },
+    {
+     "section": "§22.6.6",
+     "decision": "duration band learned once from a voice's first 20 passing gate-v1 takes per engine, z bound 3.0",
+     "why": "wide enough not to flag ordinary variation and can't drift with the takes it judges"
+    },
+    {
+     "section": "§22.6.7",
+     "decision": "clipping is a run of 3 identical samples at or above -0.1 dBFS; starting bounds DC offset 0.01, silence ratio 0.5; QA-9 default: an encode gain alone never gives Listen",
+     "why": "a gained take peaks at -0.1 dBFS by design but has no flat top; PLAN gives no bounds"
+    },
+    {
+     "section": "§22.6.5",
+     "decision": "QA-7 default: the pitch bar is max(10 st, history p95 above its centre), fixing port-audio B1; the pitch penalty never causes Retry (B6)",
+     "why": "ChapterStream compared an absolute pitch with a height above the centre, about 12 st too lenient for a 200 Hz voice"
+    },
+    {
+     "section": "§22.7.5",
+     "decision": "the best-take circle is made inside the NQ result transaction; from M1b it runs §26.6.1's retry rule, then §29.4.3's change rule (circle moved) or §29.4.2's NQ-flag rule",
+     "why": "a verdict and its circle are never seen apart, and flag rules stay defined once in §29"
+    },
+    {
+     "section": "§22.8",
+     "decision": "one nq_thresholds envelope for take and proof records ({schema, check}; evidence {schema, kind}); every bound gate v1 uses is a threshold; the in-force version is the highest approved, else the starting version",
+     "why": "calibration can tune any bound per judge without a code change, and §31 writes takes and proofs with one code path"
+    },
+    {
+     "section": "§22.9",
+     "decision": "rank: heard, not derailed, confirmed word errors, consistency (incl. audio findings), score; a take you asked for (owner_retake, voice_offer) wins a tie with NQ's circle, never with yours",
+     "why": "two clean takes usually tie, and you re-take a passed line only for something NQ can't hear; a worse take still never replaces a better one"
+    }
+   ],
+   "open_for_review": [
+    "1. The vad command: VAD runs inside asr.transcribe and vad.detect stays reserved; §31.5.2's measure task (A9) names a §22 vad command, which under this choice doesn't exist (each judge's VAD comes in its transcribe output).",
+    "2. §12.5.5 (A10): nq_calibration_json gains cps_mean, cps_sd, source; A10's §12.1 note puts the pitch history there, but it is computed from recent checks and only the band is stored.",
+    "3. nq_thresholds immutability trigger (A10, §12.4.5): refuse UPDATE of thresholds_json/evidence_json and a second setting of approved_at.",
+    "4. §13.3.6 (A6): one sentence pointing to §22.7.4's three word-rows keys (gate, vad, aligned).",
+    "5. §28 (A7): §28.6.2's starting version should use §22.8's envelope ({schema, check: proof, match_rate_floor}; evidence {schema, kind: starting_values, basis}); components_json.aligner is nq_align.VERSION; chapter-scale compare takes one map per line.",
+    "6. §31 (A9): §31.9's calibrated/tuned evidence adds schema 1 beside its kind.",
+    "7. §25 (A4): compare takes maps with manuscript_text (pass 19 needs the manuscript text beside the changes), not compare(expected, heard_rows, changes); any form the cross-test still finds needs a pass (a gate change before M1a ships).",
+    "8. TakeView's nq (A1, A10, §6.16): whether it carries gate and the shown score.",
+    "9. Listings (A10): §9.5.3 rows for nine new faults and stage pitch; §6.4 row for GET /api/v1/nq-checks/{check_id}; §6.16 NqCheckView; §19 rows for nq_align.py, excise.py, backends/librosa_pyin.py; §32's parity fixture; voice_offer among §12.6.2 reasons.",
+    "10. §33 (A9): the CPU-only step computing the golden baseline's gate-v1 verdicts (§15.10 rule 5).",
+    "11. §16.1/§16.2 blocks written by A2 (no other author named); §15.8 (A1): chatterbox-en's progress should read [\"tts.generate\"] under command names."
+   ]
+  },
+  "author:A5": {
+   "summary": "A5's part of SPEC v2 draft 1 is finished. The cut-off run had already written new/26.md, amend/A5.md and coverage/A5.json in full. This run checked them against v1.1 and the other authors' current drafts, and corrected them.\n\nChecks:\n- All 69 amendment anchors still match v1.1. Only spec-work's §14, §19, §20 and pre are still changing, and no A5 block anchors there.\n- Coverage holds exactly the 100 requirements the brief gives A5: all met, none deferred, and every location it cites exists. The JSON validates.\n\nMain corrections made in this run:\n- **Test plants:** the M1b chapter test and the `until` example now plant `silent`, not `truncate`. Gate v1 (§22.11.4) reads `truncate` at its default as Listen on short lines, so the ladder would never have climbed. The `cuda` line's incident count was also fixed.\n- **Clause split:** §26.6.3 now uses §25.9.5's `segmenter.clause_point` instead of a second definition. Two refinements are proposed to §25 in Open for review.\n- **Lining up with other sections:**\n  - the second CPU slot is renamed the ffmpeg slot, as §27, §28 and §34 call it;\n  - `{k}` comes from §24's ChapterView `ordinal`;\n  - ProjectView's `checkpoint` object is defined;\n  - ContinueView is fitted to §18.6.9's frame (`key`, `headline`, `action`), and the summary is marked seen on the card's action or Dismiss;\n  - the Perform estimate's `note` is written out, as A1's §6.12 rule expects;\n  - my §6.12 action-types row is dropped, because A1 replaces that table;\n  - the master items' `run_id` rule now sits in §26.2.3;\n  - text-too-long lines are queued, fail and offer the line editor.\n- **New rules:**\n  - proof ageing (600 s) on the NQ slot, which answers §28's question about a proof waiting for a whole run;\n  - the `wait.pauses` kind is renamed `perform` and counts a run's lines in the work store;\n  - a §7.2 block: only Booth takes reach `booth` streams;\n  - the overnight alert is keyed by the moment, not the day;\n  - WSL's own processes are left out of the unknown-app rule until a GPU window records what Windows lists for them;\n  - the §9.11 chapter variants get per-test exceptions (test 3's lane is wedged).\n- **Smaller fixes:** the window title now shows the run's percentage (B-097); RunView gains `performed`; the RAM budget uses the largest reading in its window; §7.7 cites §18.6.5 (A3's) for the notification mechanics; references to the brief's D-numbers are replaced by section numbers.\n\nEvery owner question in my area is marked \"*Default adopted*\": QB-1, QB-2, QB-9, QA-8 and carry-list D9. QB-15 isn't mine.",
+   "sections": [
+    "§26 The render queue (new: c:/repos/VoxPop/docs/build/m1-planning/spec-v2/new/26.md)",
+    "§4.9 tray balloons only for alerts whose tray is true",
+    "§6.12 the Estimate's run object; wait.pauses kind perform",
+    "§7.2 only Booth takes reach booth streams",
+    "§7.4 the in-memory event path; chapter takes never reach booth streams",
+    "§7.7 run_finished and overnight rows, titles, the stored summary, one notification per alert",
+    "§7.8 the notification test",
+    "§8.12.3 start-up failures (QA-8); a failed load frees its frames",
+    "§9.6.6 run crash points",
+    "§9.10 the M1b chapter test on fakes",
+    "§9.11 M0's fault tests with a chapter run in flight",
+    "§10.4.1 learned expected_s",
+    "§10.5.1 production requests from runs",
+    "§10.5.3 After this chapter counts the work store",
+    "§10.5.6 pause reason host_start_failed",
+    "§10.6.1 idle unload and the CPU NQ worker, passes",
+    "§10.7.3 headroom settings",
+    "§10.7.4 RAM per model; loads in progress reserved",
+    "§10.7.6 the spill flag fed",
+    "§10.8.1 beside_app re-check",
+    "§10.8.2 context types; WSL processes left out",
+    "§10.8.3 baseline measured again",
+    "§10.8.4 unmatched compute context is unknown; memory climbing counts as activity",
+    "§10.8.5 RoboStock row and the owner's rule",
+    "§10.8.6 choices with their instant (carry-list D9)",
+    "§10.9.1 host_start_failed",
+    "§10.9.3 the owner's retry route",
+    "§10.9.4 the owner's last action",
+    "§10.9.6 Release the GPU lease anyway",
+    "§10.9.9 a start with no accepted version record",
+    "§10.10.5 version record stored; decision route; WSL parse",
+    "§10.10.6 incident note fields",
+    "§10.10.7 notices, lease_released, overnight figures",
+    "§10.11.1 fakes; §10.11.2 tests 15-21",
+    "§10.12 constants; §10.13 settings and internal records (new sub-section)",
+    "§15.7 the retry's sampling band",
+    "§18.8.2, §18.8.3, §18.8.5, §18.8.6, §18.8.8 chip rows fed, run rows, new actions, fixtures"
+   ],
+   "amendment_blocks": 69,
+   "met": 100,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§26.2.1",
+     "decision": "One active run per project; a second Perform is refused with run_active",
+     "why": "A line is never in two runs and Perform needs no merging rules"
+    },
+    {
+     "section": "§26.3.2",
+     "decision": "A Perform queues every line in scope at once, and a text edit during a run queues the new revision into the same run",
+     "why": "Lines show queued at once (B-081), the queue survives restarts as rows, and a lexicon fix doesn't drop a line"
+    },
+    {
+     "section": "§26.4.1",
+     "decision": "Second cpu slot (ffmpeg) for masters and encodes, landing in M1b; M1a shares M0's one slot",
+     "why": "A long master never holds up checks; nothing long runs on the CPU before M1b"
+    },
+    {
+     "section": "§26.4.3",
+     "decision": "Backpressure: 8 active production checks, counted across all runs",
+     "why": "Checking is the slower stage (RTF 1.05) and the CPU NQ worker is shared"
+    },
+    {
+     "section": "§26.4.4",
+     "decision": "Under GPU placement, passes run chapter by chapter",
+     "why": "A chapter's master isn't held back by the rest of the book's first takes"
+    },
+    {
+     "section": "§26.4.5",
+     "decision": "Proof ageing: a proof window waiting 600 s goes ahead of production checks",
+     "why": "A finished chapter can be proofed during a book run; NQ-bound total time is unchanged"
+    },
+    {
+     "section": "§26.5.1",
+     "decision": "One queue pause for everything, no per-run pause in M1b",
+     "why": "Two runs rarely run at once; a per-run pause needs its own state everywhere"
+    },
+    {
+     "section": "§26.6.3",
+     "decision": "The clause split is one generate item with two calls, recorded as a render take with its halves in passes_json; pauses 0.25 s (0.6 s after a sentence end) with 10 ms fades",
+     "why": "§12.4.5's CHECK requires a parent take for derived takes; one live generate item per attempt"
+    },
+    {
+     "section": "§26.6.4",
+     "decision": "Default adopted (QB-1): 3 retries for local engines, 1 for ElevenLabs/Gemini-TTS, 0 for deterministic engines",
+     "why": "Owner question default"
+    },
+    {
+     "section": "§26.7.1-§26.7.3",
+     "decision": "The checkpoint span ends at a chapter end; the gate follows QB-2's default; approval needs no listen record; Sound or text changes don't clear it",
+     "why": "No partial master or new render kind is needed; the checkpoint is about voice and pace"
+    },
+    {
+     "section": "§26.8.2",
+     "decision": "The ETA uses both generation's and the judge's measured rates",
+     "why": "It stays right when checking is the slower stage (X-113)"
+    },
+    {
+     "section": "§26.10.2 / §7.7",
+     "decision": "The overnight summary covers runs that finish while the owner is away, whatever the hour; its alert key is overnight:<YYYYMMDD-HHMMSSZ>",
+     "why": "Away is what matters, not the clock; a day key would swallow a second summary's notification"
+    },
+    {
+     "section": "§6.12",
+     "decision": "wait.pauses kind renamed perform, counting a run's lines in the work store",
+     "why": "One meaning for render (a master); the scheduler holds run lines back from the arbiter"
+    },
+    {
+     "section": "§8.12.3 / §10.9.1",
+     "decision": "Default adopted (QA-8): a start-up failure is no device incident; the lane pauses with host_start_failed and no canary",
+     "why": "Owner question default; stops a run failing line after line on a broken setup"
+    },
+    {
+     "section": "§10.7.4",
+     "decision": "RAM peaks keyed by engine and model; loads in progress reserve RAM",
+     "why": "A host's peak follows its model; the CPU judge loads outside the lease"
+    },
+    {
+     "section": "§10.8.1 / §10.8.5",
+     "decision": "beside_app re-check every 10 min; RoboStock idle figure 2,800 MiB and 512 MiB climbing band",
+     "why": "The owner's rule of 2026-12-16; about 1% of GPU time"
+    },
+    {
+     "section": "§10.8.2 / §10.8.4",
+     "decision": "An unmatched compute-only context counts as unknown; WSL's own VM processes are left out until a window records the listing",
+     "why": "A-126, without blocking VoxPop's own WSL hosts or LyreBird"
+    },
+    {
+     "section": "§10.8.6",
+     "decision": "Default adopted (carry-list D9): gpu_guard_decisions holds {app: {choice, chosen_at}}",
+     "why": "Owner question 39 default"
+    },
+    {
+     "section": "§10.9.4",
+     "decision": "Owner actions are App mutations except topic PUTs and estimates, plus the tray's queue and unload calls",
+     "why": "Background calls aren't the owner acting; tray clicks are"
+    },
+    {
+     "section": "§10.10.5",
+     "decision": "A start with no accepted version record pauses (versions_changed); the WSL parse accepts both label sets; decisions are kept",
+     "why": "A-130; driver 617.68's header was never recorded"
+    },
+    {
+     "section": "§10.13",
+     "decision": "gpu_guard_decisions' default holds RoboStock's idle-worker choice; min_residency_s is one setting for residency and the warm bound",
+     "why": "The owner's standing choice; §10.5.3 already made them one value"
+    },
+    {
+     "section": "§15.7",
+     "decision": "Rung 2 lowers temperature by 0.2, kept within 0.4-1.2",
+     "why": "More conservative sampling suits derailed or truncated takes; a small move inside ChapterStream's range"
+    }
+   ],
+   "open_for_review": [
+    "Names for §6.3/§6.4/§6.7/§6.16 listings: error codes run_active, narrator_not_ready, checkpoint_pending, checkpoint_not_ready, nothing_to_perform; views CheckpointView and ContinueView; route POST /api/v1/overnight/seen",
+    "Fields added to existing objects: WorkItemView.run_id, TakeView.retry_step, chapter.progress run_id, the chip's run_id, the Estimate's run object, the wait.pauses kind perform, ProjectView.checkpoint",
+    "perf_stats metrics audio_s_per_char, check_rtf, prepare_s, and rss_load_peak_mb/rss_steady_mb keyed by engine and model (§12.4.6)",
+    "Crash points run.in_transaction/run.committed; fault scope until; faults no_device and no_kernel (§9.5.3, §9.6.6)",
+    "For §12: SQL for runs and checkpoints, checkpoints as a log with integer ids, a §12.7 item for the Perform transaction and item 1's run rule",
+    "GPU names for A10: settings vram_headroom_mb, ram_headroom_mb, min_residency_s; internal rows gpu.idle_baseline, gpu.wedged_at, gpu.versions; host_start_failed as pause reason, error code and record kind; notice lease_released; trigger beside_app",
+    "§27: touch_cx should set a master item's run_id while an active run covers the chapter (§26.2.3)",
+    "§25.9.5: clause_point should prefer a sentence end, keep two words each side, and return null rather than a bare space",
+    "§21 and §23 call the second cpu slot the helper slot; §26.4.1 names it the ffmpeg slot, as §27, §28 and §34 do",
+    "Departures from the brief: D3's clause-split take is a render take rather than source derived; D5's backpressure counts all production checks; proof windows age past production checks"
+   ]
+  },
+  "author:A8": {
+   "summary": "A8 resumed its cut-off run and finished §29 Review. The earlier draft of new/29.md (19 sub-sections, including Open for review) was already in place; this run re-checked it against the other authors' current text and against v1.1, then revised it. Duplicate definitions removed: text-following now uses §28.8.3's interpolation (a word lights only inside its own line's take piece), and the editor's default scope cites §25.13. \"Covers\" is now by line, take and expected word span, as §28.19 item 4 asked. Added: Review's route, a chapter Menu, the rail's status line, ChapterView's `review` part (§29.16), how Review's reason and category menus hold the keyboard, and the master-updating Cancel from §27.3.5 and §26's work-items route. Errors fixed: a stale category name, an anchor rule that contradicted §29.5.1, PLAN line citations (947→958, 218→217), and an e2e step that pressed J at the chapter's end. Names kept in line with A1, A2, A6 and A10, who had adopted them from the earlier draft: `voice_offer` (§23.3, §22.9's tie rule, §12.6.1's cast exception) and `master_missing`/`master_corrupt` (§13.7). amend/A8.md has 5 blocks, all anchors checked against spec-work v1.1: §9.10's M1c keyboard e2e (made more robust), §12.4.7's bullets, §12.7 item 4's flag wording, §12.7 item 5's change rule, and Review's two rows for A10's table of M1 transactions in §12.7. The §18.10.3 block was withdrawn because A3's table points to §29.12.1. coverage/A8.json: 66 met, 0 deferred; it validates, with no missing or extra ids. Running coverage_check.py wrote spec-v2/coverage-report.md, which is not A8's file; it was deleted (the registry step regenerates it). §30 (A7) does not exist yet, so the approval references in §29 can't be checked.",
+   "sections": [
+    "§29 Review (spec-v2/new/29.md)",
+    "amendments: §9.10, §12.4.7, §12.7 item 4, §12.7 item 5, §12.7 Review's rows (spec-v2/amend/A8.md)"
+   ],
+   "amendment_blocks": 5,
+   "met": 66,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§29.1",
+     "decision": "Flags exist only on project lines; Booth and Lab lines never get one (D9)",
+     "why": "The Booth has no Review step, so a flag there would block nothing and would compete with the take card's badge"
+    },
+    {
+     "section": "§29.3",
+     "decision": "The vocabularies live once in review.py; a tool writes ui/src/review/vocab.json, checked by a T0 test",
+     "why": "The UI's menus, the flag list and the QC sheet's words can't drift from the engine"
+    },
+    {
+     "section": "§29.3.1",
+     "decision": "Categories say what is wrong, whoever found it; the source says who found it",
+     "why": "A missing word reads the same from NQ, the proof or your mark"
+    },
+    {
+     "section": "§29.3.3",
+     "decision": "Ten mark categories, one digit each: the plan review's six issues folded with NQ's gated defect types and 'other'",
+     "why": "One key per category; a gated-type mark on a passed line counts as a possible NQ miss for calibration"
+    },
+    {
+     "section": "§29.3.4",
+     "decision": "Six accept reasons, each saying whether the flag was right (clean, accepted defect, or other)",
+     "why": "Each reason doubles as a calibration label (PLAN §9.7)"
+    },
+    {
+     "section": "§29.3.5",
+     "decision": "Default adopted (QC-4): Review's labels are reported apart and never count towards calibration's gated figures",
+     "why": "INDEX §2 question 6's default"
+    },
+    {
+     "section": "§29.4.2",
+     "decision": "One NQ flag per line, re-pointed to the current circled take while that take needs a decision",
+     "why": "J/K, the flag list and the QC sheet show one row per line and problem; every check stays in nq_checks"
+    },
+    {
+     "section": "§29.4.3",
+     "decision": "Any change you made, or any change to a line already heard, goes fixed or gets listen_again; an unheard automatic change withdraws",
+     "why": "Every change is heard again before approval (C-049, C-050, C-044/045) without flags for lines nobody heard"
+    },
+    {
+     "section": "§29.4.4",
+     "decision": "A fix's context is the union of counted ranges, with 5 s either side, on a master containing the change",
+     "why": "A fix heard across a pause still closes, and 10 s flushes don't matter"
+    },
+    {
+     "section": "§29.4.6",
+     "decision": "Accepting never rewrites NQ's verdict",
+     "why": "Pass on screen always means NQ found nothing (PLAN §10 item 1)"
+    },
+    {
+     "section": "§29.5.1",
+     "decision": "Unresolved flags are re-anchored in the master's own transaction; a resolved flag's place is computed",
+     "why": "§28's proof and §27's flags find them on the master they judge, and where each was resolved stays on record"
+    },
+    {
+     "section": "§29.5.2",
+     "decision": "An accepted proof flag covers a difference with the same line, take and expected word span, whatever was heard",
+     "why": "Makes PLAN's 'covers' testable: the same take is the same audio (§28.19 item 4)"
+    },
+    {
+     "section": "§29.5.3",
+     "decision": "Default adopted (QB-5): a line with no usable take becomes a bed-only gap with a blocking line_missing flag; the proof fails",
+     "why": "INDEX §2 question 2's default"
+    },
+    {
+     "section": "§29.6.1",
+     "decision": "Muted or zero-volume play isn't logged at all; open ranges are flushed every 10 s",
+     "why": "The log records what you actually heard, and a crash loses at most 10 s"
+    },
+    {
+     "section": "§29.6.2",
+     "decision": "Default adopted (QC-5): only audio heard at up to 1.25x counts; earlier masters count only where the audio is unchanged",
+     "why": "INDEX §2 question 17's default; the 98% bar is §30's"
+    },
+    {
+     "section": "§29.6.3",
+     "decision": "Listening carries across masters by piece keys from the manifest and timeline, only between masters with the same chain",
+     "why": "A fix leaves every unchanged line and join heard; a changed chain changes every sample"
+    },
+    {
+     "section": "§29.7.3",
+     "decision": "An approved chapter refuses every change until it is reopened",
+     "why": "The frozen master must stay the one approved (C-066)"
+    },
+    {
+     "section": "§29.8.2",
+     "decision": "Filters narrow what you see, never what you hear: one straight-through playback mode",
+     "why": "Keeps the listen log honest and the keys predictable"
+    },
+    {
+     "section": "§29.8.3",
+     "decision": "The player moves to a new master at the end of the line being heard, mapping the playhead by piece keys",
+     "why": "Never cuts a word, and the log's ranges stay whole lines"
+    },
+    {
+     "section": "§29.9",
+     "decision": "A word is lit only inside its own line's take piece",
+     "why": "§28.8.3's interpolation runs on through the designed pause after a line, which would put the highlight ahead of the audio"
+    },
+    {
+     "section": "§29.12.2",
+     "decision": "A fixed flag's J/K stop is 5 s before its line",
+     "why": "J then Space hears the fix in context"
+    },
+    {
+     "section": "§29.12.3",
+     "decision": "Enter accepts all of the current line's open, acceptable flags with one reason",
+     "why": "PLAN says 'Enter accepts a flagged line'; triage costs two keys per line"
+    },
+    {
+     "section": "§29.12.5",
+     "decision": "Default adopted (QC-6): A/B plays each take on its own through the delivery preset (chapter-line), loudness-matched, labelled as a take",
+     "why": "INDEX §2 question 8's default"
+    },
+    {
+     "section": "§29.13.2",
+     "decision": "'Re-take with neighbours' re-takes one narrated line on each side",
+     "why": "Matches the pickup rule's 'sentence before and after' (PLAN §9.7)"
+    },
+    {
+     "section": "§29.13.3",
+     "decision": "Lines a lexicon or manuscript fix makes stale elsewhere wait for 'Perform {n} changed lines'",
+     "why": "A run you didn't ask for would re-take more than the flagged line (C-043)"
+    },
+    {
+     "section": "§29.14",
+     "decision": "The QC sheet is the flag list as RFC 4180 CSV (UTF-8 with BOM, formula guard), one row per flag, generated on request",
+     "why": "Opens in any spreadsheet, never runs book text as a formula, and is always the current master's times"
+    },
+    {
+     "section": "§29.15",
+     "decision": "Heard ranges store the window's instants as sent",
+     "why": "The window and the engine run on two clocks (Windows and WSL); only the window knows when you listened"
+    }
+   ],
+   "open_for_review": [
+    "1. Review routes' slices (A10): GET /api/v1/chapters/{chapter_id}/flags and the flag event are M1b (API 1.2), the rest M1c (1.3); the new error code 409 flag_not_acceptable goes in §6.3, and the reason voice_offer in §12.6.2's list",
+    "2. ChapterView's `review` part (§24.9, A3): {flags: FlagCounts, heard_frac}, defined in §29.16, for the chapter menu and the rail's status line",
+    "3. §18.7.1's Menu (A3): a one-character key per item, opening anchored without its trigger, and holding the keyboard while open (§29.12.3); the projects room script's Review steps; KEY_MAP labels for §29.12.1's bindings",
+    "4. Storage flags (A6, §13.6/§13.7): categories as A6 already uses them (audio_missing/audio_corrupt on a line; master_missing/master_corrupt chapter-level); the restore transaction must call review.on_file_restored_cx to withdraw them",
+    "5. §28's calls into §29 (A7): §28.5.4 calls review.covering_flag, §28.7 uses review.proof_category, and §28.9 calls review.close_heard_fixes_cx after moving flags to fixed",
+    "6. §12.7 (A10, A2): merge A8's blocks (item 4's flag rules beside A2's sub-bullet, item 5's change rule, and the two Review rows of A10's M1 transactions table), keeping one statement each",
+    "7. Full-listen bar (§30, A7, QC-5): if named as a constant, ListeningView can carry bar_frac",
+    "8. Defect types for §31.20 item 3 (A9): §29.3.1's last column maps each category to one §16.10 type or none, uncertain by its reason code",
+    "9. The word for a not_run verdict (A2, A3): §22.6.10 says 'Couldn't check' where §18.7.3 says 'Not checked'; Review shows §18.7.3's badge, so the two need one answer"
+   ]
+  },
+  "author:A4": {
+   "summary": "I finished §25, The performance layer (M1b), starting from the draft an earlier cut-off run left behind. That draft had every sub-section, so this pass was review and alignment, mostly against the other authors' drafts that now exist.\n\nWhat changed in §25:\n- **Words.** Spoken words are now the same tokens §22's aligner uses (`_split_words`). Overlapping manuscript spans are merged so a line's manuscript words are well defined; §28's timing map needs this.\n- **NQ equivalence.** The table and golden cross-test now name §22's actual passes (`nq_align.align_words` and passes 1–18) and build the heard side the way §22.11.3's fake ASR does. Three forms are marked as still needing a §22 pass.\n- **Normaliser fixes.**\n  - Addresses: only the joining words §22's address pass reads (\"at\", \"dot\", \"slash\", \"dash\", \"underscore\"); digits stay as written; `www` becomes \"w w w\".\n  - Regnal numerals stop at XX, where §22's regnal pass stops.\n  - Pronoun guards: \"Mark I\" and \"Letter I\" are left alone, and so is a heading like \"I Remember\". A one-letter numeral followed by a full stop (\"John V. Smith\") is treated as an initial.\n  - A bare \"9.30\" reads as a time only after words like \"at\", \"by\" or \"until\".\n  - Slash reads \"or\", \"and\" or a space by context; a hyphen before a digit is a minus sign, not a dialogue dash.\n- **Fault tokens.** Book lines in fake mode keep their tokens in the stored text, as §24.11 now specifies; the segmenter reads the token-free text.\n- **Long jobs.** A lexicon save runs inside its request up to 2,000 affected lines, and above that as §34's `rederive` engine job. A normaliser upgrade is a new stepwise job kind, `normaliser_upgrade`, tracked by a `normaliser_version` property so it doesn't re-run at every start.\n- **Impact count.** The before-saving count is now §24.6.5's StaleCount plus four fields, so the line editor shows one sentence whatever the scope.\n- **Clause splits.** The segmenter uses §26.6.3's marks minus the sentence terminators. I removed my own retry split function, since §26.6.3 already defines that split.\n- **Line editor and lexicon panel.** Rebuilt on §18.7's components. The lexicon panel is the Script step's Lexicon view, and its \"Add a pronunciation\" is a secondary button because \"Next: Cast\" stays the step's one primary.\n- **Owner questions.** QB-12, QB-13 and QB-11 are written to their defaults and marked \"owner to review\".\n\nChanges to existing sections (`amend/A4.md`): 9 blocks, on §6.9 (×3), §6.3, §6.16, §15.8, §9.3.2, §12.4.3 and a new one on §16.5. Every quoted anchor is present in the current v1.1 files. Where A1's or A3's blocks rewrite the same rows, the anchor says so.\n\nCoverage (`coverage/A4.json`): all 49 requirements met, none deferred. It parses, and none of the ids is claimed by another author. I didn't run `coverage_check.py`, because it writes a shared report file that isn't mine.\n\nThe fold hadn't finished (no `STALE.txt`), so I worked from the `spec-work` files. I didn't touch `docs/SPEC.md` or any other author's files.\n\nFiles are in `c:/repos/VoxPop/docs/build/m1-planning/spec-v2/`:\n- `new/25.md`\n- `amend/A4.md`\n- `coverage/A4.json`",
+   "sections": [
+    "§25 The performance layer (spec-v2/new/25.md): §25.1–§25.17"
+   ],
+   "amendment_blocks": 9,
+   "met": 49,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§25.2.2",
+     "decision": "Derivation order: line edits, then the lexicon (matched on the manuscript form), then the normaliser; protected spans are never touched by a later stage.",
+     "why": "The most specific choice wins (this line, this book, all books), and a term the normaliser would rewrite is still spoken as its entry says (B-056)."
+    },
+    {
+     "section": "§25.2.2",
+     "decision": "The spoken text is derived for one engine, so a per-engine override changes the spoken text itself; book lines use the narrator's engine.",
+     "why": "One text-revision counter then catches every change to what is said."
+    },
+    {
+     "section": "§25.2.1 / §25.3",
+     "decision": "Spoken words are §22's aligner tokens (`_split_words`), and the word map stores character spans into both texts; overlapping manuscript spans are merged.",
+     "why": "Checks, the word map and §28's timing map count the same words, and manuscript words are well defined (A7's request)."
+    },
+    {
+     "section": "§25.2.3",
+     "decision": "`lexicon_sha256` hashes only the entries a line's derivation applied.",
+     "why": "A lexicon change that doesn't touch a line leaves its hash and text revision alone (B-057)."
+    },
+    {
+     "section": "§25.4.3",
+     "decision": "Addresses use only the joining words §22's address pass reads (at, dot, slash, dash, underscore); digits stay as written; `www` becomes three letters; a query and fragment aren't read.",
+     "why": "Every spoken address turns back into the written form Whisper gives, so NQ matches it."
+    },
+    {
+     "section": "§25.4.4",
+     "decision": "Regnal numerals need a name from a fixed list and stop at XX; a lone I is never regnal and never follows Mark or Letter; a one-letter numeral followed by a full stop is an initial.",
+     "why": "Avoids pronoun and initial false positives, and matches §22's regnal pass (the first to the twentieth)."
+    },
+    {
+     "section": "§25.4.5",
+     "decision": "Numeric dates are day first; a bare H.MM is a time only after at, by, until, till, from, before, after or since; QB-13 default (24-hour times on the 12-hour clock, dotted a.m./p.m.).",
+     "why": "British reading (PLAN §13.4); otherwise H.MM is a decimal."
+    },
+    {
+     "section": "§25.4.6",
+     "decision": "Pre-decimal sums are left as written in spoken-en-gb-1; pence follow pounds without 'and'; 'zero point five'.",
+     "why": "The Lab's British probe set (M4) tests them first; Whisper's normaliser reads 'zero'."
+    },
+    {
+     "section": "§25.4.8",
+     "decision": "Ordinals stay digits; a bare four-digit number from 1000 to 2999 is a year (QB-12 default for 'and', 2000–2009 and 2010+).",
+     "why": "PLAN §18; 'ten sixty-six' needs the range widened to 1000."
+    },
+    {
+     "section": "§25.4.9",
+     "decision": "A common-word list keeps shouted words (NO!, STOP, DIM) from being spelt as letters.",
+     "why": "In dialogue, short shouted words are far commoner than unknown initialisms."
+    },
+    {
+     "section": "§25.4.10",
+     "decision": "An em dash becomes a comma unless a 'keep as written' line edit protects it; a slash reads or / and / space by context; a final full stop is added.",
+     "why": "Parity gets no other pause cue from a dash; B-245; parity is sensitive to how a line ends."
+    },
+    {
+     "section": "§25.6.1",
+     "decision": "Precedence: scope before engine (a book entry beats a global engine override), then case-sensitive, then exact text, then the oldest entry.",
+     "why": "A book entry is the owner's decision for that book's reading."
+    },
+    {
+     "section": "§25.6.3",
+     "decision": "Respelling seeds are inserted only once the owner keeps them in the ear check after §33's window w4; 'read as written' seeds are inserted at once; seeding never re-adds a removed entry.",
+     "why": "B-059 requires each respelling to be checked by ear on parity first."
+    },
+    {
+     "section": "§25.7",
+     "decision": "M1 line edits are respell only, with 'keep as written' as a special case; spans are block-relative and re-anchored by a character diff after a manuscript edit.",
+     "why": "A re-split block keeps its edits; the other edit kinds arrive in M2 and M4."
+    },
+    {
+     "section": "§25.8",
+     "decision": "A lexicon save runs in its request up to 2,000 candidate lines, otherwise as the atomic `rederive` engine job; a normaliser upgrade runs as a stepwise `normaliser_upgrade` job when the property differs.",
+     "why": "Keeps saves under the 2 s long-job threshold (X-081), and the upgrade never re-runs at every start."
+    },
+    {
+     "section": "§25.8",
+     "decision": "The impact count is §24.6.5's StaleCount plus lines_with_takes, approved, chapters and examples; dry runs and saves return the same object.",
+     "why": "One count for every scope (B-058), with nothing defined twice."
+    },
+    {
+     "section": "§25.8",
+     "decision": "A new splitter version never re-splits existing lines; a new normaliser version re-derives automatically, leaving approved chapters alone.",
+     "why": "Re-splitting would orphan takes; PLAN §9.5 says a fix re-renders the affected lines."
+    },
+    {
+     "section": "§25.9.3 / §25.9.5",
+     "decision": "No line break at a quote in M1; clause points use §26.6.3's marks minus the sentence terminators, cutting at 40–100% of the limit.",
+     "why": "PLAN §9.4 (breaks at quotes only for a voice change or a proven engine problem); one list shared with the retry ladder."
+    },
+    {
+     "section": "§25.10",
+     "decision": "From M1b, Booth lines are derived with the global lexicon; a typed text is capped at 2,000 characters; a lexicon change never re-derives Booth lines on its own, and Perform again does.",
+     "why": "Re-deriving hundreds of one-off lines would make their takes stale with nobody listening."
+    },
+    {
+     "section": "§25.15",
+     "decision": "QB-11 default adopted: text fixtures are synthetic or public-domain only.",
+     "why": "The owner question's default; no private manuscripts."
+    }
+   ],
+   "open_for_review": [
+    "Route POST /api/v1/lexicon/preview (draft preview before saving), missing from INDEX §3.4.1.",
+    "`dry_run` on POST /api/v1/booth/segments (M1b), written into §6.9 by A4's amendment after A1's rewrite of the same table.",
+    "SegmentView `spoken_text` and `spoken_changes` (§6.16), and `text_too_long` `details.spoken_chars` (§6.3).",
+    "§34 (A10): `rederive` confirmed; new engine-job kind `normaliser_upgrade` (stepwise, started by the engine); property `normaliser_version`; notice code `normaliser_updated`.",
+    "§12 (A10): word_map_json NULL only for M0/M1a Booth lines, not 'every Booth line' as A10's §12.9.7 bullet says.",
+    "§19 (A10): module rows for spoken.py, normaliser.py, lexicon.py, segmenter.py and routes/lexicon.py.",
+    "§22 (A2): confirms the lexicon-in-force pairs and that the cross-test runs passes 1–18; asks for line-edit pairs, a Roman-numeral-for-cardinal pass ('World War Two' vs 'World War II'), pass 15 with a possessive, and passes for any 'to confirm' forms the cross-test finds unmatched.",
+    "§23 (A1): Perform again re-derives a Booth line first; spoken counter and 'Spoken as'; lexicon previews sit in the Booth list (a purpose field could label them).",
+    "§24 (A3): segmenter spans are offsets in the token-free text (confirmed); asks that the block dry run return the full Impact, that the revision transaction call §25.7's re-anchoring and list dropped edits, and that an M4 narrator-engine change re-derive.",
+    "§26 (A5): one clause-mark list (confirmed); asks for the dispatcher's text_too_long check on book lines before sending.",
+    "§27 (A6): nothing writes pause_after_ms in M1 (pause edits arrive in M2).",
+    "§28 (A7): the word map has one entry per aligner token with merged spans; §28.8.1 restates §25.3's manuscript words, so one should cite the other.",
+    "§29 (A8): §29.13.3 restates the default-scope rule; two differences to settle (multi-word names; opening on an existing global entry in its own scope).",
+    "§30 (A7): reopening an approved chapter re-derives its lines by §25.8 in the reopen transaction; until then line edits are refused and lexicon changes skip and count it."
+   ]
+  },
+  "author:A10": {
+   "summary": "I finished A10's pass 1 by continuing the files a cut-off earlier run had left. Everything is saved: §32 (c:/repos/VoxPop/docs/build/m1-planning/spec-v2/new/32.md), §34 (.../new/34.md), 26 change blocks (.../amend/A10.md) and the coverage file (.../coverage/A10.json, valid JSON: 67 met, 1 deferred, and the 68 ids are exactly my assigned set with no double claims). I did not touch docs/SPEC.md (spec-work/STALE.txt didn't exist yet) or any other author's file.\n\nWhat changed in this run:\n- **Migrations 2 and 3 were rewritten** to match the column lists in the feature drafts (§26 runs and checkpoints, §28 timing maps, §25 word map, §31 calibration tables). I also added two requests from other authors: `verified_at` columns on renders and exports (A6), and triggers that stop a thresholds version from changing (A2).\n- **The SQL was tested** with SQLite 3.51 in a scratch folder, on a new schema v1 and on a copy of m0-exit.db. All 51 checks of a bad write were refused, the m0 rows and counts were unchanged, and a failure partway through left the copy at schema v1 with identical content. schema_v1 is untouched and nothing the existing schema tests check is affected.\n- **The engine-job design in §34.4 now matches the drafts:** the job names used by §13, §24 and §25; one scope shape for every job; refusals use the existing 409 `conflict` code with a reason, so no new error codes; and a chapter's long work (mastering, proof, chapter files) reports on that chapter's live topic.\n- **Fixes after checking sources:** ChapterStream's newer commit changes three cited files, not one (all 78 cited paths and the module line counts match the pinned commit 1f8bd78). LyreBird's export.py line numbers were corrected. The copy-hygiene statement now cites the test's own pattern lines.\n- **New blocks:** the take row uses \"performed\" (§1.1.5, §1.2.2); a §2.6 version check covering four places; a §1.8.10 row for reading ChapterStream at build time; the QB-15 marker in §12.6.4; and the \"another voice\" exception in §12.6.1 that §29 asked for.\n\nOne requirement is deferred: X-208, the model manager. M1 adds no new model and nothing loads from E:, so §34.10 item 11 schedules it for the first unit that adds a model. STATUS.md calls it an M1 follow-up, so the owner may want it moved into M1.",
+   "sections": [
+    "§32 The port ledger (new/32.md)",
+    "§34 Rules for every M1 unit, long jobs, and slice exits (new/34.md)",
+    "Changes to §1.1.5, §1.2.2 (×3), §1.6, §1.8.10, §2.2 (×2), §2.6, §4.3, §4.5, §9.12, §12.1, §12.3, §12.6.1, §12.6.4, §12.6.5, §12.7, §12.8 (×2), §12.9.5, §12.9.6, §12.9.7 (migration 2), §12.9.8 (migration 3), §12.10.1, §12.10.2 (amend/A10.md)"
+   ],
+   "amendment_blocks": 26,
+   "met": 67,
+   "deferred": 1,
+   "decisions": [
+    {
+     "section": "§1.1.5",
+     "decision": "'Perform' is the code name for making takes; 'render' means a chapter master only. v1's reserved names that M0 never built are dropped.",
+     "why": "D1: only reserved, unbuilt names used the other meaning, so one meaning costs nothing now."
+    },
+    {
+     "section": "§1.2.2",
+     "decision": "Runs take the letter g, leaving only h free. Calibrations and their items and labels use integer row ids.",
+     "why": "D2: calibrations are few and are addressed by number, which keeps the last free letter."
+    },
+    {
+     "section": "§1.6",
+     "decision": "The app is 0.1.x, rising to 0.1.1, 0.1.2 and 0.1.3 at each slice exit. db.APP_VERSION is config.VERSION. The OpenAPI document's info.version is the API version (1.1, 1.2, 1.3), not the app version.",
+     "why": "Every row and sidecar names the slice that wrote it, and a patch release no longer changes the API document."
+    },
+    {
+     "section": "§2.2",
+     "decision": "ChapterStream code is copied only from the pinned commit 1f8bd78. Each ported file carries a 'Ported from ChapterStream <path>@1f8bd78 (SPEC §32 rows)' line. No hygiene-test exception is added.",
+     "why": "The ledgers' citations hold at that commit. A repo-relative path never matches the test's repos/ChapterStream pattern."
+    },
+    {
+     "section": "§12.1, §12.9.7, §12.9.8",
+     "decision": "No migration in M1a. Migration 2 (M1b) and migration 3 (M1c) only add tables, nullable columns, indexes and triggers. Their SQL follows the feature drafts' column lists and was tested.",
+     "why": "D13: the owner's real database isn't migrated before M1b, and no table has to be rebuilt."
+    },
+    {
+     "section": "§12.6.1",
+     "decision": "Staleness is computed from the text revision and the line's narrator (§24.7.1). A take from 'Try another voice' (reason voice_offer) stays current whatever the narrator, even after a narrator change.",
+     "why": "D4 and QB-9's default. Without the exception, the take §29.13.5 makes could never be circled or mastered."
+    },
+    {
+     "section": "§12.6.4",
+     "decision": "A superseded master keeps its file until the owner deletes it by hand (§13.9.5). Marked 'PLAN §5.3 followed (QB-15), owner to decide', with the recommended 1-hour delete beside it.",
+     "why": "PLAN §5.3 wins over QB-15's default."
+    },
+    {
+     "section": "§12.8",
+     "decision": "The settings code knows three kinds of key: ordinary, read-only and internal (the gpu.* rows). An unknown key or a value that no longer validates is logged once until it changes.",
+     "why": "M0 logged 1,289 warnings in 3 minutes on the owner's real setup."
+    },
+    {
+     "section": "§34.3",
+     "decision": "A job is long when it is queued or can take more than 2 s. Exceptions: mirroring (no Cancel) and an upload's own transfer.",
+     "why": "PLAN §4.3 gives no number. About 2 s is as long as a click can wait before a window looks stuck."
+    },
+    {
+     "section": "§34.3",
+     "decision": "A chapter's master, proof and chapter-file items report progress on that chapter's live topic; voice items on the voices topic; Booth items on the Booth topic; mirroring and calibration measurements report none.",
+     "why": "§28 and §29 already assume the chapter topic, and it exists from M0."
+    },
+    {
+     "section": "§34.4",
+     "decision": "Engine jobs are held in memory only, never stored. Each either writes nothing until its last step or keeps only finished steps. A second start of the same job is refused (409 conflict, reason job_running). Restore cancels every other job first.",
+     "why": "A cancel or restart then leaves nothing half-made (D7), and the design matches what §13, §24 and §31 already say."
+    },
+    {
+     "section": "§32.3",
+     "decision": "The scripts that make parity fixtures are not kept in the repository. Each fixture records the commit, path, function and interpreter it came from.",
+     "why": "A committed tool that reads another app's repository would be a standing tie to it."
+    },
+    {
+     "section": "§9.12, §12.10.2",
+     "decision": "The live-backup upgrade check has one name, tools/db_upgrade_check.py, and runs at every slice exit, M1a's included. Every slice saves its own fixture database (m1a, m1b, and m1 at M1c's exit).",
+     "why": "The owner uses each slice on real data before the next migration arrives."
+    },
+    {
+     "section": "§32.8",
+     "decision": "Dropped rows are taken as signed off until the owner names what to bring back. Marked 'Default adopted (PLAN §19.16)'.",
+     "why": "X-145 needs the owner's sign-off; the owner is away."
+    }
+   ],
+   "open_for_review": [
+    "§34.10.1: StateView gains a `jobs` field (engine jobs queued or running), so a window that reconnects can show them.",
+    "§34.10.2: the engine-job routes and the job and job.progress events arrive in M1b (API 1.2), not M1a as the brief's table says, because no M1a feature runs an engine job.",
+    "§34.10.3: §31 to confirm the proposed job names calibration_build and calibration_stats. §24's and §31's job scope shapes switch to JobView's {kind, id, project_id}. §25 to confirm that a lexicon change handled inside its request stays under 2 s on the largest book.",
+    "§34.10.4: two reasons on 409 conflict, job_running and not_cancellable, for §6.3's listing. The two error codes the first draft proposed are withdrawn.",
+    "§34.10.5: the fake setting VOXPOP_FAKE_JOB_STEP_S and the crash points job.started, job.step_committed and job.before_commit, for §9's listings.",
+    "§34.10.6: five optional progress fields (phase, phase_text, done, total, unit) on work_item.progress for work that isn't a line, for §7.3.",
+    "§34.10.7: long work on a chapter reports on chapter:<id>; §27's master items follow §28 and §29 there.",
+    "§34.10.8: calibration's measurement work-item kind `score` (already in schema v1) and its reason nq_calibration join the lists.",
+    "§34.10.9: migration 3 differs from §31.2.2 in three places, so the schema rule on stored paths and the consistency check hold: folder holds Lab/nq-calibration/<stamp>, not the bare stamp; an item's path is a full library: path; items carry created_at. Pass 2 re-checks both migrations against the final drafts.",
+    "§34.10.10: §12.6.1's exception reads §23.3's reason voice_offer, but §29.13.5 still says owner_retake. §29 should align.",
+    "§34.10.11: the model manager (X-208, deferred). STATUS.md asks for it in M1, but M1 adds no model; the review may move it into M1.",
+    "§32.10: verdicts the audits never gave (routers/soundbooth.py adapted as SB8; batch_producer.py's queue superseded and its runners moved to M7; music_generator.py dropped against the audit's Adapt); new module names are left to the feature sections and §19; sentences.ts adapted although the plan review dropped it; each parity row's tolerance and the librosa 1.0.1 against 0.11.0 check.",
+    "For pass 2: a Booth line's work-item reason should stay `perform`, as M0 already writes, when the §12.6.2 reason list is written."
+   ]
+  },
+  "author:A3": {
+   "summary": "A3 finished §24 and M1's changes to §18, continuing its earlier cut-off run. new/24.md (§24.1–§24.14) and amend/A3.md (49 blocks over §0 rule 1, §1.7.2, §2.5, §6.8, §6.16, §9.5.1, §9.6.6, §14.1 and §18.1–§18.12) are complete. All 56 quoted anchors match the v1.1 section files in spec-work/ word for word, rechecked after the fold's §14 check edited 14.md. STALE.txt doesn't exist yet, so docs/SPEC.md wasn't used. coverage/A3.json lists all 91 requirements as met, none deferred, none claimed by another author; the JSON validates. This pass aligned the drafts with the other authors' current files. Import: the read job is renamed import_preview, and the import uses §34.4's job record, job_running, job_not_cancellable and job.before_commit. Manuscript edits: StaleCount is replaced by §25.8's Impact plus LineCounts and DroppedEdit; the block route also takes one line's new text, as §25.13's editor sends; a kept-text map feeds §25.7's re-anchoring; the manuscript file's intent is never replayed (its applier returns `late`). Views: ChapterView's master, proof, delivery, review and approval fields come from §27, §28, §29 and §30, and its `ordinal` is §26's `k`. Cast: writes §26.7.3's clear row, exempts Review's voice-offer takes, shows §27.8.2's noise check. Shell: #/voices/new; the Rail moves to M1a as a stepper; the TakeCard, Waveform and Menu primitives match §23 and §29; a window-sized Modal with its own key scope, the calibration scope, Settings › Advanced › NQ; check badges; words for the 18 NQ reason codes; a browser-storage key table; the wait_range format vector; the Booth's C key; room scripts covering §33.4's pack; an explicit list of states with no primary button; §18.6.5 honours the alert's tray field; §18.11.4 now cites §33.4. Owner questions are marked where each rule is stated: QX-6, QB-8, QB-14, QX-4, QB-9 and QB-11 in §24, QX-5 in §18.5.6. QX-7 is left to §33.4 (A9).",
+   "sections": [
+    "§24 Projects, import, the manuscript, Cast and search (new: spec-v2/new/24.md)",
+    "§0 rule 1 (pictures exception)",
+    "§1.7.2",
+    "§2.5",
+    "§6.8",
+    "§6.16",
+    "§9.5.1",
+    "§9.6.6",
+    "§14.1",
+    "§18.1",
+    "§18.2",
+    "§18.3.4",
+    "§18.5.5",
+    "§18.5.6 (new)",
+    "§18.6.1",
+    "§18.6.2",
+    "§18.6.5",
+    "§18.6.7 (new)",
+    "§18.6.8 (new)",
+    "§18.6.9 (new)",
+    "§18.6.10 (new)",
+    "§18.6.11 (new)",
+    "§18.7.1",
+    "§18.7.2",
+    "§18.7.3",
+    "§18.8.4",
+    "§18.9.1",
+    "§18.9.2",
+    "§18.9.3",
+    "§18.9.4 (new)",
+    "§18.10.1",
+    "§18.10.2",
+    "§18.10.3",
+    "§18.11.2",
+    "§18.11.3",
+    "§18.11.4",
+    "§18.12"
+   ],
+   "amendment_blocks": 49,
+   "met": 91,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§24.2.1",
+     "decision": "New project shows the narration (\"An AI voice\") as text, not a choice, until M3",
+     "why": "A choice with two disabled answers is the greyed-out promise §18.2 forbids; PLAN §15 M1 wins over B-002's wording"
+    },
+    {
+     "section": "§24.2.2",
+     "decision": "POST /api/v1/projects makes a project with no manuscript; the UI always starts a book from a file",
+     "why": "The book's details are read from the file; the route serves tests, the fixture tool and outside clients"
+    },
+    {
+     "section": "§24.4.1",
+     "decision": "An import is two engine jobs (import_preview, import_confirm) with the preview held in memory between them",
+     "why": "The API and events keep flowing (B-032), and nothing exists until the confirm commits (§4 D7)"
+    },
+    {
+     "section": "§24.4.3",
+     "decision": "Other white space becomes a space and is never deleted; emphasis isn't kept in M1b",
+     "why": "ChapterStream's cleaner ran words together; schema v1 has no place for emphasis spans, and the source file is kept byte for byte"
+    },
+    {
+     "section": "§24.4.4",
+     "decision": "Untrusted files are read in a CPU helper process (3 GiB, 300 s), never in the engine; tables, footnotes and code import as skipped blocks with reasons",
+     "why": "A bad PDF or a decompression bomb can't hang or crash the process holding the database and the GPU lane (port-text C2)"
+    },
+    {
+     "section": "§24.4.6",
+     "decision": "The splitter's threshold is 0.24 of a style's highest score; a sparse top heading level over a fuller one reads as parts; renaming a chapter never changes its spoken heading",
+     "why": "Matches the comment at parse.py:664-676, so A Christmas Carol and The Return of Sherlock Holmes split correctly; the manuscript never changes through a label (§0 rule 5)"
+    },
+    {
+     "section": "§24.4.7",
+     "decision": "Everything before chapter one is one skipped front-matter item, and the contents page stays inside it as a skipped block (QB-14 default)",
+     "why": "M2's front-matter conventions can find and reclassify it; nothing is deleted (B-243)"
+    },
+    {
+     "section": "§24.4.11",
+     "decision": "The manuscript file's asset intent is never replayed: its applier returns `late`, so recovery deletes the files",
+     "why": "The import's rows live only in the in-memory preview, so a half-finished import leaves nothing"
+    },
+    {
+     "section": "§24.6.1",
+     "decision": "Every row a revision writes is dated with one instant, later than the previous revision's",
+     "why": "Schema v1 records no revision on a removal; this makes \"the manuscript at revision n\" exact without a migration"
+    },
+    {
+     "section": "§24.6.3",
+     "decision": "A line keeps its id while its text is unchanged, or when it is the most similar line in its stretch of a changed block",
+     "why": "A one-word edit then stales only one line, and takes survive exactly as far as the text does (port-text R2)"
+    },
+    {
+     "section": "§24.6.4",
+     "decision": "(M1c) A block of an approved chapter can't be edited, and a new version that changes one is refused, until the chapter is reopened",
+     "why": "Matches Review's refusals (§29.7.3) and line edits (§25.7), so approval never goes stale unnoticed (C-066)"
+    },
+    {
+     "section": "§24.7.2",
+     "decision": "The narrator can't change while any of the book's generate items is queued or running (409)",
+     "why": "A run never mixes voices"
+    },
+    {
+     "section": "§24.8.1",
+     "decision": "Search finds takes by id and through their lines, voices and projects by name, with no new full-text index",
+     "why": "Schema v1 indexes only lines, and the other tables are small (spec-c K6)"
+    },
+    {
+     "section": "§0 rule 1",
+     "decision": "A hand-run tools/ script is the only VoxPop code that may call another app's service, and only ComfyUI on 127.0.0.1:8188, to make a picture",
+     "why": "The owner allowed local FLUX pictures on 2026-12-22; PLAN §2 rule 1 names only ChapterStream, Serially and LyreBird"
+    },
+    {
+     "section": "§6.8",
+     "decision": "The first-run checklist shows each engine's health, size and setup command, with no Install button before M4a",
+     "why": "Offer only what's built (PLAN §15 M1; spec-a K9, spec-c K2)"
+    },
+    {
+     "section": "§14.1 rule 7",
+     "decision": "Only pypdf, python-docx (with lxml) and striprtf join control's lock; EPUB and ODT are read with the standard library",
+     "why": "Three permissively licensed packages; EbookLib (AGPLv3+) and a LibreOffice converter are avoided"
+    },
+    {
+     "section": "§18.2",
+     "decision": "Styling keeps the UI kit's convention as built: utility classes in components, vp- classes only for what utilities can't express",
+     "why": "Thirty components already follow it (baseline-ui D16); moving them would only move code"
+    },
+    {
+     "section": "§18.3.4",
+     "decision": "One data-motion attribute, set in the app from both the OS preference and the reduce_motion setting",
+     "why": "M0 set it only from the unmounted drawer, so neither input reached the app (baseline-ui D2)"
+    }
+   ],
+   "open_for_review": [
+    "SegmentView for book lines (§6.16, A10): block_id, position and boundary, merged with §25's spoken_text and spoken_changes",
+    "§13.4.4 (A6): the asset op manuscript_import replays nothing (its applier returns `late`); the asset row there still says it replays a manuscript revision",
+    "§13.2.4 (A6): <app home>/tmp/imports/ for uploads held until confirm, cancel or 24 h expiry",
+    "§3.3/§10.4.8 (A6): voxpop_engine.manuscript_read is a CPU helper (role Helper) in the start-up sweep",
+    "§34.4 (A10): import_preview and import_confirm confirmed with scope {type: import, id}; the confirm uses job.before_commit beside import.source_placed and import.committed",
+    "§26 (A5): §26.9.1's k is ChapterView's ordinal and could cite §24.9; ProjectView.checkpoint is {state}; the cast change writes the §26.7.3 clear row",
+    "§12.6.1 (A10, A8): 'a line's cast' is defined in §24.7.1 (D4 gives the cast to §24); the voice-offer exemption (§29.13.5) needs a place in the stale-by-cast rule",
+    "§30 (A7): confirm §24.6.4's M1c rule that an approved chapter's block can't be edited or re-imported over until reopened",
+    "ChapterView fields master (§27.3.5), proof and delivery (§28.13), review (§29) and approval (§30) are those sections' objects, published through chapter events",
+    "§6.8: only engines whose role is narration perform or cast (A1 and A5 cite it)",
+    "imp_ ids (§1.2.3, A10): a second in-memory id kind beside est_",
+    "§25 (A4): token-free segmenter offsets mapped to stored text in fake mode; the line form of the block PATCH; LineCounts and DroppedEdit beside Impact; the kept-text map for §25.7",
+    "§21 (A1): GET /api/v1/voices exposes per-engine readiness and its reason for Cast",
+    "Library root in M1a (§13.2.3, A6; B-213): A6 dates the root checks M1b, but the M1a first-run checklist changes the root (INDEX §5 item 14)",
+    "Words (§18.6.10): NQ reason words are in §18's table, while other state families keep their words in their own sections, all implemented in words.ts under one test",
+    "Calibration view (§18, A9): calibration key scope, Modal window width, Settings › Advanced › NQ and the calibration room script are in A3.md, per §31.20 item 4",
+    "Booth key C (§18.10.3, A1): added per §23's request"
+   ]
+  },
+  "author:A6": {
+   "summary": "Resumed A6 from the earlier cut-off run, whose three files were already complete. This pass aligned them with the other authors' drafts as they now stand, and re-checked every anchor against spec-work/ (still v1.1: STALE.txt doesn't exist yet). All 50 amendment blocks anchor on text that exists. None of them anchors in §14, §19, §20 or the opening, which the fold is still checking.\n\n§27 (c:/repos/VoxPop/docs/build/m1-planning/spec-v2/new/27.md, 1,228 lines) changes:\n- §22's cut plan names are used as they stand. Noise bursts between words are now cut out between fades, as B-133 and §22 require, instead of muted.\n- clip_json lists the kept parts of each take in take seconds and holds no master time. The rule that maps take time to master time is §28.8.6's. This keeps §29.6.3's listening keys matching after a fix.\n- The fake-mode calls §28.15 needs (`fake_master.apply_faults` and `write_master_sidecar`) are in the build steps, and so is §28.2's proof queue and cancel. Superseding the old master now comes first in the transaction, because of the one-current-master index.\n- New route POST /api/v1/chapters/{id}/master, for \"Try again\" and Review's \"Update master\" (§29 asked for it).\n- Other additions: the master item's progress phases and its run_id (§26.2.3); chip {k} by §18.8.3 (ChapterView ordinal); step parameter names matching §23's booth-line; one quantiser (soundfile writes FLAC and WAV, so A-030's equal samples hold exactly); digital silence fails the noise floor; §27.5.4 timeout rows for probe and transcode.\n\nA6.md (c:/repos/VoxPop/docs/build/m1-planning/spec-v2/amend/A6.md, 50 blocks) changes:\n- New blocks: §6.9 (the queue's pause doesn't hold mirrors); §13.2.4 (M1's temporary files); §13.3.1 (an export's source is a take or a master); §13.4.5 (master peaks use the same format); §13.9.2 (structural test classifies M1's references to takes); calibration-file storage across §13.2.2–§13.2.5, §13.3.5 and §13.7.\n- §3.3 and §10.4.8 now cover §24's manuscript reader as well as ffmpeg.\n- Storage flags use §29's categories; a missing or damaged frozen master gets a chapter-level master_missing or master_corrupt flag.\n- §24's import intent (manuscript_import) is never applied by recovery: its files and the intent are deleted.\n- The library-root checks move to M1a, with the first-run checklist.\n- Engine jobs follow §34.4: the job_running code, db_check as the name, restore runs alone, and backups are made one at a time.\n\nOwner questions: QB-5, QB-6 and QB-7 are written to their defaults and marked. QB-10 is cited from §22.5.2, where A2 marks it. QB-15 follows PLAN §5.3 with the exact marker wording, and superseded masters can be deleted by hand. coverage/A6.json: all 99 owned requirements accounted for, 98 met and 1 deferred (B-211, because PLAN wins under QB-15). It validates, and no other author claims any of the 99. I did not run coverage_check.py because it writes spec-v2/coverage-report.md, which isn't one of my files.",
+   "sections": [
+    "§27 Assembly and mastering (new)",
+    "§3.3",
+    "§3.8",
+    "§4.5 (steps 12, 18)",
+    "§6.9",
+    "§6.10",
+    "§9.6.6",
+    "§10.4.4",
+    "§10.4.8",
+    "§13.1",
+    "§13.2.2",
+    "§13.2.3",
+    "§13.2.4",
+    "§13.2.5",
+    "§13.3.1",
+    "§13.3.4",
+    "§13.3.5",
+    "§13.4.1",
+    "§13.4.3",
+    "§13.4.4",
+    "§13.4.5",
+    "§13.5.2 (steps 1, 2, 3, 4, 8)",
+    "§13.6",
+    "§13.7",
+    "§13.8.1",
+    "§13.8.2",
+    "§13.8.3",
+    "§13.9.1",
+    "§13.9.2",
+    "§13.9.3",
+    "§13.9.4",
+    "§13.9.5 (new)",
+    "§13.10",
+    "§13.11",
+    "§13.12",
+    "§13.14 (new)",
+    "§13.15 (new)",
+    "§13.16 (new)"
+   ],
+   "amendment_blocks": 50,
+   "met": 98,
+   "deferred": 1,
+   "decisions": [
+    {
+     "section": "§27.3.1",
+     "decision": "A chapter with a line still pending waits rather than being mastered with holes; only a line whose performance failed gets a gap",
+     "why": "QB-5's gap is for failed lines; an unperformed line will soon have a take"
+    },
+    {
+     "section": "§27.3.2",
+     "decision": "Debounce: 10 s of quiet, capped at 60 s after the first change; none for an owner request",
+     "why": "A burst of Review fixes costs one build, and a steady stream still gets one a minute"
+    },
+    {
+     "section": "§27.4.2",
+     "decision": "One quantiser: soundfile writes FLAC and WAV as PCM_24; ffmpeg encodes only MP3",
+     "why": "ffmpeg's pcm_s24le from float drops low bits, so a WAV export could differ from its preview by one step (A-030)"
+    },
+    {
+     "section": "§27.5.2",
+     "decision": "Audio is joined only as decoded samples; the concat demuxer and stream copy are refused",
+     "why": "Sample-exact, testable without a subprocess, and avoids the joined-encoded-files failure"
+    },
+    {
+     "section": "§27.5.4",
+     "decision": "ffmpeg timeout = min(7200, base + per_audio × audio seconds), from a per-job table every caller uses",
+     "why": "Generous multiples keep slow healthy jobs alive; the 2 h cap bounds a stuck one"
+    },
+    {
+     "section": "§27.7.3",
+     "decision": "Clamped gaps move to the nearer bound; heading gaps are clamped like PLAN's four classes",
+     "why": "A gap moves no further than needed; a heading's own trailing silence never reaches 1.2 s"
+    },
+    {
+     "section": "§27.7.4",
+     "decision": "Default head 1.2 s, tail 2.5 s",
+     "why": "PLAN's 'about 1 s' head sits on QA's 1 s floor, so 0.2 s of margin"
+    },
+    {
+     "section": "§27.7.5",
+     "decision": "clip_json holds only take-time edits and kept intervals, no master time",
+     "why": "An unchanged line keeps an identical clip_json, so §29.6.3's listening keys still match"
+    },
+    {
+     "section": "§27.8.1",
+     "decision": "Bed: seeded pink anoisesrc band-limited to 80 Hz–6 kHz, -66 dBFS by default",
+     "why": "Sounds like a quiet room rather than hiss; a seed makes masters reproducible"
+    },
+    {
+     "section": "§27.9.2",
+     "decision": "Static gain aims speech-only RMS at -20.0 dBFS",
+     "why": "Middle of PLAN's -22 to -19 band; whole-file RMS reads only slightly lower"
+    },
+    {
+     "section": "§27.9.3",
+     "decision": "Compress only when the speech's loudness range is over 8 LU",
+     "why": "A measurable reading of 'only if the loudness range needs it'; normal TTS stays under it"
+    },
+    {
+     "section": "§27.9.4",
+     "decision": "True-peak limiting = alimiter at 4× oversampling with a 0.3 dB margin, then measured, re-run if over",
+     "why": "ffmpeg 8.0.1 has no true-peak limiter; this meets the -3.5 dBTP target"
+    },
+    {
+     "section": "§27.10.1",
+     "decision": "Noise floor measured between the takes' own word edges (mapped into the master), not the proof's alignment",
+     "why": "Targets are known when the master is written, without waiting the 0.9× runtime the proof takes"
+    },
+    {
+     "section": "§27.13.5",
+     "decision": "The Sound panel edits only PLAN's starting heuristics (pauses, head, tail, bed level, compression); high-pass, RMS target and ceiling are fixed",
+     "why": "PLAN gives the latter as fixed numbers"
+    },
+    {
+     "section": "§27.13.7",
+     "decision": "One route for 'Try again' and 'Update master', implemented as a touch",
+     "why": "Can never start a second build beside a running one"
+    },
+    {
+     "section": "§27.7.2 (QB-5)",
+     "decision": "Default adopted: a line with no usable take becomes a bed-only gap with a blocking line_missing flag",
+     "why": "INDEX §2 default; owner to review"
+    },
+    {
+     "section": "§27.8.1 (QB-6)",
+     "decision": "Default adopted: synthetic bed only in M1b",
+     "why": "INDEX §2 default; owner to review"
+    },
+    {
+     "section": "§27.13.5 (QB-7)",
+     "decision": "Default adopted: Sound settings belong to the whole book",
+     "why": "INDEX §2 default; owner to review"
+    },
+    {
+     "section": "§13.9.1 (QB-15)",
+     "decision": "PLAN §5.3 followed: no master file is ever purged automatically; superseded masters can be deleted only by hand (§13.9.5)",
+     "why": "PLAN wins over the INDEX default; marked 'owner to decide' with the 1 h deletion as the recommendation"
+    },
+    {
+     "section": "§13.4.1",
+     "decision": "An empty file with VoxPop's own id-bearing name, named by no row or intent, is a placeholder claim's leftover and is deleted",
+     "why": "It is never the owner's file, so deleting it keeps §13.2.3's promise"
+    },
+    {
+     "section": "§13.6",
+     "decision": "The queue's pause neither moves nor holds mirror items",
+     "why": "Mirrors use no GPU and protect takes already made, including after every restart (which always comes back paused)"
+    },
+    {
+     "section": "§13.8.2",
+     "decision": "One notice code, backup_failed, for every failed backup (replaces M0's daily_backup_failed)",
+     "why": "No screen reads the old code"
+    },
+    {
+     "section": "§13.8.3",
+     "decision": "Restore in place, rebuild in-memory state, and send bye so every window reloads",
+     "why": "Only the launcher could restart the engine"
+    },
+    {
+     "section": "§13.9.1",
+     "decision": "Incident notes are kept for good",
+     "why": "They are the evidence for incidents whose rows are kept for good"
+    },
+    {
+     "section": "§13.10",
+     "decision": "The disk estimate counts three masters per chapter",
+     "why": "Superseded masters are kept, and Review masters again after each fix"
+    }
+   ],
+   "open_for_review": [
+    "master_failed notice code (warn): not in INDEX §3.4.2's list",
+    "Route POST /api/v1/chapters/{chapter_id}/master added to the Masters and sound family: needs a §6.4 index row and a §6.1 change-log row (A10)",
+    "§22 (A2): §27.6.1 uses cut_plan.cuts and on_speech by §22.7.2's names and recomputes the speech edges with §22.5.1's function; storing them in the plan would save the work; a new cut kind needs a new chapter-master version",
+    "§23 (A1): booth-line's tiers omit noise, so the Booth preview keeps a click the master removes; §23.8's ffmpeg pcm_s24le WAV argv should become §27.4.2's soundfile encode; the 120 s export and 15 s ffprobe timeouts should cite §27.5.4's rows",
+    "ChapterView's master field (§24, A3) is §27.3.5's master summary, including work_item_id",
+    "Listings (A10): master item's triggers and result_json outcomes for §12.6.2; error codes ffmpeg_failed, helper_timeout, helper_abandoned; the master item's progress phases for §34.5, whose Mastering row should name topic chapter:<id> (as §34.3 does), not project:<id>",
+    "Fake time (§9.6.5): the debounce, the 5-minute retry and the voice-noise cache scale with VOXPOP_FAKE_TIME_SCALE",
+    "For the owner (PLAN): clause gaps between lines split from one sentence are never clamped under PLAN §9.8; changing that needs a PLAN change",
+    "§26.5.1 (A5) / §6.9: mirrors are exempt from the queue's pause (A6.md's §6.9 block); proposed that §26 also exempt the ffmpeg slot's master and encode items",
+    "Storage shared names: 409 disk_low, restore_unconfirmed, backup_unusable, library_unavailable; POST /api/v1/storage/superseded-masters/delete; bye reason restore; TakeView.mirror; notice ref types storage, backup, chapter, take, settings",
+    "Engine-job kinds for §34.4: backup, restore, reconcile (engine only: start-up and after restore), maintenance (purge and deep verify are its parts, so §34.4's verify and purge kinds go), quarantine_delete, masters_delete, and db_check (A10's name, adopted); §34.5's start-up reconcile row covers only the work: part",
+    "Migration 2 (A10): nullable renders.verified_at and exports.verified_at, for deep verify's oldest-first order",
+    "§20 (A10): v1.1's §13.9.1 decision row on superseded-master deletion gives way to the QB-15 marker",
+    "Screens owned elsewhere: a §18.8.3 chip row for items waiting with disk_low (A5); §24's Cast step shows SoundView's narrator noise check (A3)",
+    "Hand-offs met, for reviewers to tick: §28.19 item 1, §29.19 items 8–10 and 12, §26.16 item 7, §24.14 items 2–4 and 14, §31.20 item 5 (storage)"
+   ]
+  },
+  "author:A1": {
+   "summary": "A1 finished §21 Voices and §23 The Booth, plus 24 amendment blocks for §0–§20 (amend/A1.md). All 90 requirements INDEX gives A1 are met and none is deferred. coverage/A1.json loads as valid JSON, and coverage_check.py finds no requirement claimed twice. This run picked up the earlier cut-off draft and reconciled it with the other nine authors' current drafts, which were changing during the run. Main changes: (1) Removed a contradiction about cancelling a line mid-call. The Booth now follows M0 and §26.5.2: no mid-call cancel, a line still waiting in the arbiter is withdrawn, and a take whose call was sent is kept and checked. (2) §23.8's export writer now uses §13.4.1's name claim, §13.4.4's intent ops (take_export, plus clip_upload and voice_reference for assets) and §27.5's ffmpeg runner and encode step. Its spec_json source and qa_json check entries now have one shape that §28's chapter files and §13.3.5's sidecar can share. (3) The booth-line preset now names §27.4.2 steps and runs the limiter as §27.9.4 does. The preview ETag also carries the versions of the steps. (4) Take cards, waveform markers, the New voice stepper, the C key and the wait_range format vectors now match A3's current §18. (5) §6.12 has one rule for a wait with no measurement: the manifest's load time stands in once, marked bounds, and host timeouts never do. (6) New blocks: EngineView manifest (§6.8), §8.6, the Booth list leaving out preview lines (§6.9, SegmentView preview_of), and §15.8's progress naming the command, as A2 asked. (7) PLAN line citations moved to the current PLAN, and the ChapterStream commit is now 1f8bd78. Every owner question A1 states is marked Default adopted: QA-1, 3, 4, 5, 6 and 10. QA-2 is only cited; §33.5.2 marks it.",
+   "sections": [
+    "§21 Voices (docs/build/m1-planning/spec-v2/new/21.md, §21.1–§21.15)",
+    "§23 The Booth (docs/build/m1-planning/spec-v2/new/23.md, §23.1–§23.16)",
+    "Amendment blocks for §0 rule 13, §4.13, §6.8, §6.9 (5), §6.10, §6.12 (6), §6.16 (2), §8.6, §9.4 (2), §9.10, §15.6, §15.8 (3) in docs/build/m1-planning/spec-v2/amend/A1.md"
+   ],
+   "amendment_blocks": 24,
+   "met": 90,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§21.3",
+     "decision": "Clip uploads take at most 64 MiB each and at most 20 live clips per voice; uploads are refused at the disk floor with 409 disk_low",
+     "why": "Bounds the work and library space one voice can take; far above what a 30 s composite uses"
+    },
+    {
+     "section": "§21.4",
+     "decision": "The clip gate runs in the engine (numpy over an ffmpeg decode), not in the nq worker",
+     "why": "Needs no new worker command, and its T0 tests need no worker"
+    },
+    {
+     "section": "§21.4",
+     "decision": "Clips are judged at their own sample rate, with ChapterStream's frame constants scaled to the same durations",
+     "why": "A 48 kHz clip is judged on its own samples, with each constant meaning the same time span"
+    },
+    {
+     "section": "§21.4",
+     "decision": "The gate's rule is version 1, recorded in gate_json; a change never re-judges a stored clip",
+     "why": "Results stay comparable and nothing changes silently"
+    },
+    {
+     "section": "§21.5",
+     "decision": "Only clips that passed the gate are transcribed; a clip's Whisper check lives with the clip, not in nq_checks",
+     "why": "A failed clip is never used, and nq_checks' CHECK needs a take or a render"
+    },
+    {
+     "section": "§21.5",
+     "decision": "The transcript check compares your confirmed text with the stored heard words (textnorm.compare); no second transcription",
+     "why": "Instant and repeatable; a correction never re-runs the judge"
+    },
+    {
+     "section": "§21.6",
+     "decision": "The primary clip is the clip at position 1 (no new column); a failed or removed primary is replaced by rule",
+     "why": "No migration in M1a; the composite must start with a clip that passed"
+    },
+    {
+     "section": "§21.6",
+     "decision": "The Chatterbox reference is a 24 kHz, 24-bit mono FLAC composite (derivation version 1), with no reference_transcript",
+     "why": "24 kHz is S3Gen's rate, and Chatterbox's voice.inputs is ref_audio only"
+    },
+    {
+     "section": "§21.7",
+     "decision": "A voice is 'ready' without any GPU work; conditioning is computed lazily by the first line; the host reads the reference where it is stored in the library (no work: copy)",
+     "why": "Setting up a voice never loads a model; a second copy would only need keeping in step"
+    },
+    {
+     "section": "§21.7",
+     "decision": "If voice.prepare refuses the reference, the record is set failed",
+     "why": "An unusable reference shouldn't fail every later line one by one"
+    },
+    {
+     "section": "§21.8",
+     "decision": "voice_rights.watermark records the voice's own material (none for your clips); an engine's watermark is recorded on its outputs. The declaration wording is version 1",
+     "why": "One value can't describe a clone that moves between engines with and without watermarks"
+    },
+    {
+     "section": "§21.9",
+     "decision": "Default preview line: 'Night came in off the estuary like a slow tide of ink, and the last ferry sounded its horn.'",
+     "why": "PLAN §4.3's sketch line, plus a clause for sentence-level variety"
+    },
+    {
+     "section": "§21.11",
+     "decision": "voice events are read from the database after commit (no in-memory path)",
+     "why": "A voice changes a few times a minute at most"
+    },
+    {
+     "section": "§21.12",
+     "decision": "New voice has no draft state and no Save button; setup.step is computed from the voice's rows",
+     "why": "Every change is stored as it is made, so leaving loses nothing"
+    },
+    {
+     "section": "§21.13",
+     "decision": "Parity tolerances for SB2 and SB3 differ from §32.3's relative 1e-6",
+     "why": "The gate computes in numpy what ChapterStream computed with librosa"
+    },
+    {
+     "section": "§23.1",
+     "decision": "M0's Engine select goes; the Booth shows its one engine as text",
+     "why": "M1a has one TTS engine; the choice returns when a voice is ready on several engines (M4a)"
+    },
+    {
+     "section": "§23.2",
+     "decision": "No mid-call cancel in M1a; a performing line's Cancel reads 'Stops after this take'",
+     "why": "Matches M0 and §26.5.2; a Booth call lasts seconds"
+    },
+    {
+     "section": "§23.3",
+     "decision": "A line's current recipe is read from its newest non-cancelled generate item, not stored again",
+     "why": "A Booth line has no cast (spec-a K3)"
+    },
+    {
+     "section": "§23.4",
+     "decision": "M1a has no trash; Booth takes accumulate",
+     "why": "About 0.5 MB per 10 s take; the trash comes with the milestone that needs it"
+    },
+    {
+     "section": "§23.5",
+     "decision": "No un-circle in M1a; you change the circle by circling another take",
+     "why": "Keeps the circle model simple until Review needs more"
+    },
+    {
+     "section": "§23.6",
+     "decision": "booth-line@1 runs cut_plan (dead_air and trailing, no burst mutes), resample 44.1 kHz, high-pass 80 Hz, a static gain to -20 dB speech RMS, and a -3.5 dBTP limiter, once. No edge trim, bed, pauses or level match",
+     "why": "QA-4's default names only these steps; a mute with no bed under it would leave digital silence"
+    },
+    {
+     "section": "§23.6",
+     "decision": "Preview is cached with Cache-Control 'private, no-cache'; its ETag covers the take, its deciding check, the preset identity and the step versions",
+     "why": "The URL's content follows the preset and the check (spec-a G20)"
+    },
+    {
+     "section": "§23.7",
+     "decision": "Peaks are served as JSON with base64 data, immutable, with ETag <audio_sha256>.p1",
+     "why": "Like every other JSON body; a take's peaks are under 2 KB"
+    },
+    {
+     "section": "§23.8",
+     "decision": "A take export is an encode work item that shares one writer with chapter files; the file is named <line slug>_<export id6>",
+     "why": "One path with progress, cancel and crash recovery; people read export folders"
+    },
+    {
+     "section": "§23.9",
+     "decision": "No time is shown for a queued wait in M1a ('after n lines')",
+     "why": "A line's generation time depends on its length, and learned per-voice times aren't yet established"
+    },
+    {
+     "section": "§23.11",
+     "decision": "The Booth's line list leaves out preview lines (preview_of); take cards are named 'Take {attempt}'",
+     "why": "Preview takes aren't lines you wrote; the card's name then matches its seed and API record"
+    },
+    {
+     "section": "§6.12 (A1 block)",
+     "decision": "A wait with no measurement: start plus load together take the manifest's expected load time once (source 'bounds', shown as 'up to about…'); other unmeasured parts have no figure; host timeouts never stand in",
+     "why": "A timeout is never shown as a wait (PLAN §4.3, §6 Rule 6); replaces the M0 build's host-bounds choice"
+    }
+   ],
+   "open_for_review": [
+    "§21.15.1 Work-item reasons voice_transcript and voice_reference for §12.6.2's list (A10)",
+    "§21.15.2 New error code 409 voice_not_ready for §6.3 (A10)",
+    "§21.15.3 Topic voices and the voice event for §7.2 and §7.3 (A10)",
+    "§21.15.4 Notice code voice_reference_failed (A10)",
+    "§21.15.5 Work path work:nq/voices/<voice id>/<work item id>.json for §13.2.2, and §13.7's reconcile keeps such files (A6)",
+    "§21.15.6 asset intent ops clip_upload and voice_reference for §13.4.4's applier table (A6)",
+    "§21.15.7 Asset-writer crash points asset.part_written/file_placed/in_transaction/committed for §9.6.6 (A10)",
+    "§21.15.8 §12.7 item 3: a voice_preview result sets voices.preview_take_id; a voice_invalid failure sets the record failed (A10)",
+    "§21.15.9 §27.5.1 should allow library: inputs for the clip decode, ffprobe and resample jobs (A6)",
+    "§21.15.10 §31.12.3's placement switch moves queued voice_transcript items with the checks (A9)",
+    "§21.15.11 §32.3's library-version note names §22 for SB2 and SB3; their parity is §21.13's (A10)",
+    "§21.15.12 §15.8's watermark row is replaced by A1's block",
+    "§23.16.1 Estimate type voice.preview (A1 adds the §6.12 row; A10 lists it)",
+    "§23.16.2 Work-item reason take_export (A10)",
+    "§23.16.3 Perf metrics start_s, shutdown_s, settle_s for §12.4.6 (A10); §10.5.5's first bullet should point to §6.12's no-measurement rule (A5)",
+    "§23.16.4 View fields TakeView.engine, SegmentView circled_by/circled_at/preview_of, EngineView.manifest; the view index lists VoiceView, ClipView, ExportView (A10)",
+    "§23.16.5 preview_of {kind: lexicon, entry_id} for §25.6's lexicon previews (A4)",
+    "§23.16.6 export intent op take_export for §13.4.4 (A6)",
+    "§23.16.7 Export-writer crash points for §9.6.6, shared with §28 (A10)",
+    "§23.16.8 §27.4.2: cut_plan's mute_bursts parameter and limit's ceiling_dbtp name (A6)",
+    "§23.16.9 The Booth's generate reason: perform (v1.1 and the code) or booth (INDEX) — A10 settles",
+    "§23.16.10 One export spec: §28.10.5's source becomes {kind: render, id, audio_sha256, state}, plus steps (A7, A6)",
+    "§23.16.11 One QA report shape: take exports also carry kind/version/measured_at, so only approval is chapter-only (A7)",
+    "§23.16.12 §28.11.2's MP3 frame walker (mp3check.walk) lands with M1a's take exports (A7)",
+    "§23.16.13 ffmpeg failure code: ffmpeg_failed (§27.5.3) vs encode_failed (§28.10.4) (A6, A7)"
+   ]
+  },
+  "author:A7": {
+   "summary": "A7 finished. new/30.md (Approval and frozen masters, §30.1–§30.15) is written new. new/28.md (from the cut-off earlier run) is updated to match the other authors' contracts as they now stand: §22's comparison and its §22.8 thresholds rule, §27.7.5's clip_json spans and §27.11.1 step 5, §23.8's spec_json and qa_json shapes, §26.4.5's proof ageing, §29.5.2's categories, §34.3's project-topic progress, A10's migration-2 timing_maps columns, A6's export sidecar, and A3's ChapterView field names. The proof's fake faults now change only the master's fake sidecar, and a new take fault `hiss` lets the noise-floor checks fail in tests. PLAN line citations are re-anchored to the current PLAN, whose lines have moved. amend/A7.md holds 8 change blocks; every anchor quote was checked against spec-work. coverage/A7.json claims all 62 of my requirements as met, none deferred; it parses and no other author claims any of the 62. The fold hadn't finished (no STALE.txt), so v1.1 was read from spec-work. docs/SPEC.md, PLAN, the inputs and the code were not touched.",
+   "sections": [
+    "§28 Chapter proof, the timing map, chapter files and pre-delivery QA (new/28.md, updated)",
+    "§30 Approval and frozen masters (new/30.md, new)",
+    "§9.3.2 amended",
+    "§9.4 amended (master's own fake sidecar)",
+    "§9.5.2 amended (master-stage faults)",
+    "§9.6.6 amended (proof.* and approve.* crash points)",
+    "§10.4.1 amended (proof bound)",
+    "§12.6.4 amended (frozen row)",
+    "§12.7 item 6 amended (approval and reopening)",
+    "§16.3 amended (input master_window)"
+   ],
+   "amendment_blocks": 8,
+   "met": 62,
+   "deferred": 0,
+   "decisions": [
+    {
+     "section": "§28.4.1, §10.4.1",
+     "decision": "A master is proved in windows of about 2 minutes (at most 184 s), cut in its designed pauses, with 2 s of overlap; each word is kept from the one window whose core holds it.",
+     "why": "Keeps one command per GPU section, keeps the CPU NQ slot taking turns with checks, and stays within asr.transcribe's 600 s cap; a failed window costs two minutes, not a chapter."
+    },
+    {
+     "section": "§28.4.2, §16.3",
+     "decision": "A proof's judge is the take judge with input `master_window`, so it has its own judge id; the match-rate floor is a threshold of that judge.",
+     "why": "A 44.1 kHz master window with a bed is a different input from a take file, so proof results are never pooled with take checks."
+    },
+    {
+     "section": "§28.2",
+     "decision": "A frozen master reuses its source's proof and timing map and is never transcribed again.",
+     "why": "Its bytes are verified identical and the judge is deterministic, so a second run would cost about 0.9× the runtime for the same result."
+    },
+    {
+     "section": "§28.5.2–§28.5.3",
+     "decision": "A line with 80% or more of its words deleted is missing or moved; a repeat or move needs an insertion of at most 2n+2 words; a splice loss is a word the take check heard but the proof didn't, beside a cut, trim or mute.",
+     "why": "This makes PLAN §9.8's blocking classes testable without the judge's ordinary errors triggering them."
+    },
+    {
+     "section": "§28.6.2",
+     "decision": "Each proof judge's floor starts at version 1 = 0.97, seeded with approved_at null under §22.8's one versioning rule. A recorded proof keeps its floor and is never re-judged.",
+     "why": "One rule for every NQ threshold; §31.12 never switches to a GPU judge before its own floor is calibrated."
+    },
+    {
+     "section": "§28.8",
+     "decision": "The timing map uses anchors every 4 manuscript words, at sentence starts and at each line's first word; equal times are dropped; a word nobody matched gets no time; storage uses migration 2's columns, with the word and line lists inside anchors_json.",
+     "why": "VoxPop's designed pauses fall between lines, which is where a 4-word map errs most; using A10's columns means no SQL change."
+    },
+    {
+     "section": "§28.10.1",
+     "decision": "QB-3 default adopted: in M1b a chapter file comes from the current master once its proof passes, marked Not approved; that master must also not be stale. From M1c files come only from frozen masters.",
+     "why": "A file must never ship audio that no longer matches its lines."
+    },
+    {
+     "section": "§28.10.2, §28.11",
+     "decision": "chapter-mp3@1 uses LAME quality 2, ID3v2.3, an Info frame and bit-exact output. QA gates the decoded file at ACX's −23 to −18 dB and only reports the master's −22 to −19 band. 'True to master' is a level-envelope match against the master, not a second ASR. A not_measurable report is stored as qa_state fail.",
+     "why": "The same master always gives the same bytes; QA checks what ACX checks; an unmeasured file is not deliverable."
+    },
+    {
+     "section": "§28.15",
+     "decision": "The proof's planted faults change only the master's fake sidecar; a new take fault `hiss` makes noise-floor failures reachable on fakes.",
+     "why": "Tests the proof's error classes without touching §27's chain, respecting A6's 'no new fault token' for mastering audio."
+    },
+    {
+     "section": "§30.2.1",
+     "decision": "Approval reads the master's recorded proof and targets and measures nothing again; the frozen copy is proved identical by SHA-256.",
+     "why": "This satisfies 'checks run on the exact master it freezes' by identity, and a chapter can't get stuck because a later calibration raised the floor."
+    },
+    {
+     "section": "§30.2.2",
+     "decision": "QC-5 default adopted: 98% heard at up to 1.25×, or a waiver printed Not proof-listened. A waiver needs a note and waives only the listen.",
+     "why": "PLAN §19.19's default; the note is what M2's QC summary prints, and X-150 forbids a waiver bypassing any other check."
+    },
+    {
+     "section": "§30.2.3",
+     "decision": "The book's RMS spread is taken over the approved chapters' frozen masters plus this chapter, and refuses the approval rather than opening a flag.",
+     "why": "PLAN lists the spread among the targets a frozen master must pass, and the first chapter can still be approved."
+    },
+    {
+     "section": "§30.3",
+     "decision": "Approval runs as an atomic engine job `approve` that copies under a `render`/freeze intent, verifies the copy twice and re-checks the gate inside its transaction. It never waits for the library; the disk's stop level doesn't block it.",
+     "why": "C-063 says a failed library write shows the reason and approves nothing; approval protects work, as backups and mirroring do."
+    },
+    {
+     "section": "§30.4",
+     "decision": "The frozen render copies its source's manifest rows, timeline and targets; approving the same master again reuses it.",
+     "why": "The frozen master stays self-contained (purge, listening keys, spread) after its source is superseded or deleted by hand, and no duplicate file is written."
+    },
+    {
+     "section": "§30.5",
+     "decision": "An approved chapter is held as a whole: edits aimed at it are refused (409 approved); book-wide changes (lexicon, re-import, cast, Sound) skip it and show as pending changes, computed in memory and never stored; Perform and mastering skip it.",
+     "why": "C-066 and PLAN §5.3: what you approved is what ships, and one approved chapter never blocks the rest of the book."
+    },
+    {
+     "section": "§30.6",
+     "decision": "Reopening applies the pending changes inside its own transaction.",
+     "why": "One chapter re-derives in well under a second, and a separate job could leave a reopened chapter half-changed after a crash."
+    }
+   ],
+   "open_for_review": [
+    "§9.10 M1b chapter test (A5): step 5 expects the proof to pass, but the chapter keeps a silent best take and a quarantined (gap) line; both are missing lines and fail the proof by PLAN §9.8 (§28.19 item 8).",
+    "§27 (A6): §27.11.1 step 8 must call proof.on_master_current_cx (queue the new master's windows; cancel and record superseded for the old proof); mastering.touch_cx must do nothing for an approved chapter; new trigger `reopen`; how a current master whose file is missing or corrupt gets rebuilt when its inputs haven't changed.",
+    "§13 (A6): the export sidecar's `approval.state` needs `approved_waived` plus text, heard_frac and note; §13.3.5's master sidecar should list the frozen master's extra keys (frozen_from, approval, proof, gate); §13.6's 'approval's copy waits for the library' should change to: approval fails with the reason; the freeze applier is §30.3.4's transaction.",
+    "§22 (A2): nq_align must expose the comparison for a whole chapter (book lexicon, no preceding text); a proof judge's thresholds record holds only match_rate_floor (0.5–1.0) under §22.8's versioning rules.",
+    "§24 (A3): refuse block edits and narrate/skip changes in an approved chapter (409 approved); a re-import must not re-segment or re-derive an approved chapter's lines; segmentation must be callable from inside the reopen transaction; ChapterView's proof, qa and approval objects; a Fail badge in §18.7.3; the new words for the words table.",
+    "§25 (A4): the word map indexes spoken words exactly as _split_words splits them; §25.8's derivation must run as a dry run for pending changes and for real inside reopen.",
+    "§26 (A5): Perform queues no line of an approved chapter, and a chapter Perform of one is 409 conflict (approved).",
+    "§34 (A10): new engine-job kind `approve` in §34.4 and in §34.5's list of long jobs.",
+    "Listings (A10): routes POST /api/v1/renders/{render_id}/proof, POST /api/v1/chapters/{id}/approve and /reopen; error codes proof_unavailable, proof_not_rerunnable, timing_map_unavailable, chapter_files_not_ready, approval_refused; notices proof_failed, proof_not_run, chapter_file_qa; faults drop_line, repeat_line, swap_line, splice_cut, hiss and the `master` stage; crash points proof.* and approve.*; §19 module rows.",
+    "§29 (A8): ListeningView `bar_frac` = FULL_LISTEN_BAR (0.98); the approved header shows pending changes.",
+    "§23 (A1): chapter files reuse §23.8's export writer and shapes, with §28.11's QA in place of §23.8's checks and one extra spec_json key, `chapter`.",
+    "§33 (A9): the run record's `approved` check should read the same conditions as approval.done_when."
+   ]
+  },
+  "registry:A10": {
+   "summary": "I've written the shared listings as 24 amendment blocks in c:/repos/VoxPop/docs/build/m1-planning/spec-v2/amend/A10-listings.md. Every row points at the section that defines it, and each row was checked against that section.\n\n**What the listings cover:**\n- §6: the change-log rows for API 1.1, 1.2 and 1.3; 19 new error codes; every M1 route (§6.14 now keeps only the M2+ families); StateView's `first_run`, `continue` and `jobs`; M1's settings and the properties that routes serve; §6.12's M1b action types; 34 new views and the fields M1 adds to M0's.\n- §7: the topics `voices`, `projects` and `project:<id>`; the new events with their payloads and delivery kinds; M1's notice codes.\n- §9: the new faults and stages, the fake engine-job delay, and an index of every crash point by writer.\n- §12.6.2: work-item kinds, reasons, wait reasons and M1's error codes.\n- §19: planned module rows for the engine, the pitch-tracker adapter, tools and UI, plus a new origin letter C for code ported from ChapterStream.\n- §20: a status line for v2, seven §20.1 questions marked answered, a note on stale §20.2 entries, an index of all 332 markers (283 \"Decided here\", 47 \"Default adopted\", 2 \"PLAN followed\"), and all 39 owner questions with where each rule is written. Every question has its marker.\n\n**Settled by the definer rule (RI-1 to RI-33 in c:/repos/VoxPop/docs/build/m1-planning/spec-v2/registry-issues.md).** These changes went into my own files:\n- **new/34.md:** the engine-job error codes `job_running` and `job_not_cancellable` stand as §13, §24, §25 and §30 already use them. Job kinds now use the owning sections' names (`import_preview`, `rederive`, `normaliser_upgrade`, `db_check`, `approve`, `calibration_report`). JobView's scope uses `type`. A chapter's master, proof and encode items publish on `project:<id>`, because the Deliver step watches every chapter and a book can have more chapters than a stream's 64-topic limit.\n- **amend/A10.md, migration 2:** `timing_maps` now has §28.8.4's columns. The `work_items.run_id` trigger allows setting a null run once, as §26.2.3 needs.\n- **amend/A10.md, migration 3:** rewritten to match §31.2.\n- **amend/A10.md, other §12 changes:** stored-path rule 7, new `perf_stats` metrics, §12.5.5's duration band, the properties `normaliser_version` and `engine_room_opens`, the in-memory ids `est_`/`imp_`/`job_`, two §12.7 rows, and the fixtures.\n- **amend/A10.md, §1.1.5:** the estimate's API 1.0 pause kind `render` keeps its name.\n- **new/32.md:** corrected the librosa note in §32.3.\n\nI re-ran both migrations on SQLite 3.51.0, over a fresh schema v1 and over a copy of m0-exit.db. Both applied cleanly, all 23 guard tests refused what they should, and a failure partway through rolled back with the content unchanged.\n\nSome settlements need text changes in other authors' sections, for the fixers: §27.3.2's topic, §28.13 using `delivery` instead of `qa`, §28.10.4 using `ffmpeg_failed`, §28.6.2's thresholds format, §28.10.5's export spec, §31.2.2's path wording, §33.2.3 answering 200 instead of 204, and §27.16 dropping two faults that §28 doesn't define.\n\n**Still open: 33 items (OB-1 to OB-33)** for the authors or the owner, each with a recommendation. Examples: the calibration build has no write-intent kind it can use without rebuilding a table; §9.10's M1b chapter test expects a proof to pass when the chapter has missing lines; two departures from the brief's D3 and D5 need the owner's review. Part C of registry-issues.md answers every \"Open for review\" item in §21–§34.",
+   "listing_blocks": 24,
+   "issues_open": 33,
+   "coverage": "Requirements: 729. Met: 727. Deferred with a reason: 2. Unclaimed: 0. Claimed more than once: 0. Unknown ids: 0."
+  }
+ }
+}

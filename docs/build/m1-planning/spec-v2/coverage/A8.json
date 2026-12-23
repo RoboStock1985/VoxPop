@@ -1,0 +1,270 @@
+{
+ "author": "A8",
+ "met": [
+  {
+   "id": "B-221",
+   "where": "§29.8.1 (Review plays the current master from §27's audio route, from its file with Range)"
+  },
+  {
+   "id": "B-223",
+   "where": "§29.10 (the M1b flag list, with timecodes; choosing a flag plays from its stop), §29.7.1 (§28.14.1's proof panel, placed in Review's header)"
+  },
+  {
+   "id": "C-001",
+   "where": "§29.8.1"
+  },
+  {
+   "id": "C-002",
+   "where": "§29.8.3"
+  },
+  {
+   "id": "C-003",
+   "where": "§29.8.3, §29.7.3 (a failed re-master's reason; \"Try again\" is §27.14's)"
+  },
+  {
+   "id": "C-004",
+   "where": "§29.8.2"
+  },
+  {
+   "id": "C-005",
+   "where": "§29.10"
+  },
+  {
+   "id": "C-006",
+   "where": "§29.6.1; §29.15 (heard ranges); §12.7 (amended: Review's rows of M1's transactions)"
+  },
+  {
+   "id": "C-007",
+   "where": "§29.6.1, §29.6.2"
+  },
+  {
+   "id": "C-008",
+   "where": "§29.6.2"
+  },
+  {
+   "id": "C-009",
+   "where": "§29.6.3"
+  },
+  {
+   "id": "C-010",
+   "where": "§29.6.4"
+  },
+  {
+   "id": "C-011",
+   "where": "§29.8.1"
+  },
+  {
+   "id": "C-012",
+   "where": "§29.9 (the word lit by §28.8.3's interpolation, inside its own line's take piece)"
+  },
+  {
+   "id": "C-013",
+   "where": "§29.9"
+  },
+  {
+   "id": "C-014",
+   "where": "§29.2.2, §29.10"
+  },
+  {
+   "id": "C-015",
+   "where": "§29.4.2"
+  },
+  {
+   "id": "C-016",
+   "where": "§29.5.2 (covering by line, take and expected word span, which §28.5.4 calls)"
+  },
+  {
+   "id": "C-017",
+   "where": "§29.10"
+  },
+  {
+   "id": "C-018",
+   "where": "§29.10"
+  },
+  {
+   "id": "C-019",
+   "where": "§29.10"
+  },
+  {
+   "id": "C-020",
+   "where": "§29.10"
+  },
+  {
+   "id": "C-021",
+   "where": "§29.11"
+  },
+  {
+   "id": "C-022",
+   "where": "§29.11"
+  },
+  {
+   "id": "C-023",
+   "where": "§29.11"
+  },
+  {
+   "id": "C-024",
+   "where": "§29.11"
+  },
+  {
+   "id": "C-025",
+   "where": "§29.14"
+  },
+  {
+   "id": "C-026",
+   "where": "§29.5.1, §29.14"
+  },
+  {
+   "id": "C-027",
+   "where": "§29.12.1"
+  },
+  {
+   "id": "C-028",
+   "where": "§29.12.1, §29.12.2"
+  },
+  {
+   "id": "C-029",
+   "where": "§29.12.3, §29.3.4"
+  },
+  {
+   "id": "C-030",
+   "where": "§29.3.4, §29.3.5"
+  },
+  {
+   "id": "C-031",
+   "where": "§29.12.1"
+  },
+  {
+   "id": "C-032",
+   "where": "§29.12.4, §29.3.3"
+  },
+  {
+   "id": "C-033",
+   "where": "§29.3.5"
+  },
+  {
+   "id": "C-034",
+   "where": "§29.13.1"
+  },
+  {
+   "id": "C-035",
+   "where": "§29.13.3 (opens §25's editor)"
+  },
+  {
+   "id": "C-036",
+   "where": "§29.13.3 (the words E opens the editor on); the default scope itself is §25.13's rule, which §29.13.3 cites"
+  },
+  {
+   "id": "C-037",
+   "where": "§29.13.4"
+  },
+  {
+   "id": "C-038",
+   "where": "§29.12.5"
+  },
+  {
+   "id": "C-039",
+   "where": "§29.12.1 (P unbound, not in keyboard help); §18.10.3's Review row (A3) points there; §9.10 step 2 (amended)"
+  },
+  {
+   "id": "C-040",
+   "where": "§29.12.2"
+  },
+  {
+   "id": "C-041",
+   "where": "§29.12.1"
+  },
+  {
+   "id": "C-042",
+   "where": "§29.12, §29.12.3 (the menus hold the keyboard), §29.13.3 (the editor is modal); §9.10 steps 6 and 11 (amended)"
+  },
+  {
+   "id": "C-043",
+   "where": "§29.13, §29.13.3"
+  },
+  {
+   "id": "C-044",
+   "where": "§29.13.2"
+  },
+  {
+   "id": "C-045",
+   "where": "§29.13.2, §29.4.3, §29.4.4"
+  },
+  {
+   "id": "C-046",
+   "where": "§29.13.6"
+  },
+  {
+   "id": "C-047",
+   "where": "§29.13.6"
+  },
+  {
+   "id": "C-048",
+   "where": "§29.13.6"
+  },
+  {
+   "id": "C-049",
+   "where": "§29.4.4, §29.12.4"
+  },
+  {
+   "id": "C-050",
+   "where": "§29.4.1, §29.4.3"
+  },
+  {
+   "id": "C-051",
+   "where": "§29.13.1, §29.13.4"
+  },
+  {
+   "id": "C-070",
+   "where": "§29.15 (flags, marks, accept and reopen, heard ranges, the QC sheet); approving, the waiver and reopening are §30's routes"
+  },
+  {
+   "id": "C-071",
+   "where": "§29.16"
+  },
+  {
+   "id": "C-102",
+   "where": "§29.17 (test_review_coverage.py, listenLog.test.ts)"
+  },
+  {
+   "id": "C-103",
+   "where": "§29.17 (test_review_flags.py)"
+  },
+  {
+   "id": "C-105",
+   "where": "§9.10 (amended: ui/e2e/review.e2e.ts), §29.17"
+  },
+  {
+   "id": "C-113",
+   "where": "§29.7.2, §29.7.3, §29.14; §9.10 steps 1, 12 and 13 (amended)"
+  },
+  {
+   "id": "C-114",
+   "where": "§29.8.3, §29.7.3 (the re-master's progress and Cancel in Review's header; the proof's in §28.14.1's panel, which Review places); the calibration run's progress and cancel are §31's"
+  },
+  {
+   "id": "C-115",
+   "where": "§29.12; §9.10 (amended)"
+  },
+  {
+   "id": "C-116",
+   "where": "§29.17 (the shooter's Review shots for the walkthrough; the walkthrough itself is §33's)"
+  },
+  {
+   "id": "C-118",
+   "where": "§29.4.6; §12.7 (amended: item 4, item 5, and Review's rows of M1's transactions)"
+  },
+  {
+   "id": "C-125",
+   "where": "§29.13.5 (offered, never switched; a new take through §23.3's Perform again with reason `voice_offer`, current under §12.6.1's exception)"
+  },
+  {
+   "id": "X-078",
+   "where": "§29.12, §29.8.2"
+  },
+  {
+   "id": "X-183",
+   "where": "§29.13.6, §29.5.1, §29.6.3, §29.8.3"
+  }
+ ],
+ "deferred": []
+}

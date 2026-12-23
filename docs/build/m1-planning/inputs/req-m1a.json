@@ -84,7 +84,7 @@
     "spec_v1_coverage": "full",
     "m0_code": "engine/voxpop_engine/scheduler.py:761-765; BoothPreview.tsx counter (DEFAULT_LIMIT 350)",
     "port": null,
-    "notes": ""
+    "notes": "Counted on the typed text in M1a; from M1b the limit applies to the spoken text (req-m1b B-249)."
   },
   {
     "id": "A-008",
@@ -96,7 +96,7 @@
     "spec_v1_coverage": "partial",
     "m0_code": "engine/voxpop_engine/scheduler.py:742-793 (spoken_text is the typed text without fault tokens)",
     "port": null,
-    "notes": "§16.5 says 'the performance layer arrives in M1' without naming the slice. Digits and ordinals typed in a line rely on the ported _match_key and variant passes (A-033) to avoid false mismatches."
+    "notes": "§16.5 says 'the performance layer arrives in M1' without naming the slice; req-m1b B-249 puts Booth lines through it from M1b. Digits and ordinals typed in a line rely on the ported _match_key and variant passes (A-033) to avoid false mismatches."
   },
   {
     "id": "A-009",
@@ -168,7 +168,7 @@
     "spec_v1_coverage": "none",
     "m0_code": "none (gate v0 never gives Retry: engine/voxpop_engine/nq.py:39-40)",
     "port": null,
-    "notes": "PLAN puts 'retries within the limits' in M1b's render queue and says nothing about Booth lines. This is the default of owner question QA-3."
+    "notes": "PLAN puts 'retries within the limits' in M1b's render queue and says nothing about Booth lines. This is the default of owner question QA-3. port-audio NQ7 now puts the retry loop in M1b too (req-m1b B-106); M1a's gate tests check the Retry verdict only."
   },
   {
     "id": "A-015",
@@ -257,14 +257,14 @@
   {
     "id": "A-022",
     "area": "Booth: takes",
-    "text": "A line's verdict is its circled take's verdict, else its newest take's, else Not checked. A line counts as passed only when its circled take of the current text passed NQ and no flag on it is open.",
+    "text": "A line's verdict is its circled take's verdict, else its newest take's, else Not checked. A line counts as passed only when its circled take of the current text passed NQ and no flag on it is unresolved (open, or fixed but not yet heard in context).",
     "kind": "rule",
     "plan": ["PLAN §2 rule 2 (line 82)", "PLAN §10 item 1 (lines 1080–1083)"],
     "spec_v1": ["SPEC §6.16", "SPEC §12.6.1"],
     "spec_v1_coverage": "full",
-    "m0_code": "engine/voxpop_engine/views.py:289 (segment_view); states.py:82 (recompute_segment_state_cx)",
+    "m0_code": "engine/voxpop_engine/views.py:289 (segment_view); states.py:82 (recompute_segment_state_cx), which counts flags in ('open', 'fixed') as unresolved (states.py:28)",
     "port": null,
-    "notes": ""
+    "notes": "SPEC §12.6.1 row 8 (spec-v1-draft1.md:7209) and §12.4.7 (7016): a flag is unresolved while open or fixed."
   },
   {
     "id": "A-023",
@@ -296,11 +296,11 @@
     "text": "NQ's automatic best-take circle never moves a take you circled, and a worse later take never replaces a better one.",
     "kind": "rule",
     "plan": ["PLAN §10 item 2 (lines 1086–1088)"],
-    "spec_v1": ["SPEC §12.7"],
-    "spec_v1_coverage": "full",
-    "m0_code": "engine/voxpop_engine/scheduler.py:897-922 (_circle_best leaves circled_by 'owner' alone)",
+    "spec_v1": ["SPEC §12.4.5", "SPEC §12.7"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "engine/voxpop_engine/scheduler.py:897-922 (_circle_best: circles a take of the current text only when it ranks strictly better, by gate-v0 verdict then WER, and leaves circled_by 'owner' alone)",
     "port": null,
-    "notes": ""
+    "notes": "SPEC v1 has no best-take rule: §12.7 item 4 (spec-v1-draft1.md:7287) circles 'where §16's best-take rule says so', and §16 (8593–8848) defines none; SPEC only stores who circled (circled_by 'nq' or 'owner', 6322, 6753). Both behaviours are M0's rule, recorded as an erratum (docs/build/spec-errata/pipeline-flow.md:27-31), not SPEC v1. The M1a spec must fold that rule into §16 or replace it with PLAN §10 item 2's ranking (lines 1086–1088, A-026), keeping 'never move the owner's circle' (spec-c K4)."
   },
   {
     "id": "A-026",
@@ -360,7 +360,7 @@
     "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": "Format and processing are owner question QA-4. LyreBird's export code is the planned source of the ffmpeg path (PLAN §5.2, line 307): c:/repos/MusicPrompter engine/lyrebird_engine/export.py (FORMATS :95-125, BUILTIN_PRESETS :172-186)."
+    "notes": "Format and processing are owner question QA-4. LyreBird's export code is the planned source of the ffmpeg path (PLAN §5.2, line 307): engine/lyrebird_engine/export.py at commit b9f631f (FORMATS :96-126, BUILTIN_PRESETS :172-185), copied only once SPEC §2.2 gives it a place (req-cross X-220)."
   },
   {
     "id": "A-031",
@@ -401,7 +401,7 @@
   {
     "id": "A-034",
     "area": "NQ gate v1",
-    "text": "Gate v1's verdict is Retry when the take is derailed or scores below 6; Listen when it scores 6 to 8, is uncertain, or has a pitch flag; and Pass otherwise.",
+    "text": "Gate v1's verdict is Retry when the take is derailed or scores below 6; Listen when it scores 6 to 8, is uncertain, has a pitch flag, or has an invented-audio or truncated-ending finding (A-121); and Pass otherwise.",
     "kind": "rule",
     "plan": ["PLAN §10 item 1 (lines 1076–1083)"],
     "spec_v1": ["SPEC §12.4.5"],
@@ -413,14 +413,14 @@
   {
     "id": "A-035",
     "area": "NQ gate v1",
-    "text": "A take is derailed when no words are heard and no speech is found, a gap between heard words or after the last word exceeds 2.0 s, 3 or more consecutive words are inserted, fewer than half the expected words are matched, or, with any word missing, the transcript is under half the expected text's length.",
+    "text": "Gate v1 judges a take after its planned dead-air cuts. The cut plan (a gap between words over 2.0 s cut to 1.2 s; trailing silence over 2.0 s cut to 0.8 s; each cut first narrowed to silence and dropped if it would touch speech) is computed with the check and stored with it. The take is derailed when any of these holds: no words are heard and no speech is found; a gap is still over 2.0 s after the planned cuts; 3 or more consecutive words are inserted; fewer than half the expected words are matched; or, with any word missing, the transcript is under half the expected text's length (0.85 once a cut was made).",
     "kind": "rule",
-    "plan": ["PLAN §10 (lines 1053–1054)", "PLAN §18 (lines 1944–1945, 1961)"],
+    "plan": ["PLAN §10 (lines 1053–1055)", "PLAN §18 (lines 1944–1945, 1961)", "PLAN §2 rule 11 (line 121)"],
     "spec_v1": ["SPEC §16.5"],
     "spec_v1_coverage": "partial",
     "m0_code": "gate v0 reports a gap of 2.0 s or more as Listen (engine/voxpop_engine/nq.py:44, 289-299)",
-    "port": "ChapterStream backend/services/soundbooth_engine.py:425-569 (_chunk_looks_derailed: no words :471-473, gap and trailing gap :475-484, insert run of 3 :537-547, overlap below 0.5 :551-552, length ratio below 0.5 :549-550, 565-568)",
-    "notes": "Gate v1 makes a gap over 2.0 s a derailment (Retry); gate v0 gives Listen. ChapterStream's stricter length ratio (0.85) applies only after a gap was excised, which is mastering's job (PLAN §9.8, M1b), so it doesn't arise in M1a. The overlap and length ratio use the same alignment as the score (:516-520)."
+    "port": "ChapterStream backend/services/soundbooth_engine.py:425-569 (_chunk_looks_derailed: no words :471-473, gap and trailing gap :475-484, insert run of 3 :537-547, overlap below 0.5 :551-552, length ratio below 0.5 :549-550, 565-568), judged on the post-cut words as :1639-1662 does; cut plan :572-702 and :927-1065 (_find_dead_air_gaps), cut verification :833-924",
+    "notes": "One definition from M1a on, in ChapterStream's order (port-audio ED1, NQ1 and concern 1): dead air that the cuts remove never burns retries (PLAN §18, line 1945), and req-m1b B-132 and B-134 apply the same stored plan at assembly. Only the dead-air and trailing tiers are on; the moderate and contextual tiers stay off until a Lab A/B (B-132). The Booth's preview and export apply the same cuts, so what you hear is what NQ judged (PLAN §2 rule 11; QA-4). Gate v0 reports a raw gap of 2.0 s or more as Listen (engine/voxpop_engine/nq.py:44, 289-299). Any later change to this rule bumps the gate version. SPEC §17.4's insert_gap (3.00 s of digital silence) is removed by these cuts, so it tests the cut, not derailment (req-m1c C-119). The overlap and length ratio use the same alignment as the score (:516-520)."
   },
   {
     "id": "A-036",
@@ -433,6 +433,18 @@
     "m0_code": "none",
     "port": "ChapterStream backend/services/narration_quality.py:30 (_LOW_CONFIDENCE_THRESHOLD 0.5), :261 (_capitalization_hints)",
     "notes": "No source defines how to detect 'Whisper may have repaired a mispronunciation'; the spec must make it testable. Only confirmed defects may give Retry (PLAN line 1100)."
+  },
+  {
+    "id": "A-133",
+    "area": "NQ gate v1",
+    "text": "Gate v1 passes prefix_context to the alignment: the tail of the text before the line, so a name that opens the line keeps its proper-noun leniency. A Booth line has none, so it passes an empty prefix; from M1b a chapter line passes its preceding line's spoken text.",
+    "kind": "rule",
+    "plan": ["PLAN §10 item 7 (line 1129)"],
+    "spec_v1": ["SPEC §16.5"],
+    "spec_v1_coverage": "none",
+    "m0_code": "none",
+    "port": "ChapterStream backend/services/narration_quality.py:261-290 (_capitalization_hints), :1947-1950 (align_words' prefix_context, which no caller passes)",
+    "notes": "A bug fixed while porting (PLAN §10 item 7; port-audio NQ2 and B15). The book's lexicon, the other half of that bug, feeds the leniency from M1b (req-m1b B-061)."
   },
   {
     "id": "A-037",
@@ -461,14 +473,14 @@
   {
     "id": "A-039",
     "area": "NQ gate v1",
-    "text": "The pitch check runs on every take: pYIN finds the longest stretch above the voice's centre, and a stretch more than 10 semitones above it for 0.20 s or more costs 3 points (never below 4) and sends the take to Listen, never by itself to Retry. The centre is the voice's calibrated centre, else its recent pitch history, else the take's own median.",
+    "text": "The pitch check runs on every take: pYIN finds the longest stretch above the voice's centre, and a stretch above the voice's bar for 0.20 s or more costs 3 points (never below 4) and sends the take to Listen, never by itself to Retry. The centre is the voice's calibrated centre, else its recent pitch history (the median of at least 12 recent unflagged takes), else the take's own median. The bar is the larger of 10 semitones and the history's 95th percentile above the centre (p95 − centre, both in semitones).",
     "kind": "rule",
-    "plan": ["PLAN §10 (line 1052)", "PLAN §10 item 4 (lines 1102–1104)"],
+    "plan": ["PLAN §10 (line 1052)", "PLAN §10 item 4 (lines 1102–1104)", "PLAN §18 (line 1964)"],
     "spec_v1": ["SPEC §8.16", "SPEC §12.5.5"],
     "spec_v1_coverage": "partial",
     "m0_code": "none; librosa is already in the nq environment's lock (setup/envs/nq/requirements.lock.txt)",
     "port": "ChapterStream backend/services/narration_pitch.py (method :1-36, judge :141, _rolling_reference :244, assess :296); narration_quality.py:2165-2166 (_PITCH_PENALTY 3, _PITCH_MIN_SCORE 4)",
-    "notes": "With ChapterStream's floor of 4 and the below-6 Retry rule, the penalty alone could push a clean take into Retry; PLAN §10 item 1 (lines 1080–1081) sends pitch flags to Review, not to a retry, so the spec must keep the penalty from causing Retry. A voice's pitch history needs somewhere to live (ChapterStream keeps per-piece p50/p95 rows); §12.5.5's nq_calibration_json holds only calibrated values. pitch.track is reserved for 'M1–M2' in §8.16."
+    "notes": "PLAN §10 (line 1052): 'pYIN with a per-voice p95'. The bar corrects ChapterStream's mixed units: _rolling_reference takes the p95 of per-clip p95s stored as absolute semitones re 100 Hz (narration_pitch.py:175-180, 270-276), while judge compares semitones above the centre (:147-149), so a 200 Hz voice's bar is about 12 st too lenient (port-audio NQ6 and B1; owner question QA-7). With ChapterStream's floor of 4 and the below-6 Retry rule, the penalty alone could push a clean take into Retry; PLAN §10 item 1 (lines 1080–1081) sends pitch flags to Review, so the spec must keep the penalty from causing Retry. A voice's pitch history needs somewhere to live (ChapterStream keeps per-piece p50/p95 rows); §12.5.5's nq_calibration_json holds only calibrated values (req-cross X-022). pitch.track is reserved for 'M1–M2' in §8.16. Per-voice pitch calibration is M6 (PLAN §15 M6, lines 1838–1839)."
   },
   {
     "id": "A-040",
@@ -480,7 +492,19 @@
     "spec_v1_coverage": "partial",
     "m0_code": "take-writer QC in engine/voxpop_engine/audio.py:253 (encode_take: decode, non-finite, encode gain, DC offset, silence_frac) and audio.py:104 (analyze)",
     "port": null,
-    "notes": "Gate v0 sends any engine QC flag to Listen, so every take that needed the lossless encode_gain read Listen (STATUS.md lines 119–120); 11 of 30 golden cells exceed full scale (docs/research/2026-12-16-gpu-window-1.md line 58). PLAN doesn't list an encode gain as a Listen trigger. The spec must fix the run length that counts as clipping and the silence-ratio bound; PLAN gives neither, nor which verdict a failed integrity check gives."
+    "notes": "Gate v0 sends any engine QC flag to Listen, so every take that needed the lossless encode_gain read Listen (STATUS.md lines 119–120); 11 of 30 golden cells exceed full scale (docs/research/2026-12-16-gpu-window-1.md line 58). PLAN doesn't list an encode gain as a Listen trigger; A-128 and QA-9 settle it. The spec must fix the run length that counts as clipping and the silence-ratio bound; PLAN gives neither, nor which verdict a failed integrity check gives."
+  },
+  {
+    "id": "A-128",
+    "area": "NQ gate v1",
+    "text": "An encode gain alone never makes a take Listen. The take writer's one lossless gain to −0.1 dBFS (for output above full scale) is recorded as a non-generative processing pass, and the take goes to Listen for its level only if A-040's clipping check still finds clipping in the stored take.",
+    "kind": "rule",
+    "plan": ["PLAN §10 item 5 (lines 1107–1116)", "PLAN §10 item 1 (lines 1080–1083)"],
+    "spec_v1": ["SPEC §13.4.5", "SPEC §16.5"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "nq.qc_flags turns an encode_gain pass into a QC flag (engine/voxpop_engine/nq.py:266-282), and gate v0 sends any QC flag to Listen, so the first real Booth take read listen for that alone (docs/STATUS.md:120).",
+    "port": null,
+    "notes": "The default of owner question QA-9. SPEC §13.4.5 fixes the gain ('a gain loses nothing and a clip would') but not the verdict. Chatterbox exceeds full scale in 11 of 30 golden cells (docs/research/2026-12-16-gpu-window-1.md:58), so without this most real Booth badges would read Listen. A limiter or peak normalisation, if you want one, belongs to the Booth line preset and mastering (QA-4; M1b), never to the stored take."
   },
   {
     "id": "A-041",
@@ -492,7 +516,31 @@
     "spec_v1_coverage": "none",
     "m0_code": "none (the worker returns no VAD intervals)",
     "port": null,
-    "notes": "M1c's calibration gates NQ's recall on these defects, so they must exist by then; whether they ship in M1a or M1c is for the M1 plan. PLAN doesn't say whether they give Listen or Retry."
+    "notes": "Ships in M1a's gate v1, with its verdict (A-121), the VAD intervals it needs (A-122) and the fakes that test it (A-123), so that M1c's calibration can measure both types (req-m1c C-099, C-119). Early M1c is the alternative, but M1a's 'no take shows passed without a check' and C-080's rule (a defect is caught only by Listen or Retry) both need a verdict for them."
+  },
+  {
+    "id": "A-121",
+    "area": "NQ gate v1",
+    "text": "An invented-audio or truncated-ending finding makes the take's verdict at least Listen, with its reason code (invented_audio or truncated_end) and its times, and never Pass. Retry comes only through A-034's rules (derailed, or a score below 6), so a finding that rests only on the VAD or on the tail timing is never retried automatically.",
+    "kind": "rule",
+    "plan": ["PLAN §10 item 5 (lines 1113–1115)", "PLAN §10 item 1 (lines 1076–1083)", "PLAN §10 item 4 (line 1100)", "PLAN §15 M1c (lines 1676–1677)"],
+    "spec_v1": ["SPEC §16.5"],
+    "spec_v1_coverage": "none",
+    "m0_code": "none (gate v0 has neither check: engine/voxpop_engine/nq.py:299-346)",
+    "port": null,
+    "notes": "PLAN gives no verdict for these checks. Listen follows item 4's 'Only confirmed defects trigger retries' (line 1100). Without a verdict a planted defect of these types can never count as caught (req-m1c C-080), and calibration couldn't reach its targets (C-082)."
+  },
+  {
+    "id": "A-122",
+    "area": "NQ gate v1",
+    "text": "The real NQ worker reports the judge's VAD speech intervals (vad.intervals, in seconds) in every asr.transcribe result, from faster-whisper's bundled Silero VAD with the judge's VAD settings, so gate v1 can find speech with no aligned word or after the last word.",
+    "kind": "data",
+    "plan": ["PLAN §10 item 5 (line 1113)", "PLAN §10 item 7 (lines 1134–1136)"],
+    "spec_v1": ["SPEC §8.9.2", "SPEC §8.16"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "engine/voxpop_engine/backends/faster_whisper.py:345-348 (vad_row) writes speech_s from info.duration_after_vad and intervals null, because transcribe() doesn't return the VAD's intervals; the fake reports both from the sidecar (fake_asr.py:192-197)",
+    "port": null,
+    "notes": "SPEC §8.9.2: 'M0 may leave vad null; M1's gate needs it' (spec-b row 3). The worker must run the VAD itself, inside asr.transcribe or as vad.detect (§8.16, spec-b row 4); the M1a spec picks one. faster-whisper ships silero_vad_v6.onnx, so no new weights are needed (A-102)."
   },
   {
     "id": "A-042",
@@ -504,7 +552,19 @@
     "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": "How a voice's band is first learned (from its clips? from its first takes?) is unspecified."
+    "notes": "A-134 says how a voice's band is learned."
+  },
+  {
+    "id": "A-134",
+    "area": "NQ gate v1",
+    "text": "A voice's duration band on an engine is learned from its own takes: once it has enough takes that passed NQ, the band is their characters-per-second spread, z-scored per engine, and is stored with the voice's per-engine record. Until then the duration check reads not_measurable (A-042).",
+    "kind": "data",
+    "plan": ["PLAN §10 item 5 (line 1109)", "PLAN §8 (line 661)"],
+    "spec_v1": ["SPEC §12.5.5", "SPEC §1.5.4"],
+    "spec_v1_coverage": "none",
+    "m0_code": "none",
+    "port": null,
+    "notes": "How many takes count as enough, and how wide the band is, are for the M1a spec and M1c's calibration (PLAN §8 keeps 'NQ calibration (pitch p95, duration band)' per voice and engine, line 661). If the M1a spec can't fix them, the check is deferred to M2 explicitly and A-042 stays not_measurable meanwhile."
   },
   {
     "id": "A-043",
@@ -780,7 +840,7 @@
     "spec_v1_coverage": "none",
     "m0_code": "none",
     "port": null,
-    "notes": "The CPU judge transcribes at about 0.9× real time (large-v3 int8 RTF 0.912, STATUS.md line 79), so a 30 s clip takes about half a minute."
+    "notes": "The CPU judge transcribes at about 0.9× real time (large-v3 int8 RTF 0.912, docs/STATUS.md:78), so a 30 s clip takes about half a minute."
   },
   {
     "id": "A-066",
@@ -855,6 +915,18 @@
     "notes": ""
   },
   {
+    "id": "A-129",
+    "area": "Voices: storage",
+    "text": "Start-up recovery applies M1a's write intents: an asset intent (a clip upload or a derived reference cut short) and an export intent (an export cut short) are applied when every file is whole and matches its recorded size and SHA-256, and otherwise rolled back, so no half-written clip or export is left without its row or shown as done.",
+    "kind": "safety",
+    "plan": ["PLAN §5.3 (lines 346–355)", "PLAN §2 rule 2 (lines 80–83)"],
+    "spec_v1": ["SPEC §13.5.2", "SPEC §12.7"],
+    "spec_v1_coverage": "full",
+    "m0_code": "recovery applies only take and nq_words intents; asset and export intents are left for later units (engine/voxpop_engine/recovery.py:229-233; baseline-engine D14).",
+    "port": null,
+    "notes": "A crash mid-upload or mid-export is the case. req-m1b B-242 covers render and mirror intents."
+  },
+  {
     "id": "A-072",
     "area": "Voices: room",
     "text": "The Voices room is a top-bar tab (#/voices) that lists your voices as cards, and New voice is its one primary action.",
@@ -889,6 +961,18 @@
     "m0_code": "ui/src/kit/EmptyState.tsx (the primitive)",
     "port": null,
     "notes": ""
+  },
+  {
+    "id": "A-131",
+    "area": "Voices: room",
+    "text": "One key handler serves the whole app, and its scope is the visible room or rail step: the shortcuts of a hidden room do nothing. So Space, J, K and Ctrl+Enter pressed in the Voices room neither play nor perform a Booth line. An e2e test on fakes checks this.",
+    "kind": "rule",
+    "plan": ["PLAN §4.3 (lines 225–235)", "PLAN §15 M1a (lines 1647–1648)"],
+    "spec_v1": ["SPEC §18.10.1", "SPEC §18.10.3"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "installShortcuts defaults to scope booth and neither call passes a scope (ui/src/lib/keyboard.ts:115; App.tsx:43-55; BoothPreview.tsx:226-246); rooms stay mounted while hidden (App.tsx:63-72), and each call adds its own keydown listener (keyboard.ts:127), so a hidden Booth keeps its keys (baseline-ui D3).",
+    "port": null,
+    "notes": "SPEC §18.10.1 rule 1 wants one global handler that screens register with, and §18.10.3 gives each key a scope (Booth, Review, everywhere), but neither says how the scope follows the visible room. baseline-ui D3: fix before Voices lands. req-m1c C-042 needs the same for Review."
   },
   {
     "id": "A-075",
@@ -933,10 +1017,10 @@
     "kind": "rule",
     "plan": ["PLAN §6 Rule 6 (lines 533–534)"],
     "spec_v1": ["SPEC §6.12", "SPEC §10.5.5", "SPEC §18.8.2"],
-    "spec_v1_coverage": "full",
+    "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": ""
+    "notes": "SPEC v1 contradicts itself on the case with no measurement: §6.12 (spec-v1-draft1.md:2781) makes wait.min_s and max_s null, with source 'none', until something has been measured; §10.5.5 (5214) uses the host bounds (§8) before there are measurements, shown as a range. A-079 proposes a third rule: the capability manifest's load time, which GPU window 1 measured. The M1a spec (or the owner) must pick one; this requirement is written to §6.12. A-079's option would also meet PLAN §4.3's 'says how long it takes' (line 222) without a guess."
   },
   {
     "id": "A-079",
@@ -946,7 +1030,7 @@
     "plan": ["PLAN §6 Rule 6 (lines 533–534)"],
     "spec_v1": ["SPEC §8.5", "SPEC §10.5.5", "SPEC §12.4.6"],
     "spec_v1_coverage": "partial",
-    "m0_code": "engine/voxpop_engine/states.py:128-180 (update_perf, get_perf) have no caller; registry.py:411 reads manifests from <repo>/capabilities, which doesn't exist, so the engine serves the provisional 120 s and 180 s instead of the measured 64 s and 137 s in engine/voxpop_engine/capabilities/chatterbox.json (done/w1-decide.md follow-ups)",
+    "m0_code": "engine/voxpop_engine/states.py:288-292: update_perf_cx runs per generate (sec_per_char, rtf, bytes_per_s, vram_peak_mb); no load_s is recorded; get_perf (states.py:171) has no caller outside tests, and wire_gpu gets no CostBook (wiring.py:707-718); registry.py:411 reads manifests from <repo>/capabilities, which doesn't exist, so the engine serves the provisional 120 s and 180 s instead of the measured 64 s and 137 s in engine/voxpop_engine/capabilities/chatterbox.json (done/w1-decide.md follow-ups)",
     "port": null,
     "notes": "§12.4.6 has no spawn, teardown or settle metric (followups-open §2, line 50). Window 1 measured a 62.6 s load plus 28.1 s warm-up (research note 2026-12-16-gpu-window-1.md line 74); the first real Booth line took about 90 s from a cold start (STATUS.md line 119). CPU NQ slowed parity generation by 30 % (same note, line 40), which queue estimates should allow for."
   },
@@ -1052,11 +1136,11 @@
     "text": "Clip transcriptions and take checks run on the CPU NQ worker, which never creates a CUDA context, so they run beside the parity host.",
     "kind": "safety",
     "plan": ["PLAN §6 Rule 2 (lines 431–436)", "PLAN §10 (lines 1068–1069)"],
-    "spec_v1": ["SPEC §9.11", "SPEC §16.4"],
-    "spec_v1_coverage": "full",
+    "spec_v1": ["SPEC §9.11", "SPEC §16.1", "SPEC §16.4"],
+    "spec_v1_coverage": "partial",
     "m0_code": "engine/voxpop_engine/nq_worker.py; engine/tests/scenarios/test_fault_cpu_nq_no_cuda.py",
     "port": null,
-    "notes": ""
+    "notes": "SPEC fixes the CPU judge's isolation (§9.11 test 8; §16.4's cpu_int8 row) for take checks only: §16.1 judges 'the stored take file'. Where a voice clip's Whisper transcript runs, as which work-item kind, at what priority, and its fake-mode path are unspecified: the fake ASR refuses audio it has no sidecar for (spec-b G1), and an nq_checks row needs a take or a render (spec-v1-draft1.md:6734–6735; spec-c G12)."
   },
   {
     "id": "A-089",
@@ -1065,10 +1149,34 @@
     "kind": "safety",
     "plan": ["PLAN §6 Rule 4 (lines 483–492)"],
     "spec_v1": ["SPEC §10.8", "SPEC §18.8.5"],
-    "spec_v1_coverage": "full",
+    "spec_v1_coverage": "partial",
     "m0_code": "engine/voxpop_engine/guard.py; chip.py (waiting/foreign_app)",
     "port": null,
-    "notes": "ComfyUI is on the guard's list, so a FLUX image job (A-103) and VoxPop GPU work never overlap."
+    "notes": "ComfyUI is on the guard's list, so a FLUX image job (A-103) and VoxPop GPU work never overlap. Partial: SPEC §10.8.4 lets a small unmatched compute context pass as clear, and §10.8.5 has no RoboStock row; A-126 and A-127 close both."
+  },
+  {
+    "id": "A-126",
+    "area": "GPU rules",
+    "text": "The guard counts an unmatched compute context as the app unknown: a process holding a CUDA context on the card that no apps-table row names makes the verdict shared, whatever its memory, so it can be proceeded only once, never remembered.",
+    "kind": "safety",
+    "plan": ["PLAN §6 Rule 4 (lines 483–492)", "PLAN §2 rule 2 (lines 80–83)"],
+    "spec_v1": ["SPEC §10.8.4", "SPEC §10.8.6"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "guard.py collects unmatched_compute (engine/voxpop_engine/guard.py:551, 601, 954) but the verdict ignores it, so an unknown app with a CUDA context, such as a RoboStock test run, passes (carry-list A19).",
+    "port": null,
+    "notes": "SPEC §10.8.4 adds the app unknown only when memory above 1,536 MiB has no app found (spec-v1-draft1.md:5473), so this is a SPEC change. docs/build/spec-errata/w1-preflight-baseline.md:7-19 asks for it. A-127 must land first, or RoboStock's idle worker would make every context creation ask 'Proceed once'."
+  },
+  {
+    "id": "A-127",
+    "area": "GPU rules",
+    "text": "RoboStock gets a row in the guard's apps table that follows your rule of 2026-12-16: its worker (python -m robostock.cli worker) is allowed while idle, as a remembered 'proceed while loaded' choice for RoboStock, and VoxPop waits while it is active (utilisation above about 10% for more than a few seconds, or memory climbing). Any other RoboStock process, such as a test run, is unmatched and blocks (A-126). The row lands before the idle baseline is measured again (req-cross X-117).",
+    "kind": "safety",
+    "plan": ["docs/STATUS.md:177–186", "PLAN §6 Rule 4 (lines 483–492)"],
+    "spec_v1": ["SPEC §10.8.5", "SPEC §10.8.6"],
+    "spec_v1_coverage": "none",
+    "m0_code": "foreign_apps.py has no RoboStock row; only the GPU-window tool allows the worker, at its idle check (req-cross X-200).",
+    "port": null,
+    "notes": "SPEC §10.8.5: 'Adding an app is a SPEC change' (spec-v1-draft1.md:5482–5483). §10.8.6 already gives the behaviour once the row exists: residency with a remembered choice proceeds, activity always waits. spec-b G6: without the row, a baseline measured without RoboStock (X-117) puts its 2.7 GB above the 1,536 MiB threshold, as unknown."
   },
   {
     "id": "A-090",
@@ -1119,6 +1227,30 @@
     "notes": ""
   },
   {
+    "id": "A-125",
+    "area": "GPU rules",
+    "text": "A host that fails to start is a start-up failure of that host, not a device incident: a fatal CUDA error raised before the host has created any CUDA context (such as 'no CUDA-capable device'), or 'no kernel image is available' (a build for the wrong GPU), fails the load or the line with its reason, opens no incident and counts towards no breaker. A fault test on fakes checks both cases.",
+    "kind": "safety",
+    "plan": ["PLAN §6 Rule 5 (lines 493–508)", "PLAN §2 rule 2 (lines 80–83)"],
+    "spec_v1": ["SPEC §10.9.1", "SPEC §8.12.3"],
+    "spec_v1_coverage": "none",
+    "m0_code": "incidents.classify counts every fatal cuda error as a device incident (engine/voxpop_engine/incidents.py:133-143); GPU window 1's NQ probe opened incident i_82897b9925a7d5c8 for 'no CUDA-capable device' with CUDA_VISIBLE_DEVICES empty (docs/build/done/w1-nq-probe.md:78-80; baseline-engine D22; carry-list A17).",
+    "port": null,
+    "notes": "Owner question QA-8 holds the rule; this is its default. SPEC §10.9.1 makes any fatal cuda error a cuda_error incident and §8.12.3's markers class 'no kernel image' as cuda_fatal, so both change (docs/build/spec-errata/w1-nq-probe.md:158-160; w2-spike-zonos3-cuda.md:98-113). docs/STATUS.md:109 lists it as an open follow-up. Without it a configuration mistake trips the breakers (A-093, A-095; req-cross X-118, X-121)."
+  },
+  {
+    "id": "A-130",
+    "area": "GPU rules",
+    "text": "At every real start the engine compares the version record with the stored one and then stores it (gpu.versions, with recorded_at), and it parses the WSL nvidia-smi header of the current driver (617.68), so a later change of driver, WSL kernel or torch/CUDA version pauses the lane. With no stored record (the first real start after M1a lands) the lane starts paused and asks you to re-run the smoke tests or continue, and your choice is recorded. A read-only T2 test queries the real nvidia-smi on both sides and checks the parse.",
+    "kind": "safety",
+    "plan": ["PLAN §6 Rule 6 (lines 536–537)", "PLAN §5.4 (line 362)"],
+    "spec_v1": ["SPEC §10.10.5", "SPEC §9.7.3"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "wiring.py:656-664 compares with a gpu.versions setting that nothing writes, and settings.py doesn't register the key (carry-list A13; baseline-engine D3); the WSL header parse fails on driver 617.68 (engine/voxpop_engine/gpu.py:282; carry-list C10).",
+    "port": null,
+    "notes": "SPEC §10.10.5 says the record is stored but not what a start with no stored record does. PLAN §5.4 recorded driver 610.62 (line 362), and GPU windows 1 and 2 ran on 617.68 (docs/research/2026-12-16-gpu-window-1.md:167), so the driver has already changed once without notice; since the smoke tests passed on 617.68, 'continue' is the expected answer if the record shows it."
+  },
+  {
     "id": "A-094",
     "area": "GPU rules",
     "text": "An idle parity host unloads after 10 minutes and its process exits.",
@@ -1133,7 +1265,7 @@
   {
     "id": "A-095",
     "area": "GPU rules",
-    "text": "The engine records when you last acted, so the 'repeat while you're away' breaker applies only when you are away; during an attended Booth session only the burst breaker (three incidents in 10 minutes) pauses the GPU lane.",
+    "text": "The engine records when you last acted, so the 'repeat while you're away' breaker (B2: two incidents in 60 minutes) applies only when you are away. During an attended Booth session the GPU lane is paused by breaker B1 (three incidents in 10 minutes) or B3 (an incident within the first 5 GPU commands after a restart, the canary included), never by B2.",
     "kind": "safety",
     "plan": ["PLAN §6 Rule 5 (lines 503–504)"],
     "spec_v1": ["SPEC §10.9.4"],
@@ -1181,14 +1313,26 @@
   {
     "id": "A-099",
     "area": "Empty states and first run",
-    "text": "The first-run checklist (the library folder; engines found by checks that never touch the GPU; every step skippable and reopenable from Settings) offers only what is built by the slice that ships it.",
+    "text": "M1a ships the first-run checklist with two steps, the library folder and the engines (found by checks that never touch the GPU). Every step can be skipped and reopened from Settings, and the checklist offers nothing that a later slice builds.",
     "kind": "ux",
     "plan": ["PLAN §4.4 (lines 250–256)", "PLAN §15 M1 (lines 1642–1643)"],
     "spec_v1": ["SPEC §6.7", "SPEC §6.8", "SPEC §18.1", "SPEC §18.9.2"],
     "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": "SPEC tags the checklist 'M1' and its parts M1b (the library_root_win setting, EngineView.install); the M1 plan must say whether M1a ships it."
+    "notes": "SPEC tags the checklist 'M1' and its parts M1b (the library_root_win setting, EngineView.install). Placed in M1a because A-114 returns the desktop shortcut to real mode at M1a's exit and the library is set there; req-cross X-085 to X-089 hold the steps' detail, and A-132 says when it opens."
+  },
+  {
+    "id": "A-132",
+    "area": "Empty states and first run",
+    "text": "First launch is detected from a stored record of the checklist, not from an empty database: the checklist opens at the first start of any home that has no such record, your real home (in use since 2026-12-17) included. Each step stores done or skipped, with the time. On a home that already has a library path, the library step shows it and changes nothing unless you change it.",
+    "kind": "data",
+    "plan": ["PLAN §4.4 (lines 250–252)", "PLAN §15 M1 (lines 1642–1643)"],
+    "spec_v1": ["SPEC §18.9.2", "SPEC §6.7"],
+    "spec_v1_coverage": "none",
+    "m0_code": "none (no setting or property records the checklist; spec-a G10)",
+    "port": null,
+    "notes": "Your real home already has a database from the real runs of 2026-12-17 to 2026-12-22 (docs/STATUS.md:118–128), so 'no database yet' can't mean first launch. Where the record lives (a setting or a properties row) is for the M1a spec."
   },
   {
     "id": "A-100",
@@ -1237,6 +1381,18 @@
     "m0_code": "ui/src/kit/Icon.tsx, ui/src/kit/icons.ts",
     "port": null,
     "notes": "The owner's note of 2026-12-22 (STATUS.md lines 132–133); one GPU process at a time. SPEC §18.5 covers the code-drawn icons; FLUX isn't in SPEC v1."
+  },
+  {
+    "id": "A-124",
+    "area": "Real-mode readiness",
+    "text": "The engine feeds every status-chip row SPEC §18.8.3 tags M0 from the state that owns it: stopping, the wedged GPU, a hung host, an incident, a tripped breaker, the checker down, sleep and the canary after it, your pause, the paused restart, the lease wait, the foreign app, memory, loading, unloading, performing and checking. So the chip never reads 'Ready' while GPU work is blocked, paused or recovering. An e2e test on fakes runs each fault scenario and checks that its row shows and 'Ready' never does.",
+    "kind": "safety",
+    "plan": ["PLAN §4.2 (lines 212–215)", "PLAN §4.3 (line 235)", "PLAN §2 rule 2 (lines 80–83)", "PLAN §15 M1a (line 1650)"],
+    "spec_v1": ["SPEC §18.8.1", "SPEC §18.8.3", "SPEC §18.12"],
+    "spec_v1_coverage": "full",
+    "m0_code": "engine/voxpop_engine/routes/state.py:45-78 (chip_view) feeds only stopping, the owner's and the restart pause, the lease wait, performing and idle; its docstring says the hung-host, incident and checker rows 'join as their parts do'. In M0's incident test the chip said 'Ready' while the breaker had paused the lane (carry-list A8; baseline-engine D19; docs/build/spec-errata/e2e-slice-status.md:13-16).",
+    "port": null,
+    "notes": "M1a is the first slice used for real, so a paused or hung lane must show (PLAN §4.3: 'nothing blocks silently'). Rows 9 (quiet room, M3) and 19 (mastering, M1b) come later; req-cross X-070 owns the chip's M1b wording. SPEC §18.12's e2e list already checks the lease, hung-host and wedged rows."
   },
   {
     "id": "A-104",
@@ -1289,14 +1445,14 @@
   {
     "id": "A-108",
     "area": "Tests",
-    "text": "Gate v1 is tested on stored word rows: the 66 window-1 fixtures (sets F and K) plus hand-made cases for each verdict, each derailment rule, uncertain mismatches and the pitch check, with no judge loaded.",
+    "text": "Gate v1 is tested on stored word rows: the 66 window-1 fixtures (sets F and K) plus hand-made cases for each verdict, each derailment rule (on the words left after the planned dead-air cuts), uncertain mismatches and the pitch check, with no judge loaded. On fakes, the truncate, insert and silent faults give Retry, the gap fault is cut back and not derailed, mishear and deaf give Listen, and asr_fail gives Not checked.",
     "kind": "test",
     "plan": ["PLAN §10 item 9 (lines 1140–1142)"],
     "spec_v1": ["SPEC §16.10", "SPEC §16.12"],
     "spec_v1_coverage": "partial",
     "m0_code": "engine/tests/fixtures/nq/20261216-w1/ (66 files; owner_verdict null)",
     "port": null,
-    "notes": "The owner's golden verdicts (about 15 minutes, an open owner to-do) would label set F."
+    "notes": "The owner's golden verdicts (about 15 minutes, an open owner to-do) would label set F. The fault list follows port-audio §14 item 5; the automatic retries those Retry verdicts lead to are tested in M1b (req-m1b B-106, B-234). SPEC §9.5.3's gap row ('shows up as a gap over 2.0 s') needs the post-cut wording of A-035."
   },
   {
     "id": "A-109",
@@ -1333,6 +1489,18 @@
     "m0_code": "gate v0's tests (a worker crash gives not_run); the takes table's CHECK (nq_check_id IS NOT NULL OR nq_state = 'not_run')",
     "port": null,
     "notes": ""
+  },
+  {
+    "id": "A-123",
+    "area": "Tests",
+    "text": "The fakes can make both defects, so T0 tests reach invented_audio and truncated_end: the existing truncate fault gives a truncated ending, and a new invent fault (value: seconds, default 1.0) makes the fake TTS voice speech-like bursts after the last word that its sidecar's speech covers but its said list doesn't.",
+    "kind": "test",
+    "plan": ["PLAN §10 item 5 (lines 1113–1115)", "PLAN §15 (line 1576)"],
+    "spec_v1": ["SPEC §9.3.4", "SPEC §9.4", "SPEC §9.5.3"],
+    "spec_v1_coverage": "partial",
+    "m0_code": "engine/voxpop_engine/faults.py:48 (truncate) and fake_tts.py:224-225, 244; no invent fault",
+    "port": null,
+    "notes": "SPEC §9.5.3's truncate already 'shows up as … a truncated ending'; nothing in the catalogue gives speech with no aligned word (req-m1c C-100's note). Adding a fault name is a SPEC §9.5.3 change."
   },
   {
     "id": "A-112",
@@ -1373,50 +1541,50 @@
   {
     "id": "A-115",
     "area": "Done when",
-    "text": "M1's exit, for M1a's rooms: the Booth, the Voices room and each step of New voice have one primary action.",
+    "text": "M1a's part of req-cross X-004: the Booth, the Voices room and each step of New voice show exactly one primary action.",
     "kind": "done_when",
     "plan": ["PLAN §15 M1 (line 1684)", "PLAN §4.3 (line 218)"],
-    "spec_v1": ["SPEC §18.7.2"],
-    "spec_v1_coverage": "full",
+    "spec_v1": ["SPEC §18.7.2", "SPEC §18.12"],
+    "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": ""
+    "notes": "req-cross X-004 owns the M1-wide rule. SPEC says one primary button is visible per screen (§18.7.2, spec-v1-draft1.md:9764) but its e2e check is 'at most one' (§18.12, 10257); X-004 records the difference."
   },
   {
     "id": "A-116",
     "area": "Done when",
-    "text": "M1's exit, for M1a's rooms: every long job in the Booth and the Voices room shows progress and can be cancelled.",
+    "text": "M1a's part of req-cross X-005 and X-006: every long job in the Booth and the Voices room shows progress and can be cancelled.",
     "kind": "done_when",
     "plan": ["PLAN §15 M1 (lines 1684–1685)", "PLAN §4.3 (line 235)"],
     "spec_v1": ["SPEC §6.9", "SPEC §7.3"],
     "spec_v1_coverage": "partial",
     "m0_code": "performing a line: work_item.progress events and the cancel route",
     "port": null,
-    "notes": ""
+    "notes": "req-cross X-005 and X-006 own the M1-wide rule."
   },
   {
     "id": "A-117",
     "area": "Done when",
-    "text": "M1's exit, for M1a's rooms: the Booth works on defaults only, without opening the Engine room.",
+    "text": "M1a's part of req-cross X-001 to X-003: the Booth works on defaults only, without opening the Engine room.",
     "kind": "done_when",
     "plan": ["PLAN §15 M1 (line 1683)"],
     "spec_v1": ["SPEC §18.7.4"],
     "spec_v1_coverage": "partial",
     "m0_code": "none",
     "port": null,
-    "notes": ""
+    "notes": "req-cross X-001 to X-003 own the M1-wide acceptance run."
   },
   {
     "id": "A-118",
     "area": "Done when",
-    "text": "M1's exit: the walkthrough you sign off has screenshots of the Booth and the Voices room, made with the shooter.",
+    "text": "M1a's part of req-cross X-008: the walkthrough you sign off has screenshots of the Booth and the Voices room, made with the shooter.",
     "kind": "done_when",
     "plan": ["PLAN §15 M1 (lines 1685–1686)"],
     "spec_v1": ["SPEC §9.9", "SPEC §18.11"],
     "spec_v1_coverage": "partial",
     "m0_code": "ui/mock/shoot.ts (M0's gallery shots)",
     "port": null,
-    "notes": "§9.9: e2e/shots.ts comes back with M1's walkthrough; room scripts are to be added (§18.11)."
+    "notes": "req-cross X-008 owns the walkthrough. §9.9: e2e/shots.ts comes back with M1's walkthrough; room scripts are to be added (§18.11)."
   },
   {
     "id": "A-119",
@@ -1428,7 +1596,7 @@
     "spec_v1_coverage": "full",
     "m0_code": "engine/tests/fixtures/db/m0-exit.db; tools/make_fixture_db.py; test_db_upgrade.py",
     "port": null,
-    "notes": "Whether each slice or only M1 as a whole saves a fixture is for the M1 plan."
+    "notes": "req-cross X-021 decides: every slice saves its exit fixture (m1a-exit.db here). Any schema change M1a makes is the next numbered migration (req-cross X-022)."
   },
   {
     "id": "A-120",
@@ -1465,7 +1633,7 @@
   {
     "id": "QA-4",
     "question": "What should a Booth take's preview and export be? PLAN rule 11 says what you hear is what the default delivery preset produces, but no preset exists for a single line before M1b's mastering and M2's delivery profiles.",
-    "default": "One 'Booth line' preset: the take through the audiobook chain's per-line steps (high-pass at 80 Hz, gain to about −20 dB RMS, true-peak limit at −3.5 dBFS) at 44.1 kHz. The preview plays exactly that, and Export writes it as a 24-bit WAV by default, with MP3 (192 kbps CBR, measured after encoding) as the other choice.",
+    "default": "One 'Booth line' preset: the take after its planned dead-air cuts (A-035), through the audiobook chain's per-line steps (high-pass at 80 Hz, gain to about −20 dB RMS, true-peak limit at −3.5 dBFS) at 44.1 kHz. The preview plays exactly that, and Export writes it as a 24-bit WAV by default, with MP3 (192 kbps CBR, measured after encoding) as the other choice.",
     "why": "The answer fixes /preview's chain, the export formats, the exports rows' spec and the sidecar. LyreBird's export presets (video-edit WAV at 48 kHz peaked to −1 dBFS, MP3 320, archive FLAC, loudness presets) are the ready-made alternative, but SPEC §6.10 rejects per-line peak normalisation because a narration's level would jump from line to line."
   },
   {
@@ -1479,6 +1647,30 @@
     "question": "Should Chatterbox's built-in voice appear as an engine preset (an 'AI Voice') in the real Booth, so the Booth is never empty?",
     "default": "No. The real Booth starts empty and asks you to upload a reference clip, as PLAN §4.4 says; the built-in voice stays a fake-mode and test fixture.",
     "why": "SPEC §15.8 gives the parity engine no presets, and PLAN §17 lists Chatterbox's demo voices as a licence and consent risk. Yet the M0 engine already performs with the built-in voice through the API (STATUS.md lines 118–121), and you found the empty real-mode window 'mostly a blank screen'. The answer changes the engine's presets in real mode and the Booth's empty state."
+  },
+  {
+    "id": "QA-7",
+    "question": "The pitch check's per-voice bar has a known bug in ChapterStream (port-audio B1): it compares a p95 kept as absolute semitones with semitones above the voice's centre. Should M1a port it exactly, or fix it?",
+    "default": "Fix it: the bar is the larger of 10 semitones and the voice's history p95 above its centre (A-039), since NQ is re-calibrated in M1c anyway (PLAN §10, lines 1065–1067).",
+    "why": "Porting it exactly keeps Serially's behaviour; fixing it changes which takes are flagged for voices far from 100 Hz (about 12 semitones too lenient for a 200 Hz voice). From port-audio's owner question Q3, which says it goes into the structured result."
+  },
+  {
+    "id": "QA-8",
+    "question": "Should a host that fails to start count as a device incident? Today a fatal CUDA error before any context exists ('no CUDA-capable device'), or 'no kernel image is available', opens an incident and counts towards the breakers.",
+    "default": "No: both are a start-up failure of that host. The load or the line fails with its reason, no incident opens and no breaker counts it (A-125). A fatal error after the host has created a context stays a device incident.",
+    "why": "Window 1 opened an incident for a configuration mistake (CUDA_VISIBLE_DEVICES empty), and a wrong-architecture build would do the same; three of them trip breaker B1 and pause the GPU lane. SPEC §10.9.1 and §8.12.3 change with the answer. carry-list A17 marks it 'Owner decides the rule'."
+  },
+  {
+    "id": "QA-9",
+    "question": "Chatterbox often peaks above full scale (11 of 30 golden cells, up to +1.2 dBFS), and the take writer brings each such take down with one lossless gain to −0.1 dBFS. Should that encode gain alone send a take to Listen, and should VoxPop add a limiter or peak normalisation?",
+    "default": "No and no: keep the lossless gain, record it as a non-generative pass, and send the take to Listen only if clipping remains in the stored take (A-128). Levels are set later, by the Booth line preset (QA-4) and by mastering (M1b).",
+    "why": "carry-list A6 and baseline-engine D7 say the decision is owed before M1a. Today the first real take read 'listen' for the encode gain alone (docs/STATUS.md:120), so the answer decides what most real Booth badges say."
+  },
+  {
+    "id": "QA-10",
+    "question": "Should M1a's New voice flow show ChapterStream's ten guided phrases as a reading list, for clips you record elsewhere and upload?",
+    "default": "No. PLAN puts guided recording, its script included, in M3 (§15 M3, lines 1748–1749), and M1 offers only what's built (lines 1642–1643), so M1a's upload step only says what makes a good clip (A-048). The phrases arrive with M3's recorder.",
+    "why": "port-audio's Q4 proposed the reading list as its default (SB1, soundbooth_script.py), which would pull part of an M3 feature into M1a and contradict A-048. If you want it, M1a gains one requirement: the list shown beside the upload, with no recorder."
   }
   ]
 }

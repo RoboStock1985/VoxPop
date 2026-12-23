@@ -1,10 +1,11 @@
 # VoxPop — Technical Spec (v1)
 
-v1, draft 1 · 2026-12-08 · written against `docs/PLAN.md` draft v0.3 (2026-12-08) · status: draft
-for the owner's review. M0 code starts once it is signed off (PLAN §15).
+v1.1 · 2026-12-22 · M0 as built: the build's errata are folded in (docs/build/m1-planning/errata/).
+Draft 1 was written 2026-12-08 against PLAN v0.3. · status: M0 was built against it, and the owner
+still reviews it (PLAN §15; §20 lists every decision to review).
 
 **How to use this spec.** `PLAN.md` says what VoxPop does and why. This spec is the technical
-contract that says exactly how: M0 is built against it, and later milestones extend it. If code and
+contract that says exactly how: M0 was built against it, and later milestones extend it. If code and
 spec disagree, one of them is fixed deliberately, never left to drift. If the spec and the plan
 disagree about what the product should do, the plan wins and the spec is corrected. Read §0 and §1
 first, because every other section follows them; then read the sections your work touches.
@@ -13,13 +14,18 @@ first, because every other section follows them; then read the sections your wor
   spec means SPEC §12. LyreBird code is cited by path and line in `c:\repos\MusicPrompter` at commit
   `b9f631f` (LyreBird's own docs call the folder `c:\repos\LyreBird`, which doesn't exist).
   ChapterStream code is cited by path and line in `c:\repos\ChapterStream` as read on 2026-12-08
-  (HEAD `a371cc2`, with uncommitted changes in its working tree).
+  (HEAD `a371cc2`, with uncommitted changes in its working tree). VoxPop's own code is cited the
+  same way, as built at M0's exit (v1.1).
 - **Milestone tags.** An untagged rule holds from M0. "M1+" (or M2+, …) marks a contract fixed now
   so that a later milestone only adds to it; M0 doesn't build it. M0 runs on fake workers, and its
   real-GPU steps run only in windows the owner gives (§17).
 - **Decisions.** "*Decided here:*" marks a choice the plan left open, with its reason in one line.
-  §20 lists every one for the owner's review. Nothing here decides what the plan reserves for the
-  owner: real GPU runs, paid calls, and any change to LyreBird beyond the approved lease patch (§11).
+  "*Decided in the M0 build (\<unit>), owner to review:*" marks a rule the M0 build settled where
+  this spec was silent or the code had to differ; the unit's erratum
+  (`docs/build/spec-errata/<unit>.md`) gives the reason. §20 lists every one for the owner's
+  review: draft 1's in §20.2, the M0 build's in §20.3, with the open questions in §20.1. Nothing
+  here decides what the plan reserves for the owner: real GPU runs, paid calls, and any change to
+  LyreBird beyond the approved lease patch (§11).
 - **Testable.** Every rule is written to be checked by a test, a script or a review step. §9 says
   which test tier checks what.
 

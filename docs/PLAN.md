@@ -358,24 +358,38 @@ out of date; `SPEC.md` lists the errata, and where the two differ, this plan win
   free space (§5.4). Giving freed space back to C: is a step you run.
 
 ### 5.4 Measured machine baseline (2026-12-04)
-- **OS:** Windows 11 Home 26200, with WSL2 Ubuntu 26.04 LTS.
-- **GPU:** RTX 5090, 32,607 MiB, driver 610.62.
+M0 re-ran these read-only checks on 2026-12-10 and kept each command with its raw output in
+`docs/research/2026-12-10-machine-baseline.md` (`SPEC.md` §17.2). Lines that have changed since
+2026-12-04 give their own date.
+- **OS:** Windows 11 Home 26300 (26H2; build 26300.10251 on 2026-12-23), with WSL2 Ubuntu 26.04
+  LTS. It was build 26200 on 2026-12-04 and 2026-12-10.
+- **GPU:** RTX 5090, 32,607 MiB, driver 617.68 (GPU window 1's baseline on 2026-12-16, and still
+  on 2026-12-23); it was 610.62 on 2026-12-04 and 2026-12-10.
 - **CPU and memory:** Intel Core Ultra 7 265KF (20 cores); 32 GB RAM, of which WSL sees 27 GB.
-- **CUDA toolkits in WSL:** 12.8 and 13.3 already at `/usr/local`, so ZONOS3 needs no system
-  change.
+- **CUDA toolkits in WSL:** 12.8 and 13.3 at `/usr/local` (nvcc 12.8.93 and nvcc 13.3.33), and
+  `/usr/local/cuda` points at 13.3 (checked 2026-12-23). ZONOS3 did need a system change. On
+  2026-12-10 `cuda-12.8` held the 12.x runtime libraries and tools but no `nvcc`, so on 2026-12-15
+  you installed `cuda-nvcc-12-8`, `cuda-cudart-dev-12-8`, `cmake`, `cargo`, `gcc-14` and `g++-14`.
+  nvcc 12.8 can't compile with the system's g++ 15.2 and glibc 2.43 as they are, so ZONOS3's CUDA
+  server compiles through a VoxPop-owned view of 12.8 (one header patched) with `g++-14`, and its
+  ggml-CUDA server is built with 13.3 (`SPEC.md` §17.5).
 - **Software:** ffmpeg 8.0.1 in WSL.
-- **Disk:** 562 GB free on C: (557 GB on 2026-12-08, after the model downloads). The WSL disk is a
-  virtual disk file on C: (`ext4.vhdx`), so the 718 GB free inside it isn't extra space: C:'s free
-  space limits both.
+- **Disk:** about 468 GB free of 2,047 GB on C: (2026-12-22); it was 516.5 GB (481.1 GiB) on
+  2026-12-10. GB here means 10⁹ bytes. The WSL disk is a virtual disk file on C: (`ext4.vhdx`), so
+  the free space inside it isn't extra space: C:'s free space limits both.
 - **Model weights (2026-12-08):** all in VoxPop's own cache and verified (§5.3). Chatterbox's
   English and Multilingual V2 files and both faster-whisper models were copied from the caches
   already here, not downloaded again. The Orpheus GGUFs are still in WSL.
 - **Windows GPU logs:** no display-driver reset (TDR, event 4101) since June 2026. The only GPU
   live-kernel dump on disk is `WATCHDOG-20260618-2004.dmp`, from 18 June. The `LiveKernelEvent`
-  entries every ~4 hours are Windows re-sending that old report.
-- **Not yet recorded:** the raw outputs behind this list, and the driver's CUDA system-memory
-  fallback setting (§6 Rule 3). M0 re-runs these read-only checks and saves them as a dated
-  research note.
+  entries every ~4 hours are Windows re-sending that old report, as the 2026-12-10 baseline
+  confirms. The GPU faults on record are `nvlddmkm` events: a burst of 71 on 2026-07-01 (mostly Id
+  153), a burst of 512 on 2026-07-11 (mostly Id 13) and one Id 153 on 2026-09-25, with none since
+  (the System log, read 2026-12-23).
+- **Not yet recorded:** the driver's CUDA system-memory fallback setting (§6 Rule 3). Only NVAPI's
+  driver settings could read it, through a third-party tool VoxPop doesn't add, so it waits for
+  your reading of NVIDIA Control Panel ("CUDA - Sysmem Fallback Policy"), which
+  `machine-baseline --sysmem-fallback` records (`SPEC.md` §17.2).
 
 ## 6. GPU and memory policy
 

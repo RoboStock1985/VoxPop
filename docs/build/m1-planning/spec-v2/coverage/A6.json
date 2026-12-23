@@ -1,0 +1,403 @@
+{
+ "author": "A6",
+ "met": [
+  {
+   "id": "B-115",
+   "where": "§27.3.1, §27.3.2 (triggers: pass end, circles, texts, Sound; the cpu lane)"
+  },
+  {
+   "id": "B-116",
+   "where": "§27.3.2 (debounce 10 s / 60 s; one queued item; the ffmpeg slot and nice 10, so checks never wait)"
+  },
+  {
+   "id": "B-117",
+   "where": "§27.3.5 (master summary, 'Master updating'), §27.11.2, §27.14"
+  },
+  {
+   "id": "B-118",
+   "where": "§27.3.2 (no GPU request or lease), §27.5.1 (choom -n 700)"
+  },
+  {
+   "id": "B-119",
+   "where": "§27.7.5 (manifest rows and clip_json, no master time), §27.11.1 step 8 (written once; sealed)"
+  },
+  {
+   "id": "B-120",
+   "where": "§27.7.5, §13.3.4 amendment (pieces tile; bed under all)"
+  },
+  {
+   "id": "B-121",
+   "where": "§27.9.6 (chain key, version, settings, bed; measured values kept in passes), §27.4.3, §13.3.4 amendment"
+  },
+  {
+   "id": "B-122",
+   "where": "§27.11.1 (work:masters path, render intent), §27.11.1 note (library only at approval, §30)"
+  },
+  {
+   "id": "B-123",
+   "where": "§27.7.1, §27.7.2 (circled take of the current text; missing line gap, QB-5)"
+  },
+  {
+   "id": "B-124",
+   "where": "§27.6.5 (FLAC 44.1 kHz 24-bit mono; one recorded soxr resampler)"
+  },
+  {
+   "id": "B-125",
+   "where": "§27.7.3 (pause classes table)"
+  },
+  {
+   "id": "B-126",
+   "where": "§27.7.3 (gaps measured from the audio's silences; only clamped classes clamped; clause never lengthened)"
+  },
+  {
+   "id": "B-127",
+   "where": "§27.7.4 (head 1.2 s, tail 2.5 s, never 5 s), §27.10.1 head/tail targets"
+  },
+  {
+   "id": "B-128",
+   "where": "§27.8.1 (one constant synthetic bed, -66 dBFS, never digital silence)"
+  },
+  {
+   "id": "B-129",
+   "where": "§27.9.1, §27.5.2 rule 5 (no gate or expander)"
+  },
+  {
+   "id": "B-130",
+   "where": "§27.6.2, §27.6.3 (10 ms fades at every cut and trimmed edge)"
+  },
+  {
+   "id": "B-131",
+   "where": "§27.8.2 (a voice too noisy for the bed, flagged in Cast and the Sound panel)"
+  },
+  {
+   "id": "B-132",
+   "where": "§27.6.2 (the plan's dead-air and trailing cuts applied; the tiers a plan holds are §22.5.2's, QB-10)"
+  },
+  {
+   "id": "B-133",
+   "where": "§27.6.4 (a burst between words is a noise cut, excised between 10 ms fades; a burst on a word stays and opens a noise flag at its time)"
+  },
+  {
+   "id": "B-134",
+   "where": "§27.6.1 (assembly applies the deciding check's plan and never computes its own; the 2.0 s rule is §22's), §27.4.3 (every kind the gate plans is applied)"
+  },
+  {
+   "id": "B-135",
+   "where": "§27.6.2 (cuts checked again against the audio, never moved or widened), §27.6.3 (verified trims)"
+  },
+  {
+   "id": "B-136",
+   "where": "§27.9.1 (PLAN §9.8's order)"
+  },
+  {
+   "id": "B-137",
+   "where": "§27.9.5 (a missed target changes the speech gain, the bed laid again; loudnorm never levels)"
+  },
+  {
+   "id": "B-138",
+   "where": "§27.9.1, §27.5.2 rule 5 (no denoise)"
+  },
+  {
+   "id": "B-139",
+   "where": "§27.7.6 (gain_db 0; no level matching in M1b)"
+  },
+  {
+   "id": "B-140",
+   "where": "§27.10.1 (rms_whole, rms_speech)"
+  },
+  {
+   "id": "B-141",
+   "where": "§27.10.1 (true_peak), §27.9.4"
+  },
+  {
+   "id": "B-142",
+   "where": "§27.10.1 (noise floor from decoded samples between the takes' word edges in the master; not_measurable; digital silence fails)"
+  },
+  {
+   "id": "B-143",
+   "where": "§27.10.1 (lufs reported)"
+  },
+  {
+   "id": "B-144",
+   "where": "§27.10.2 (book RMS spread, warn over 1 dB, gates nothing in M1b)"
+  },
+  {
+   "id": "B-145",
+   "where": "§27.6.6 (the clip cache and its edit record)"
+  },
+  {
+   "id": "B-146",
+   "where": "§27.14, §27.13.5 (the Sound panel's settings)"
+  },
+  {
+   "id": "B-147",
+   "where": "§27.14 (meters with states), §27.10.1"
+  },
+  {
+   "id": "B-148",
+   "where": "§27.13.5, §27.3.2 (a Sound change re-masters, never performs)"
+  },
+  {
+   "id": "B-149",
+   "where": "§27.9, §27.17 (defaults meet every target on an ordinary chapter; T0 test)"
+  },
+  {
+   "id": "B-150",
+   "where": "§27.13.5, §27.14 (no per-voice or per-line controls)"
+  },
+  {
+   "id": "B-215",
+   "where": "§27.11.2 (render.done; an open chapter switches)"
+  },
+  {
+   "id": "B-218",
+   "where": "§27.3.6 (chip row 19 for the dispatched master item; {k} by §18.8.3)"
+  },
+  {
+   "id": "B-222",
+   "where": "§27.12 (chapter-line preset: the chapter's mastering gain)"
+  },
+  {
+   "id": "X-040",
+   "where": "§27.4.2 (no lossy intermediate; deliverables encoded once from the master, §28), §27.9.1"
+  },
+  {
+   "id": "X-042",
+   "where": "§27.9.6, §13.3.4 amendment (every second's take and passes with generative flags)"
+  },
+  {
+   "id": "X-153",
+   "where": "§27.6.2 (trailing silence keeps 0.8 s)"
+  },
+  {
+   "id": "X-154",
+   "where": "§27.5.2 rule 5 (silenceremove refused), §27.17"
+  },
+  {
+   "id": "X-173",
+   "where": "§27.5.2 rule 6 (loudnorm two-pass only)"
+  },
+  {
+   "id": "X-174",
+   "where": "§27.5.2 rule 1 (every audio output names -c:a, -ar and -ac)"
+  },
+  {
+   "id": "X-175",
+   "where": "§27.4.2 (cuts and trims before any clean-up pass)"
+  },
+  {
+   "id": "X-176",
+   "where": "§27.9.1, §27.5.2 rule 5 (no denoise on assembled TTS)"
+  },
+  {
+   "id": "X-177",
+   "where": "§27.9.4 (true-peak limiter at -3.5)"
+  },
+  {
+   "id": "X-178",
+   "where": "§27.5.3 (unanchored stderr parsing)"
+  },
+  {
+   "id": "X-179",
+   "where": "§27.5.2 rule 4 (joined only as decoded samples; concat filter where ffmpeg joins)"
+  },
+  {
+   "id": "X-187",
+   "where": "§27.5.1, §3.3 and §10.4.8 amendments (ffmpeg and the manuscript reader are the engine's children; stopped as §3.3 says; swept as Helper)"
+  },
+  {
+   "id": "A-028",
+   "where": "§13.6 amendment (M1a sets pending only; M1b's start queues; UI never says backed up)"
+  },
+  {
+   "id": "A-129",
+   "where": "§13.4.4 and §13.5.2 step 1 amendments (asset and export appliers; an import's manuscript_import intent never applied)"
+  },
+  {
+   "id": "B-183",
+   "where": "§13.6 amendment (which takes are mirrored)"
+  },
+  {
+   "id": "B-184",
+   "where": "§13.6 amendment (the io runner; not held by the queue's pause), §6.9 amendment"
+  },
+  {
+   "id": "B-185",
+   "where": "§13.6 amendment step 4 (hash on read; source_corrupt)"
+  },
+  {
+   "id": "B-186",
+   "where": "§13.6 amendment step 3 (adopt or quarantine; never overwrite)"
+  },
+  {
+   "id": "B-187",
+   "where": "§13.6 amendment (library unavailable: 1, 5, 30 min, hourly; one notice)"
+  },
+  {
+   "id": "B-188",
+   "where": "§13.3.5 (take sidecar), §13.6 amendment step 4"
+  },
+  {
+   "id": "B-189",
+   "where": "§13.6 amendment (lifetime)"
+  },
+  {
+   "id": "B-190",
+   "where": "§13.9.4 and §13.8.1 amendments (start-up then every 6 h; first run of each UTC day; 14 kept)"
+  },
+  {
+   "id": "B-191",
+   "where": "§13.8.2 amendment (backup_failed; tried again next run)"
+  },
+  {
+   "id": "B-192",
+   "where": "§13.8.1, §13.8.2, §13.14, §13.15 amendments (Back up now; manual never pruned; one backup at a time)"
+  },
+  {
+   "id": "B-193",
+   "where": "§13.8.2 amendment (config.VERSION in sidecars and migrations rows)"
+  },
+  {
+   "id": "B-194",
+   "where": "§13.15, §13.14 amendments (the list; from another database)"
+  },
+  {
+   "id": "B-195",
+   "where": "§13.8.3 amendment (the restore's steps, as an alone engine job)"
+  },
+  {
+   "id": "B-196",
+   "where": "§13.7 amendment, §4.5 step 12 amendment, §13.5.2 step 8"
+  },
+  {
+   "id": "B-197",
+   "where": "§13.7 amendment (restored from a verified mirror; else audio missing and a flag)"
+  },
+  {
+   "id": "B-198",
+   "where": "§13.7 amendment (never queues a generate or master item)"
+  },
+  {
+   "id": "B-199",
+   "where": "§13.7 amendment (quarantine with quarantine.json; adopt mirrored takes; calibration leftovers quarantined whole)"
+  },
+  {
+   "id": "B-200",
+   "where": "§13.7 amendment (never touches files without record names)"
+  },
+  {
+   "id": "B-201",
+   "where": "§13.7 amendment (the two guards)"
+  },
+  {
+   "id": "B-202",
+   "where": "§13.7 amendment (report file, last_reconcile, reconcile_found)"
+  },
+  {
+   "id": "B-203",
+   "where": "§13.15, §13.14 amendments (quarantine size; Delete quarantined files)"
+  },
+  {
+   "id": "B-204",
+   "where": "§13.7 amendment (deep verify, 2 GiB per run)"
+  },
+  {
+   "id": "B-205",
+   "where": "§13.9.2 (v1.1, unchanged), §13.9.3 amendment"
+  },
+  {
+   "id": "B-206",
+   "where": "§13.9.2 (v1.1, unchanged)"
+  },
+  {
+   "id": "B-207",
+   "where": "§13.9.1 amendment (rows stay; no master purged), §13.9.3"
+  },
+  {
+   "id": "B-208",
+   "where": "§13.9.3 amendment, §13.5.2 step 3"
+  },
+  {
+   "id": "B-209",
+   "where": "§13.9.3, §13.14, §13.15 amendments (the purge preview)"
+  },
+  {
+   "id": "B-210",
+   "where": "§13.9.2's structural test (v1.1), §13.9.2 amendment (M1's references to takes classified)"
+  },
+  {
+   "id": "B-212",
+   "where": "§13.10 (v1.1 steps), §13.15 amendment (readings and the steps)"
+  },
+  {
+   "id": "B-213",
+   "where": "§13.2.3 amendment (changing the library root; M1a, with the first-run checklist)"
+  },
+  {
+   "id": "B-227",
+   "where": "§13.12 amendment (Windows paths suite: e2e with the library under %TEMP%)"
+  },
+  {
+   "id": "B-240",
+   "where": "§13.10 amendment (levels during a run; notices; release)"
+  },
+  {
+   "id": "B-241",
+   "where": "§13.9.1, §13.9.4 amendments (14-day logs; incident notes kept)"
+  },
+  {
+   "id": "B-242",
+   "where": "§13.4.4, §13.5.2 amendments (render and mirror appliers; building renders failed)"
+  },
+  {
+   "id": "C-064",
+   "where": "§13.8.1 amendment (approval backup)"
+  },
+  {
+   "id": "C-067",
+   "where": "§13.9.2 condition 10 (v1.1, unchanged)"
+  },
+  {
+   "id": "C-068",
+   "where": "§13.6 amendment (approval queues copies; failed copies shown, §13.15)"
+  },
+  {
+   "id": "X-067",
+   "where": "§13.15 amendment (Settings › Storage and › Backups)"
+  },
+  {
+   "id": "X-102",
+   "where": "§13.5.1 (v1.1), §13.6 amendment (io runner; GPU never waits)"
+  },
+  {
+   "id": "X-103",
+   "where": "§13.2.2 (v1.1), §13.6 amendment"
+  },
+  {
+   "id": "X-104",
+   "where": "§13.10 amendment (estimate and 409 disk_low)"
+  },
+  {
+   "id": "X-105",
+   "where": "§13.8 amendments, §13.14 amendment (routes that start engine jobs)"
+  },
+  {
+   "id": "X-106",
+   "where": "§13.7 amendment"
+  },
+  {
+   "id": "X-107",
+   "where": "§13.9 (v1.1 conditions), §13.9.3 amendment"
+  },
+  {
+   "id": "X-185",
+   "where": "§13.9.2 condition 10 (purge_age_floor_days)"
+  }
+ ],
+ "deferred": [
+  {
+   "id": "B-211",
+   "why": "Not adopted: PLAN §5.3 ('Masters are never purged automatically') wins (QB-15). §13.9.1 keeps every superseded working master's file and marks the 1-hour deletion as the recommendation for the owner to decide; meanwhile they are deleted only by hand (§13.9.5)."
+  }
+ ]
+}
