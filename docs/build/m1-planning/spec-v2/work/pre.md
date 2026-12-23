@@ -34,12 +34,14 @@ first, because every other section follows them; then read the sections your wor
   disagreed and neither the code nor an erratum settled it, or where the code was found wrong.
   From v2, "*Default adopted (\<question>), owner to review:*" marks a rule that rests on the
   default of an owner question the M1 brief asks, "*PLAN §n followed (\<question>), owner to
-  decide:*" one where PLAN overrides that default, and "*Decided in the M1 build (\<unit>), owner
-  to review:*" one an M1 unit settles (§34.8). §20 lists every one for the owner's review:
-  draft 1's in §20.2, the M0 build's and the fold review's in §20.3, v2 draft 1's in §20.5 and the
-  owner questions in §20.6, with the open questions in §20.1, and §20.4 lists where M0 falls short
-  of this spec. Nothing here decides what the plan reserves for the owner: paid calls, a WSL
-  restart, and any change to LyreBird beyond the approved lease patch (§11).
+  decide:*" one where PLAN overrides that default (with no question named, one where PLAN
+  overrides a review's recommendation, which the marker gives: §4.5 step 14), and "*Decided in
+  the M1 build (\<unit>), owner to review:*" one an M1 unit settles (§34.8). §20 lists every one
+  for the owner's review: draft 1's in §20.2, the M0 build's and the fold review's in §20.3, v2
+  draft 1's in §20.5 and the owner questions in §20.6, with the open questions in §20.1, and §20.4
+  lists where M0 falls short of this spec. Nothing here decides what the plan reserves for the
+  owner: paid calls, a WSL restart, and any change to LyreBird beyond the approved lease patch
+  (§11).
 - **Testable.** Every rule is written to be checked by a test, a script or a review step. §9 says
   which test tier checks what.
 
