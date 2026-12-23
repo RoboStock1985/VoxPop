@@ -153,6 +153,17 @@ asking - we can always fix later."
   the fold has finished, six reviews and fixes) launched as run `wf_87b689f7-0d3` while the fold finished wave 2.
   02:15 workflow 3 paused (owner at 91%; its authors had saved nothing); 06:01 both resumed (fold: 29 of 38 done,
   wave 3 part-way; workflow 3's authors starting fresh).
+  2026-12-23 15:59: **the fold finished, so `docs/SPEC.md` is v1.1 (M0 as built)**. The owner's review items are
+  in §20; the fold's record is `docs/build/m1-planning/errata/FOLD-SUMMARY.md`. Workflow 3's ten authors and its
+  registry finished by about 15:50, and all 729 M1 requirements are claimed: 727 met, 2 deferred with a reason. The
+  5-hour limit stopped the integration step at about 16:01; resumed 20:18, same run, nothing redone.
+  ~20:47: **SPEC v2 draft 1 joined** (`docs/SPEC.md`, 31,905 lines, §0–§34); its six reviews and fixes follow.
+  Workflow 4 (the unit split) is written and was reviewed independently. The 13 major problems the review found
+  are fixed and regression-tested, and it launches once SPEC v2 is final.
+  *Decided by Claude, owner to review:*
+  - M1's build markers go in `docs/build/m1/`, apart from M0's.
+  - The plan's dependencies enforce slice order and keep GPU units last: each slice waits for the whole previous
+    slice, and each GPU-window phase for the rest of its slice.
 - **Images (owner, 2026-12-22):** new pictures may be made locally with FLUX through ComfyUI, as ChapterStream's
   `scripts/genre_banners.py` does; GPU rules apply. The icon, splash and UI icons stay code-drawn (SPEC §18.5).
 

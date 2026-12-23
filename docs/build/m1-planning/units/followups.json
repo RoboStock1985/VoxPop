@@ -1,0 +1,2537 @@
+{
+  "count": 422,
+  "items": [
+    {
+      "id": "fold:s0-s1#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "auth.AuthMiddleware._deny (auth.py:292-301): add \"details\": {} to the 401/403 body, so every error body has §1.5.1's shape (and send application/json; charset=utf-8, §6.2).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "config.Paths.library_dir and the Library/ mkdir in Paths.ensure() (config.py:183-198): drop them, since Library.ensure_dirs() makes §1.8.6's folders (library-paths 1).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "library._ID_RE (library.py:40) accepts <1-4 chars>_<6-64 hex>: use ids.ID_RE (§1.2.1, ids.py:18) in short_id, check_id and the work_* builders (library-paths 7).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": ".gitattributes: add *.diff text eol=lf (or -text), then name .diff in §1.8.8's LF list. Owner to review (lb-patch-diff).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "arbiter._oom_step (arbiter.py:2114-2121): set entry.retry_id = self._retry_id(r.id) so the oom retry doesn't resend a used req_id, and update tests/test_arbiter.py:1066 (arbiter-hosts).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db.APP_VERSION = \"0.0.0\" (db.py:26, used at :184, :201): record config.VERSION in migrations.app_version (db-schema).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/lyrebird_patch.sh:60: move the throwaway environment (~/.cache/vp-lyrebird-patch) and uv's cache (~/.cache/uv) under VoxPop's own places (§0 rule 2; lb-patch-lease).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:3562-3572 and :4229-4234: a CPU judge that transcribed nothing must be fail or not_measurable with the reason, not pass. Owner to review (w1-golden 2).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s0-s1#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:4628, :4962-4990: compare cache listings without the 200,000-entry cap, or fall back to a modification-time scan when truncated. Owner to review (w2-spike-voxcpm2 3).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s0-s1#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "M4 chatterbox-v3 adapter: no network fetch at load (a pinned, hashed segmenter copy; Cangjie5_TC.json from the snapshot; hosts and spikes run offline, §14.9). Owner to review (w2-spike-chatterbox-v3 2).",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:s0-s1#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "library._fsync_dir (library.py:342-353) and nq._fsync_dir (nq.py:505-515): ignore a folder-fsync failure only under /mnt/<drive>; on ext4 treat it as a write failure (library-paths 4).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "setup/envs/control/requirements.in:2 and ui/src/lib/storage.ts:6: reword the comments that name the sister app, then drop their two copy-hygiene exceptions (skel-repo, lease-files).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s0-s1#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Proposed, pending the §14 fold and the owner (env-control): envcheck.py:476 should not give an environment pass while any check is not_measurable (§0 rule 3, §1.5.4).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "server-shim 1: export the engine's install home (for example VOXPOP_HOME) to every host. Today server_shim.py:223-230 falls back to the app home, so a model server of an engine started with --home alone gets <app home>/envs/<key>/bin on PATH (followups-open.md:64; §8.14 step 5 states the fallback).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "skel-repo: reword setup/envs/control/requirements.in's header comment, which names the sister app, and drop its hygiene exception (engine/tests/test_hygiene.py:31-33; followups-open.md:113). Noted in §2.2 item 4.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "e2e-slice-status 9: compare the untracked-file lists exactly in the slice and status suites too. They ignore new .ts/.tsx/.py/.json/.sh/.md/.tsbuildinfo files (ui/e2e/slice.e2e.ts:148, status.e2e.ts:81), so a .json written at run time would pass. Allow only .tsbuildinfo if needed. Noted under §2.6's table.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s2-s3#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "helpers-nokill §3.4: call interop.set_tool_env(helpers.tool_environment(paths)) at engine start-up. Today powershell.exe (the guard scan, the Windows events query) and explorer.exe run without §3.4's identity marks, so §4.4's matcher can't see them (interop.py:35-42; followups-open.md:63). Noted in §3.4.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lb-patch-diff and icon-mark: add '*.diff text eol=lf' (or -text) and '*.svg text eol=lf' to .gitattributes (followups-open.md:112). Then §1.8.8 can name them.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding: the GPU NQ worker reads WSL's nvidia-smi with subprocess.run(..., timeout=10) (backends/faster_whisper.py:258-265), which SIGKILLs on a timeout, against §3.3 and §0 rule 11. Run it the no-kill way instead (SIGTERM, 10 s, then abandoned). Noted in §3.3.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding: tools/make_notices.py appends no UI package's licence text, because it reads only package-lock.json's license field (make_notices.py:99-110), although the bundled MIT packages require their notice. Noted in §2.5.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding: name every engine thread and task vp-…. Covers helper-out, helper-err and helper-guard-<pid> (helpers.py:136-137, :147), gpu-stream-<pid> (gpu.py:585), the unnamed HTTP, maintenance and shutdown-wait tasks (__main__.py:816, :825-826; LyreBird named them lb-http, lb-maintenance, lb-shutdown-request), the scheduler's tasks (scheduler.py:508, :582), and asyncio.to_thread's default pool. Noted in §3.5 and §2.3.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s2-s3#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding: remove the committed stray lock engine/~/.local/share/voxpop/engine.lock (git rm), and expand ~ in engine/tests_gpu/conftest.py:64-66 real_app_home(). It builds Path(config.DEFAULT_APP_HOME) unexpanded, so the T2 gate locks a file under engine/ (w1-parity-smoke errata 6).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s2-s3#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Owner: regenerate THIRD_PARTY_NOTICES.md in WSL and commit it. setup/models.lock.json now hashes 5cf596de… against the header's 90e94b50…, so test_notices_current fails until then (followups-open.md:114). This is §2.5's rule working; no spec change.",
+      "home": "owner (operational)"
+    },
+    {
+      "id": "fold:s4#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-startup 4 (owner to review): read the stored library_root_win setting before falling back to --default-library (__main__.py:419-426). The launcher always passes --default-library, so a library chosen in Settings never takes effect. Do it together with engine-startup 3's raw read-only read before the database opens, which is needed before the first schema change.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s4#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "worker-client (owner to review): call engine_code_sha256() at start-up (worker_client.py:94-101). Today only _await_ready calls it, so a host started after the code was edited isn't refused.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-shutdown 1: Engine.request_shutdown closes the event bus at once (app.py:436-447), but §4.6 keeps the streams open until step 5. Fix tests/test_events_stream.py:250-265 at the same time.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-shutdown 2: nothing sets Engine.stdin_eof (app.py:420, :436-454; the lifeline is at __main__.py:803-805), so stdin EOF never shortens a drain. tests/test_shutdown.py sets the event by hand.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-shutdown 6: optionally add GpuStack.close(abandon_inflight=True), instead of Drain._close_stack copying its steps (__main__.py:763-771).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "auth-sessions / engine-startup 2: drop health_token from VP_READY (__main__.py:503-508, :538), from the launcher's health check and log mask (VoxPop.cs:1738-1744, :2166-2171) and from the self-test's log scan (:5349).",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s4#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "server-shim 10: classify a model server by the VOXPOP_OWNER_HOME marker plus argv[0] under <install home>/envs/<key>/ (lifecycle.py:260-266). Today a venv Python server is labelled helper.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "launcher-quit: Keep waiting sends nothing (VoxPop.cs:3182-3190). It should send {\"decision\": \"keep_waiting\"} so the engine extends the bound. Related to §6.2's follow-up: while the engine is stopping, app.py:246-249 answers 503 on the hung-choice route.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s4#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "helpers-nokill: call interop.set_tool_env(helpers.tool_environment(paths)) at start-up. Until then interop tools run without §3.4's identity marks, and §4.4's matcher can't see them.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "library-paths 1: drop config.Paths.library_dir (<root>/Library) and its mkdir in Paths.ensure() (config.py:183-198).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s4#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-shooter 4: record each missing voxpop-<size>.png in the manifest (ui/mock/shoot.ts:456-463), and run make_icon.py --frames.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s4#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "incident-notes: the status route drops kind and tray (views.py:43, :497-502; routes/admin.py:153). The launcher still decides balloons from its own ui_clients poll (VoxPop.cs:4810-4818) when it should use tray.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s5#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "auth-sessions + engine-startup 2: drop health_token from VP_READY (__main__.py:504-508, :538), from engine.parts, from the launcher's health check (VoxPop.cs:2166-2171) and from the main-cli test that asserts it. /api/health already serves only launch_token (app.py:512-518). §5.3.2 (no token on stdout) and §5.6 test 4 stay.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s5#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "auth-requests headers: pass server_header=False and ws=\"none\" to uvicorn.Config (__main__.py:813-814). Until then uvicorn adds 'server: uvicorn' after AuthMiddleware has run, against §5.2, and WebSocket support follows uvicorn's auto setting, against §6.2.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fault-fork-cpu-isolation (M2 paid-guard unit; followups-open.md §2): no engine code calls paid.guard.install(), so fake and dev engines don't make paid constructors raise (§5.5.2, §5.3.5). Also, settings.py:122 accepts paid_mode_<p>=live with no mode or key check: it should answer 409 refused_in_mode outside real mode and 409 key_missing without a credential.",
+      "home": "M2 (paid guard and keys)"
+    },
+    {
+      "id": "fold:s5#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "helpers-nokill: call interop.set_tool_env(helpers.tool_environment(paths)) at engine start-up, so powershell.exe, nvidia-smi.exe and explorer.exe run through interop carry §3.4's identity marks and the tool cache variables (interop.py:35-42; only tools/gpu_window.py calls it today).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "server-shim 1 (gap; followups-open.md:64): export the engine's install home (for example VOXPOP_HOME) to every host. Otherwise the model server of an engine started with --home alone gets <app home>/envs/<key>/bin on PATH (server_shim.py:223-230).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Not an erratum (found while re-checking): §5.3.5 says dev mode is logged at start-up as 'running WITHOUT authentication (dev mode)', but no engine code logs that line; only 'mode dev' appears in the first log line (__main__.py:434-436). Log it once when args.dev_no_auth. The review step should confirm.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Not an erratum: VP_ERROR messages never go through redact_text (__main__.py:868, :877; format_line :83-91 doesn't redact), though §5.4.4 item 2 names VP_ERROR. The risk is low (VoxPop's own text); the fix is one call in emit or at the two call sites.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Not an erratum: lines logged before §4.5 step 4 (for example main()'s 'Unexpected start-up failure' traceback for an early failure, __main__.py:880) use configure_logging(None)'s plain formatter, not the redacting one, which arrives at :430. No secret is registered by then, so only the patterns are missed.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s5#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Not an erratum (M2 keystore unit): credentials.key_file_state catches only FileNotFoundError from keys.json's lstat (credentials.py:58-61). If the engine's user can't search secrets/ (mode 0600 or 0640), PermissionError escapes. It should answer insecure when the folder's mode or owner is wrong, and unreadable otherwise.",
+      "home": "M2 (paid guard and keys)"
+    },
+    {
+      "id": "fold:s5#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Optional test addition: a mixed-case, padded and empty Sec-Fetch-Site in test_auth_requests.py:96-110 (§5.2 check 3).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Shutdown 503 covers the hung-choice route: app.py:246-249 refuses POST /api/v1/hosts/{host_key}/decision once stopping, so the launcher's quit-chain 'Stop it' (VoxPop.cs:3186-3189, :3253-3258) is refused; §4.6 step 1 and now §6.2 keep it working until step 5.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s6-s7#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Engine.request_shutdown closes the event bus at once (app.py:439; test_events_stream.py:250-265 expects that); §4.6 step 1, §6.2, §7.1 and §7.3 keep streams open until step 5, where serve already closes them (__main__.py:840).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "views.alert_view (views.py:43, :497-502) drops kind and tray, so GET /api/v1/admin/status (routes/admin.py:153) never serves them; the launcher ignores tray and decides by its own poll (VoxPop.cs:4798-4831); the UI never raises a Chrome notification (notifyDesktop in ui/src/lib/notify.ts has no caller).",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s6-s7#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Nothing raises a card_shared:<req id> alert after 15 minutes: the key exists (evidence.py:1338) but no notifier escalates the arbiter's card_shared notice (arbiter.py:819-823).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "GpuStatus wiring: routes/gpu.py:76-81 passes only fake per host and a fixed NQ object, so hosts' env_key and bound_s, device.name and nq.judge_id are always null and nq.host_state always 'absent'.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "StateView.work (routes/state.py:86) is built without the queue pause or GPU lane, so GET /api/v1/state and every hello say paused:false while the queue is paused (GET /api/v1/queue is right).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Notices raised before VP_READY reach no client: recovery's restart_recovery notice (recovery.py:354-361, at start-up step 12) and the start-up gpu_paused notices (wiring.py:308-311); §13.5.2 step 7 expects the recovery notice to be seen.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Booth UI limit is the model's max_chars, 1,000 (BoothPreview.tsx:183), but the engine refuses over 350; EngineView exposes no safe call length (capabilities is null in M0).",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:s6-s7#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "TakeView.audio_state reads 'present' for file_state 'purging' (views.py:279) while the audio route answers 404 for it.",
+      "home": "M1b (with the purge)"
+    },
+    {
+      "id": "fold:s6-s7#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "An M0 Booth take's recipe records no voice (scheduler.py:878-887 passes no provider_voice_id), so TakeView.voice is null; record the 'default' preset.",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:s6-s7#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "§6.17 test 1 says every route; test_openapi.py:45-66 samples 7 GET routes and 4 errors.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Views are built from the database per change (wiring.py:405-440, :535-547) against §7.4's rule; an in-memory path is needed before M1b's chapter renders (owner review flagged).",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s6-s7#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "last_user_action is never recorded or passed to wire_gpu (wiring.py:707-717), so a live engine always counts as unattended and B2 trips at the second incident (engine-wiring 14, fault-cuda-incident 3).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "guard/decisions accepts and stores app 'unknown' (routes/gpu.py:143), which §10.8.6 never remembers, and no route reaches arbiter.proceed_once.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The chip and tooltip inputs cover only stopping, pause, lines waiting, lease wait and rendering (routes/admin.py:146-156, routes/state.py:45-78); hung, wedged, incident, breaker and the other rows never show.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s6-s7#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "uvicorn.Config (__main__.py:813-814) sets neither ws='none' nor server_header=False, against §6.2 and §5.2.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#17",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Drop health_token from VP_READY (__main__.py:538): GET /api/health serves only launch_token.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#18",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Register vram_headroom_mb and ram_headroom_mb (raise-only) and reduce_motion in settings.py; the engine should also report paths, schema_version, weights and the lease directory (admission, db-settings, ui-settings).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s6-s7#19",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "paid_mode_*: live is accepted (settings.py:122) and paid.guard.install() is never called (fault-fork-cpu-isolation).",
+      "home": "M2 (paid guard and keys)"
+    },
+    {
+      "id": "fold:s6-s7#20",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Delete the dead LyreBird qc() and its local types from ui/mock/audio.ts.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s6-s7#21",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Mismatches no erratum records, for the owner to settle (spec or code): §6.3 details of param_not_supported (built {field, param}), engine_unavailable (built {engine_key} only) and too_many_streams (built {}); work_item events are also published for changes that aren't state changes (wiring.py:405-413).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu_worker: put the adapter's `engine` block into tts.generate's `done` (TtsHost._generate, gpu_worker.py:615-655, and protocol.DONE_FIELDS); §8.9.3 then gains an `engine` row (object or null). Covers backend-chatterbox 1b, window1-steps 16, w1-golden 4 and w1-parity-smoke 2.",
+      "home": "M1 maintenance (before M1b's renders)"
+    },
+    {
+      "id": "fold:s8#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu_worker.build_ready: copy the adapter's `patch_set` and `adapter_version` into `ready` (gpu_worker.py:719-737); real takes record patch_set null until then (backend-chatterbox 2b). §8.5 then gains both rows.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu_worker TtsHost._load: clear the failed load's `__context__` and traceback frames so free_memory can free the tensors after an oom (gpu_worker.py:549-559; backend-chatterbox 8).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Optional: gpu_worker could report device memory after the CUDA context in `load` (w1-parity-smoke 1).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "registry: point DEFAULT_CAPABILITIES_DIR at Path(__file__).resolve().parent / 'capabilities' and ship the JSON with the package (registry.py:411). Until then the engine serves §15.8's provisional facts (registry D6, w1-decide 1a).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "registry: ModelInfo.progress holds call names. SPEC now states that meaning, so switching to command names is optional (protocol-messages). chatterbox-mtl-v2 still declares progress `synthesize` and cancel `step`, though V2 reports no progress and cancels only between calls (backend-chatterbox 14).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "nq_worker: register __main__ as voxpop_engine.nq_worker, or move AsrAdapter into backends/__init__.py; drop the shim at faster_whisper.py:61-73; add a real-mode subprocess test (backend-faster-whisper 14).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "worker_client.engine_code_sha256() should be called at engine start-up, so code edited after start is refused (worker-client; followups-open.md:63).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "server_shim/hostenv: export the engine's install home (VOXPOP_HOME) to every host; a server of an engine started with only --home gets <app home>/envs/<key>/bin on PATH (server-shim 1 gap).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lifecycle._classify: identify model servers by the VOXPOP_OWNER_HOST marker plus argv[0] under envs/<key>/, not /proc/<pid>/exe (server-shim 10).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "code_sha256 doesn't cover server_shim's own imports (hostenv.py, config.py, credentials.py): add them to WORKER_MODULES and §8.15, or exclude them on purpose (followups-open.md:64).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "arbiter/worker_client: when a host had to wait (`lease waiting` before `acquired`), adopt its section and release after the terminal event; today the lease stays held until that OFD's next engine section (protocol-loop follow-up; reached only by tests playing the engine).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "scheduler: pass the worker's done['rtf'] to the NQ check (scheduler.py:945-979). nq.py now stores wall time over duration, model load included (nq-gate 16).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db.py: record config.VERSION in migrations.app_version instead of the constant '0.0.0' (db-schema).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fake_tts._hang still leaves SIGTERM at SIG_IGN. The adapter restores it (gpu_worker.py:348-361), so this is only a tidy-up (fake-tts-faults).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s8#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Consider: the arbiter now sends `load` only when the pool's loaded set lacks the model, and there is no not_loaded recovery, so a stale loaded set fails the request (arbiter-core; owner to review).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:s9#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-files / config-roots: config.real_roots builds the real lease from $HOME (config.py:92-108) while the real-mode LeaseClient accepts only the password database's directory (lease.py:138-142, 918-922), so a $HOME unlike pw_dir fails start-up; take the real lease root from the password database.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "pipeline-flow §9.5.2 and fake-tts-faults oom: build_request puts load faults on tts.generate (scheduler.py:810-814) and drops prepare faults, while the fake TTS's generate fires only at: generate faults (fake_tts.py:570, 590), so cuda@load and oom@load never fire through the engine (followups-open.md §2).",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fake-tts-faults hang: fake_tts._hang sets SIGTERM to SIG_IGN and never restores it (fake_tts.py:469-477); the host restores it (gpu_worker.py:348-361), but the fake's own restore is still open.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "worker-orphans 6: a bare {{fault:asr_hang}} writes hang_s null (fake_tts.py:291), which fake_asr.py:65-66 reads as no hang; add a hang flag, or treat a recorded bare asr_hang as for ever.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fake-device §9.6.5: fake hosts refuse an invalid VOXPOP_FAKE_TIME_SCALE (bad_environment), but the engine and worker client fall back to 1.0 (wiring.py:603-607, host_pool.py:438-442, worker_client.py:133-139); possibly refuse there too.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "test-isolation: the engine never installs the paid guard in fake or dev mode (followups-open.md:47), though §5.5.2 says it is installed before the first request.",
+      "home": "M2 (paid guard and keys)"
+    },
+    {
+      "id": "fold:s9#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-nq-probe 1b: no T1 check decodes a real FLAC through backends/faster_whisper.judge_audio; add an nq self-check row, and §9.7.2 gains it then.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-parity-smoke 6 (owner to review): tests_gpu/conftest.py:64-66 real_app_home() lacks .expanduser(), so without VOXPOP_HOME the T2 smoke tests are not_run.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s9#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu-readings 10: engine/tests/fixtures/gpu/*.json are written in nvidia-smi's formats, not recorded; add real recordings from a GPU window (T2).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s9#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fault-foreign-holder flake: engine/tests/test_host_pool.py:144, 147 (Sampler.scan) index past an argv ending in --home or --host; add a bounds check.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-files C10: neither engine/tests/conftest.py nor the engine arms lease.forbid_real_lease_dir(); arm it for every test and first thing in a fake engine, then update §9.2 and §11.3.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "e2e-slice-status 9: slice.e2e.ts:148 and status.e2e.ts:81 drop source extensions from the untracked-files check; compare exactly, as §2.6 and auth.e2e.ts do.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fault-vram-poison §9.11 #3 (owner to review): the settle's guard runs with voxpop_mb=0 (wiring.py:699), and a shared verdict ends settled with vram_unexplained (incidents.py:836-837, 918), so settle:false alone doesn't wedge (test 3 uses a 6000 MiB fake baseline); discount the reaped host's memory, or don't let an unknown-only shared verdict explain it.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s9#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-mock 6: ui/mock/server.ts:189-192 and 470-478 mark a cancelled line failed with last_error cancelled; §12.6.1 and the engine leave it pending with last_error null.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s9#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "skel-ui-e2e-mock 3: delete the dead LyreBird qc() and its local QcFlag/QcReport types in ui/mock/audio.ts:7-16, 175.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s9#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Observed, no erratum: §9.8.3 says a failing pytest keeps its root and prints the path; the vp_root fixture keeps it but prints nothing (engine/tests/conftest.py:229-237). Either print it or drop the clause.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:s10-s11#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-files: config.py:90-108 takes the real lease root from $HOME, while LeaseClient (lease.py:918-922) accepts only the password-database path, so a real engine whose $HOME differs fails to start. Use lease.resolve_lease_dir / pw_dir.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-locking: the first holder identification in a new process costs about 150 ms because lifecycle is imported lazily (lease.py:769-773). Import it up front.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-shutdown 2: request_shutdown (app.py:436-454) never sets Engine.stdin_eof, so stdin EOF never shortens a drain. Set it, and test through the real lifeline.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "launcher-quit: VoxPop.cs:3182-3190 posts only 'stop'. Also send {decision: keep_waiting}.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s10-s11#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "server-shim 10: lifecycle.py:260-266 labels a uv-venv Python server 'helper'. Classify by VOXPOP_OWNER_HOST plus argv[0] under <install home>/envs/<key>/.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "arbiter-lane: the served GPU status never reads /proc for the lease (wiring.py:342-347, routes/gpu.py:76). Pass LeaseClient.read_state(), run in a thread.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "arbiter-hosts: the oom retry re-sends the same req_id, which the host refuses (arbiter.py:2114-2122). Set entry.retry_id and fix tests/test_arbiter.py:1066; followups-open.md:169 wrongly says this is closed.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "admission: delete the unused gpu.vram_check (gpu.py:696-731) and its test.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "protocol-loop: a lease a host took by itself stays held until that OFD's next engine section (arbiter.py:1789-1799). Treat the host's acquired as a section and release it after the terminal event.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "guard: nothing pauses the lane on lyrebird_sharing == mismatch (only the notice goes out). The arbiter should pause it with lease_problem.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-golden 7: the guard could read Windows' per-PID GPU counters for an allowed foreign process. This is a design proposal for the guard's owner.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s10-s11#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "window runner (w2-spike-zonos3-cuda 8, w2-spike-chatterbox-v3 1, w2-wrapup 1): window_key compares only (date, part), so a same-day window's baseline is skipped (tools/gpu_window.py:356-360, 530-545); and the D11 fallback ignores unlisted compute apps. Compare (date, n, part) and refuse the fallback when a non-VoxPop compute app is listed.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s10-s11#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "routes-gpu: guard/decisions accepts and stores 'unknown' (routes/gpu.py:143), no route reaches arbiter.proceed_once, and wiring.notice drops the card notice's buttons and req_id (wiring.py:503-521).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-preflight-baseline 1: treating an unlisted compute-only context as 'unknown' (at least before a baseline exists) would need a new §10.8.4 rule; the owner's call.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s10-s11#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-preflight-baseline 7: extending chapterstream-whisper to match 'uvicorn main:app' needs the working folder or the port-8000 listener; the owner's call.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s10-s11#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-preflight-baseline 9: measure the idle baseline again on a truly idle card (run --only idle_baseline).",
+      "home": "owner (operational)"
+    },
+    {
+      "id": "fold:s10-s11#17",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "arbiter-lane: remove the unwired covers() hook, or keep it test-only (arbiter.py:1048, 1948-1950).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#18",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w1-nq-probe 5b: whether a configuration fault such as 'no CUDA-capable device is detected' should be a start-up failure rather than a device incident; the owner's call.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#19",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fault-vram-poison: the settle's guard runs with voxpop_mb=0, so leaked VRAM reads as foreign and settles as vram_unexplained instead of wedging (wiring.py:699). Discount the stopped hosts' host_mb.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#20",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-wiring 14 / fault-cuda-incident 3: last_user_action_at is never recorded (wiring.py:707-717), so B2 always counts as unattended. Record it for state-changing routes.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#21",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "incidents-settle: incident and sleep settles never reach the lease log (no on_result at wiring.py:698-700). Wire VramSettle(on_result=...).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#22",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-wiring 7 / evidence-trail / incidents-settle: nothing stores gpu.versions, so versions_changed never fires and the baseline's stale mark is never written; gpu.idle_baseline, gpu.versions and gpu.wedged_at aren't registered keys. Register them as internal read-only keys and store the version record at start.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#23",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "evidence-trail: trail.versions() is called without envs or sysmem_fallback (wiring.py:658). Pass each environment's self-check versions and the baseline's sysmem reading.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#24",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fault-cuda-incident 4: a requeued request loses its place because it is resubmitted without its original enqueued_at (arbiter.py:1148-1150). Resubmit with the original enqueued_at.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#25",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "take-writer: the recipe's runtime is never passed the version record (scheduler.py:878-887), so a take's cuda, cudnn, driver and gpu are always null.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#26",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu-readings 10: replace the hand-written nvidia-smi fixtures with real recordings from a GPU window.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s10-s11#27",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db-settings: register vram_headroom_mb and ram_headroom_mb with a raise-only check, and build Admission from them.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#28",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-files C2: replace fixtures/lease/sister_*.json with bytes written by the patched gpu_lease.py.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#29",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lease-files C10: arm lease.forbid_real_lease_dir() in conftest for every test and first thing in a fake engine.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#30",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lb-patch-diff: add '*.diff text eol=lf' to .gitattributes, then list .diff as LF in §1.8.8.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#31",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "lb-patch-lease: the patch tool's throwaway environment and uv's cache live in ~/.cache (tools/lyrebird_patch.sh:60). Move them under VoxPop's own places.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#32",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Seen while folding: LeaseClient.run_checks() runs only at start (wiring.py:616), so a lease_problem pause lasts until restart. Re-run the checks on resume.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#33",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Seen while folding: SpillWatch is never built, so M0 raises no possible_vram_spill. Wire it to each generation's RTF.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#34",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Seen while folding: long waits are checked only on waiting/holder lease events (wiring.py:447-464), so a wait behind one unchanged holder raises no lease_wait_long. Check on a timer.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#35",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Seen while folding: the oom pause's gpu_paused goes out as a plain notice, not an alert (arbiter.py:2126-2127 into wiring.notice). Raise it through board.notify.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s10-s11#36",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Seen while folding: nothing raises the card_shared:<req id> alert at 15 minutes. Raise it from the arbiter's waiting_card episode.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s12#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "backend-chatterbox 2b: gpu_worker.build_ready (gpu_worker.py:719-737) drops the adapter's patch_set and adapter_version, so real takes record patch_set null. Pass both through, and list them in §8.5's ready table.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "take-writer runtime: the scheduler's take-writer context (scheduler.py:878-887) passes no runtime record, so recipe runtime cuda/cudnn/driver/gpu are always null and a driver change starts no new recipe. Pass §10's version record (evidence.version_record).",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "e2e-slice-status 1d: the Booth preset {\"preset\": \"default\"} isn't recorded in the recipe's provider_voice_id, so TakeView.voice is null. Pass the preset name to the take writer.",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:s12#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db-records judges: records.check_judge (records.py:28, 128-133) checks only model_key, model_rev, compute_type and device. Apply §16.3's rules there, as nq.judge_record already does.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-mock 6: ui/mock/server.ts:189-197 and 470-478 set a cancelled line to failed with last_error cancelled. Per §12.6.1 it should stay pending with last_error null.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s12#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-booth: BoothPreview.tsx:36-50 statusOf should map §12.6.2's dispatched (Performing, or Checking for a check item) and quarantined (Failed with its reason).",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:s12#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "recovery step 1: add `adopted` to states.TAKE_COLUMNS (states.py:194) and drop the recovery._adopted_column shim (recovery.py:156-167).",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-wiring 7, evidence-trail and incidents-settle: settings.get_settings logs 'unknown key' for every gpu.* row (settings.py:157-159). Skip them silently, or move them to properties (owner's choice). Also store the gpu.versions record at start: nothing writes it, so versions_changed never fires.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db-schema app_version: migrations.app_version records db.APP_VERSION \"0.0.0\" (db.py:26). It should record config.VERSION.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db-core step 9: nothing writes the last_open or created_version properties, so SQLite's version isn't recorded at each open, and the Booth is created at the first Perform (scheduler.py:782), not at open. §12.2 step 9 and §12.10.1's Booth test require both.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "fixture-db 1: dbcheck's ids_times reports perf_stats.voice_id '' (the 'any voice' sentinel) as a bad id. Skip it in dbcheck.py, then drop the filter in tests/test_db_upgrade.py:29-34.",
+      "home": "M1 exit (with tools/db_upgrade_check.py)"
+    },
+    {
+      "id": "fold:s12#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-settings: register reduce_motion (bool, default false) in settings.py's registry, as §18.9.3 defines it.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s12#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "admission spill (from the §10.7.6 item): admission.possible_spill and SpillWatch have no caller, so M0 never raises the 'possible VRAM spill' flag even though rtf is recorded. Wire them in.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s13#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Wire disk.DiskMonitor into the engine. Nothing outside disk.py builds one, so the scheduler never calls DiskStatus.admits, the stop level never holds an item back, and Flow builds the TakeWriter with disk=None (scheduler.py:708-709), so the floor wait never happens. There is also no 60 s reading, no low notice and no chip figure. Backups and the NQ word-rows writer don't check the floor either. This isn't in followups-open.md.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s13#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "library-paths 4: library._fsync_dir (library.py:342-353) and nq._fsync_dir (nq.py:505-515) ignore every fsync failure, ext4 included. Ignore them only under /mnt/<drive>, and treat them as write failures on ext4.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s13#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "recovery: add `adopted` to states.TAKE_COLUMNS (states.py:194-198) and drop the recovery._adopted_column shim (recovery.py:156-167). Already open.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s13#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Make library._fsync_file, _link_no_clobber and _fsync_dir public, and have nq.py use them instead of its own copies (nq.py:486-515). Already open.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s13#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine-startup 3: read the stored library before the database opens. A library known only from the stored setting means the database opens with no backups folder (__main__.py:461-462), so the first schema change's premigrate backup would fail with db. Already open.",
+      "home": "M1 maintenance (database; before M1's first migration)"
+    },
+    {
+      "id": "fold:s13#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "db-states 6, for the M1b mirror unit: states._queue_item gives the mirror item paid = 1 and copies the generate item's priority (states.py:217-227, 275-277). §13.5.2 step 2 would then hold an interrupted mirror item as check_before_resend, which is meant for paid sends, and §13.6 wants the item below everything you're waiting on.",
+      "home": "M1b (before the io runner)"
+    },
+    {
+      "id": "fold:s13#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Minor: a premigrate backup's temporary copy left in <app home>/db/ by a crash is never removed, because start-up empties only tmp/.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:s13#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Minor: a database error while registering a take intent (takes.py:171, 354-363) isn't caught by the writer. The scheduler fails the item with internal_error, and the .part stays until the next start-up's sweep.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s13#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Minor: audio.encode_take keeps the host WAV's channel count (audio.py:284-292), but §13.4.5 says takes are mono.",
+      "home": "M1b"
+    },
+    {
+      "id": "fold:s14#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "env-nq 4 / w1-preflight-baseline 10: WEIGHT_MODELS (envcheck.py:361-366) lists only nq, so chatterbox's weights (chatterbox-en, chatterbox-mtl-v2) are never verified, though §14.7's weights row covers every host env. Add chatterbox's row.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s14#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w2-env-zonos3 16: cmd_build, cmd_build_uv and cmd_clone delete only the .old-* copy they moved aside (setup-engine.sh:290-292, :507-509, :850-852). A build should warn about, or remove, an earlier envs/<env>.old-*, as build-ggml does for its own (:765-769).",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "env-control: envcheck.py:477-480 writes cuda_archs [] even for torch environments. Fill it from what check_cuda_arch reads.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "w2-spike-chatterbox-v3 2 (owner to review): at ab55923 the V3 tokenizer always builds ChineseCangjieConverter. Its hf_hub_download(cache_dir=<snapshot>) of Cangjie5_TC.json fails offline, and spacy_pkuseg downloaded a 34.6 MB model into the spike's private HOME. For M4's adapter: a pinned, hashed segmenter copy (or a zh-only segmenter), Cangjie5_TC.json passed from the snapshot, and no network for spikes and hosts.",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:s14#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "evidence-trail (owner to review): w.trail.versions() (wiring.py:658) is called without envs or sysmem_fallback, so a change in an environment's torch or CUDA goes unseen. The stamp would first need to record torch, torch_cuda and cudnn.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "voxcpm2's env.lock.json reviewed entries are {what, result} notes, not §14.4's {path, at} form. Rewriting them changes env_lock_sha256, so voxcpm2 would rebuild.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The clone lock's clone.source is the absolute /home/david/... path. setup-engine.sh:882 passes \"${CLONE_SOURCE/#$HOME/~}\", and bash expands that ~ back to $HOME (checked with bash 5.3; \\~ would keep it). Fixing it changes the committed parity lock, so the owner decides.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The engine's quick check (envs.py:64-70, :130-146) reads only name==version lines from requirements.lock.txt. voxcpm2 (torch by URL) and chatterbox-v3 (its no_deps source) would therefore read as differing from the lock, and zonos3 skips the comparison. Latent in M0. Give it envcheck's rules.",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:s14#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding, no erratum: setup-engine.sh reads JSON and checks sources with the system's python3 (setup-engine.sh:86-87 and about ten other places), where §14.2 says VoxPop runs only its own CPython builds. The owner decides whether to keep it (and say so in §14.2) or switch to \"$PY\" -I.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s14#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Found while folding, no erratum: §14.1 rule 6 and §14.5 step 1 say setup checks C:'s free space against the size estimate plus 20 GB. As built, a resolved build needs 5 GB free on $APP_HOME (setup-engine.sh:282-283), a uv_project 35 GB, build-ggml 10 GB, and a clone nothing. df on $APP_HOME measures WSL's virtual disk, not C:. The spec rule is kept.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:s15-s16#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu_worker drops the Chatterbox adapter's engine block from tts.generate's done (gpu_worker.py:615-655; protocol DONE_FIELDS has no engine), so speech_tokens, hit_token_cap, max_token_run and the patch telemetry reach only hosts.log (backend-chatterbox 1b, window1-steps 16, w1-golden 4, w1-parity-smoke 2; followups-open.md:43,45). SPEC §15.4 stays the contract; §8.9.3 then gains an engine field.",
+      "home": "M1 maintenance (before M1b's renders)"
+    },
+    {
+      "id": "fold:s15-s16#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ready doesn't carry patch_set/adapter_version (gpu_worker.build_ready ignores ready_fields() extras), so recipes' patch_set (takes.py:315) is null although §15.3 says every take records the patch version (related to backend-chatterbox 17).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "registry.py:305-313 declares progress ['synthesize'] and cancel 'step' for chatterbox-mtl-v2 too, but V2 has no P5 hook (no progress within a call, cancel only between calls, §15.4); SPEC §15.8 states [] and 'call' (backend-chatterbox 14).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "registry.DEFAULT_CAPABILITIES_DIR (registry.py:411) points at <repo>/capabilities/; D6's file is engine/voxpop_engine/capabilities/chatterbox.json, so the engine still serves 120 s / 180 s / not_run. Use Path(__file__).resolve().parent / 'capabilities' and ship the JSON with the package (registry D6, w1-decide 1a).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "No T1 check in the nq env decodes a real FLAC through judge_audio (w1-nq-probe 1b).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "A GPU-placement NQ check that errors fails its item instead of recording a not_run check; recovery re-queues checks at lane cpu (recovery.py:180-181) and a leftover cpu check isn't re-laned under gpu (pipeline-flow §16.1; followups-open.md §2).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "records.py:28 checks only model_key, model_rev, compute_type, device for a judge; §12.5.3 asks for §16.3's full list (db-records).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The check's rtf is wall time (clock started before load) ÷ duration (nq.py:613-615, scheduler.py:945-980); pass the worker's done['rtf'] and keep wall time as a fallback (nq-gate 16).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:s15-s16#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Unverified: whether ctranslate2.set_random_seed(0) makes a temperature-fallback transcript repeat within one worker process; needs a T2 check (backend-faster-whisper 15).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s15-s16#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Nothing writes label_checked into kit.json yet; the owner's after-window label check needs it (window1-steps 34).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:356-360 window_key returns (date, part), dropping the plan number, so find_baseline (:530-545) skips a same-day earlier window's idle baseline (20261216-w2 skipped w1's); Machine.baseline isn't wired to gpu.idle_baseline (w2-spike-chatterbox-v3 1, w2-wrapup 1).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:759-795 check_card's D11 fallback counts only apps from §10.8.5's table, so an unknown compute-only context (RoboStock's pytest) passes; guard.py:551/:601 collect unmatched_compute that judge never uses. A stricter fallback needs a §10.8.4 rule, the owner's call (w2-spike-zonos3-cuda 8, w1-preflight-baseline 1).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:4483-4490 wrap_up drafts note-draft.md while its own state is running, so the note says '1 running' (w1-nq-probe 9).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:3562-3572 and :4229-4234: golden_b's cpu_judge reports pass with nothing transcribed (w1-golden 2); it should be fail or not_measurable with the reason.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:4148/:4162: golden_a records the end-of-run VmHWM as rss_hwm_mb (the last call's peak), not the load reply's rss_peak_mb (w1-golden 6).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:4628, :4956-5007: cache listings stop at 200,000 entries, so a leak past the cap isn't seen; compare without the cap or fall back to an mtime scan when truncated (w2-spike-voxcpm2 3).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:6235-6258: judge finalises only spikes/<record>.json, not <step>/spike.json or step.json's measurements, so report printed provisional: True (w2-wrapup 2a).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine/voxpop_engine/gpu_worker.py:644-655 drops the adapter's engine block from tts.generate's done (protocol.py:142-145 DONE_FIELDS lacks engine), so patch telemetry, hit_token_cap and speech_tokens are null (window1-steps 16, w1-parity-smoke 2, w1-golden 4).",
+      "home": "M1 maintenance (before M1b's renders)"
+    },
+    {
+      "id": "fold:s17#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "gpu_worker's load reports no device reading after the CUDA context, so parity_smoke's device_after_context_mb is null (w1-parity-smoke 1).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine/voxpop_engine/registry.py:411 DEFAULT_CAPABILITIES_DIR points at <repo>/capabilities/ (missing); should be Path(__file__).resolve().parent / 'capabilities', with the JSON shipped in the package, so the engine reads window 1's measured manifest (registry D6, w1-decide 1a).",
+      "home": "M1 maintenance (before M1a offers params)"
+    },
+    {
+      "id": "fold:s17#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine/voxpop_engine/envcheck.py:362-366 WEIGHT_MODELS lists only nq, so chatterbox's full check re-hashes no weights (w1-preflight-baseline 10).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "engine/voxpop_engine/evidence.py:1904-1907 EvidenceTrail.versions is called without envs and sysmem_fallback (wiring.py:658); feed it the stamps' check records and the newest machine baseline's sysmem token (evidence-trail).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:s17#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Nothing writes label_checked into kit.json yet; the owner's H label check needs a writer (window1-steps 34).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "tools/gpu_window.py:952-964 makes any cuda error a DeviceIncident(cuda_error), even 'no CUDA-capable device' before a context exists; changes only if the owner adopts 'a host start-up failure', together with §10.9.1 (w1-nq-probe 5b).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:s17#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "M4 chatterbox-v3 adapter: at the pin MTLTokenizer fetches Cangjie5_TC.json and a spacy_pkuseg model into the private HOME; pin a hashed segmenter copy, pass Cangjie5_TC.json from the snapshot, run spike/host processes with no network (w2-spike-chatterbox-v3 2).",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:s17#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "M4: tools/spike/spike_qwen3tts.py:208-216 context_mb can floor at 0 because memory_reserved() is read after generation; measure with mem_get_info deltas or use device_delta_mb (w2-spike-qwen3tts 4).",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:s17#17",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Operational: re-measure the idle baseline on a truly idle card (--only idle_baseline in a window whose preflight passed) (w1-preflight-baseline 9, w1-nq-probe 4); link docs/research/2026-12-16-gpu-window-2-request.md from STATUS.md (w2-spike-chatterbox-v3 5).",
+      "home": "owner (operational)"
+    },
+    {
+      "id": "fold:s18#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Mount shell/SettingsDrawer.tsx in App.tsx in place of the placeholder Drawer (App.tsx:75-77). Until it is mounted, the app never applies the stored reduce_motion (ui-shell; owner review).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Feed every M0 row of §18.8.3 in routes/state.py chip_view and in the admin tooltip (routes/admin.py:146-156). The missing rows are wedged, hung, incident, breaker, checker_down, sleep, after_sleep, foreign, memory, loading, unloading and checking, plus row 11 for restart_recovery and <check>_failed. Today only rows 1, 10, 11, 12, 17 and 20 can show. Row 14 should then carry admission's message and detail: chip.py:285-291 has only the start sentence and rounds the shortfall half up (e2e-slice-sta",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Mirror reduced motion (the OS prefers-reduced-motion or the setting) onto <html data-motion=\"reduce\"\\|\"full\"> from the app shell at start-up. Today state/ui.ts:27-33 applyMotion removes the attribute instead of setting \"full\", and nothing reads the OS preference. Also register reduce_motion (bool, default false) in settings.py (skel-ui-state, ui-tokens, ui-settings).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The engine should report paths, schema_version, weights_missing and the lease directory in the state and engine views. Also add Settings › About's \"Third-party notices\" Modal with the bundled THIRD_PARTY_NOTICES text (ui-settings).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "BoothPreview.statusOf (BoothPreview.tsx:36-50) should map §12.6.2's states: dispatched → Performing (Checking for a check item), quarantined → Failed with its reason. The gallery's fixture work items (running, checking; gallery/fixtures.ts:280-290) should change to match (ui-booth).",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:s18#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui/mock/shoot.ts: after Perform, wait for [data-take-id]:not([data-take-id=\"\"]) instead of [data-take-card], [data-take-row] (shoot.ts:369); today that step times out. Record each absent §4.13 icon frame size as missing, and run make_icon.py --frames first (shoot.ts:456-463) (ui-shooter 2, 4).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui/tests/chip.test.ts should run every kind in format_vectors.json; today it runs only about, eta and for. The UI's gb() (lib/chip.ts, which rounds with toFixed) and its {app} labels (no 24-character cut) must then match the engine (chip-engine 2, found while folding).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Review keys for M1c: rename KEY_MAP's review actions (lib/keyboard.ts:41-51) to PLAN §4.3's: J/K next/previous flag, X mark an issue at the playhead, C circle, A A/B, P pickup (ui-keyboard 1).",
+      "home": "M1c"
+    },
+    {
+      "id": "fold:s18#9",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Kit tidy-ups: Button should import Progress's Spinner and drop its own copy (Button.tsx:60-61). Slider's reset button should use the reset icon (Slider.tsx:50). ChipDot's vp-chip-pulse keyframes should move into index.css's component layer (ChipPopover.tsx:39-50). Drop the undefined vp-btn class (LoadFailed.tsx:18, MessageLog.tsx:26) and the unused useUi.logOpen (kit-buttons-fields 2, kit-choices-overlays, ui-chip 4, skel-ui-state, ui-shell).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#10",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Gallery: section 04 should show the chip's real dot instead of the g-dot demo (Gallery.tsx:48-53). The spend Meter needs a unit or format prop, because Meter always writes GB, and §18.8.6's fills (ink-2, amber from 80%, fail at 100%; never teal). Mounting BoothPreview installs its global shortcuts on the gallery page (ui-gallery, ui-gallery-shell).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#11",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "make_icon.py --frames writes and reports voxpop-256.png twice (make_icon.py:428-431). Add '*.svg text eol=lf' to .gitattributes (icon-mark).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#12",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "The chip popover's Last incident block shows the time and the incident's id, not the engine and kind (ChipPopover.tsx:274-296; IncidentView has engine_key and summary) (ui-chip 3, found while folding).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#13",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): the e2e suites don't check that the fonts load, Esc and focus return, that typing never triggers Space or J/K, data-motion, one primary button per screen, or the host_hung and gpu_wedged chips (§18.4 Tests, §18.12).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#14",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): ui/mock/server.ts sends no chip at all, so the app under the mock always shows \"Ready\". §18.8.8 says the mock reads chip-fixtures.json.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#15",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): gallery overlays (§18.11.1). Section 13 has only the buttons, section 16 only the laid-out panels, and section 20's Details opens only from its button, so the pack shows no Modal, ConfirmDialog, popover menu or Details panel.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#16",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): shoot.ts runs VoxPop.exe --render-splash <out>\\splash (shoot.ts:468-473), so the splash PNGs land in splash\\ rather than <out> as §18.11.3 step 6 says.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:s18#17",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): the stop_hung confirmation's title is \"Stop {host_key}?\" (ChipPopover.tsx:119), not the engine's display name (§18.8.5).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:s18#18",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Noticed (no erratum): there is no openSettings(section). The popover's \"GPU settings\" calls setSettingsOpen(true) (ChipPopover.tsx:349), so the drawer opens at the top with Advanced closed (§18.8.6, §18.9.1). The drawer already shows the M1 \"Not yet piloted\" badge (SettingsDrawer.tsx:95), Health reads \"Checking…\" while a check runs, and \"The checker runs on\" lacks \"set by the probe on {date}\" (:258).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:meta#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "admission: delete gpu.vram_check and VramCheck (engine/voxpop_engine/gpu.py:696-731) and their test (tests/test_gpu.py:428-432). Nothing calls them, and admission.py is §10.7's one implementation.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:meta#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-keyboard 1: rename M1c's Review actions in ui/src/lib/keyboard.ts:41-51 to PLAN §4.3's keys (nextFlag/prevFlag, markIssue, circle, abCompare, pickup).",
+      "home": "M1c"
+    },
+    {
+      "id": "fold:meta#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "backend-faster-whisper 14: fix the second import of `python -m voxpop_engine.nq_worker` in nq_worker.py, or move AsrAdapter to backends/__init__.py. Then drop the shim in faster_whisper.py:61-73 and add a real-mode subprocess test.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:meta#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "registry D6 / w1-decide 1a (named in §19.1's capabilities row): registry.DEFAULT_CAPABILITIES_DIR (registry.py:411) points at <repo>/capabilities/, but the measured manifest is in engine/voxpop_engine/capabilities/, so the engine never reads it.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:meta#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "code_sha256 (§8.15, §19's W note): it doesn't hash gpu.py, hostenv.py, config.py or credentials.py, which fake_device.py and server_shim.py import at module level. Nor does it hash config.py, lifecycle.py or envcheck.py, imported inside functions. List them, or leave them out on purpose.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:meta#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "ui-shell: mount SettingsDrawer in App.tsx in place of the placeholder drawer (App.tsx:75-77). As built it is mounted only in the gallery.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:meta#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "backends/faster_whisper.py:261 reads nvidia-smi with subprocess.run(..., timeout=10), which SIGKILLs on a timeout and breaks §3.3 (§20.1 question 4; found by fold:s2-s3).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:meta#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "A stray, untracked engine/~/.local/share/voxpop/engine.lock sits in the repo, left by tests_gpu/conftest.py not expanding '~' (w1-parity-smoke 6).",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:check:s13:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: the restart_recovery notice is published at start-up step 12, before any event loop has served a stream, so EventBus.publish drops it (events.py:152-154; __main__.py:484-486). Nothing reads engine.parts['recovery_report'], so only the queue's paused_reason shows restart_recovery. The daily_backup_failed notice is published just after VP_READY and probably reaches no stream either.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:check:s13:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: if nq.record_check's apply transaction raises (nq.py:574-575), it leaves the placed word-rows file and its intent. The check item fails with internal_error, and only the next start-up's recovery removes the file and intent. §13.4.4's failure rule, which I kept as the contract, says they are deleted at once, as the take writer does in step 7. This and the folder's follow-up 8 (a database error while registering the take intent leaves the .part) are the two places the code brea",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:check:s13:open#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up (minor): after a name clash in take-writer step 6, _cleanup deletes the file that already held the name (takes.py:173-174, 180-181, 365-371). That breaks §13.4.1's never-overwrite rule. Fresh 64-bit take ids make it unreachable, but the writer should delete only what it placed.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:check:s12:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: every recipe's `params` includes `seed`. takes._recipe takes the host's params_resolved, which §8.6 fills with the seed (takes.py:309-311). §12.5.2 says params never hold the seed, and PLAN §5.2 item 1 says recipes are shared, but the M0 fixture has 4 takes and 4 recipes, each with its own seed in params. Fix: drop the seed (and any fault) from params in the take writer.",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:check:s12:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: §12.2 says {backups} in the open-sequence messages is a Windows path. The engine never passes backups_display, so the WSL path is shown (db.py:108, __main__.py:460-461).",
+      "home": "M1 maintenance (database; with M1's first migration)"
+    },
+    {
+      "id": "fold:check:s15-s16:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up 11: nothing produces the not_run reason `unreadable`. The engine should check the take file before dispatching the check and record `unreadable` (nq-gate 6).",
+      "home": "M1 maintenance (NQ and parity)"
+    },
+    {
+      "id": "fold:check:s6-s7:cross_section#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: long-wait notices — 10.10.4, 10.11 — check_wait runs only on the lease wait's 'waiting' and 'holder' events (wiring.py:457-462). Those come at the wait's start and when the holder changes (lease.py:1480-1499), so behind one holder no lease_wait_long notice or alert comes. Add a test of a long wait behind one holder.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:check:s8:open#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Code follow-up found by the check: arbiter._oom_step should send the retry as self._retry_id(r.id), as the voice retry does, and test_arbiter.py:1066 must be updated. followups-open.md:169 lists this as closed, but it isn't.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s8:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Code follow-up: code_sha256 coverage. Either add gpu.py, hostenv.py, config.py, credentials.py, lifecycle.py and envcheck.py to WORKER_MODULES and §8.15, or exclude them on purpose. This widens the folder's server_shim row.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:check:s5:open#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up A (low risk): some code cuts text before redacting it, against §5.4.4 item 2. tools/gpu_window.py log_tail (:5049-5053, text[-600:] then redact_text) and cuda_marker (:5056-5063, [:300] then redact_text) do this, and so does the incident note's text_excerpt, cut to 80 characters (incidents.py:248-254, evidence.py:1568-1569) before _save redacts the record (:1719). The fix is to redact first.",
+      "home": "before the next GPU window (window tools)"
+    },
+    {
+      "id": "fold:check:s5:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up B (M2 keystore unit): credentials.key_file_state accepts {\"schema\": true} and {\"schema\": 1.0} as ok, because it tests data.get('schema') != 1 (credentials.py:76). It should require an integer.",
+      "home": "M2 (paid guard and keys)"
+    },
+    {
+      "id": "fold:check:s18:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: the Booth should count against the safe call length the engine enforces. ui/mock/data.ts:51 and gallery/fixtures.ts:125 give chatterbox-en a max_chars of 350, which differs from the real engine.",
+      "home": "M1a"
+    },
+    {
+      "id": "fold:check:s18:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: chip_view should pass the snapshot's time as now_at. Row 12's since_at should be when VoxPop began waiting (the lane's since), not the holder's since.",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:check:s18:open#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: row 12's {app} is the holder note's raw app value (routes/state.py:66, views.py:401), not §10.8.5's label, which the lane's own message uses (arbiter.holder_label, arbiter.py:793-808).",
+      "home": "M1 shell"
+    },
+    {
+      "id": "fold:check:s4:open#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Two new code follow-ups for followups-open.md: (13) use sentence case for the live splash status lines and hint, as §18.5.4 and --render-splash do; (14) keep keep-awake on during Restart engine's drain. The folder's 12 code follow-ups also stand, notably engine-shutdown 2 (stdin EOF never shortens a drain) and the 503 on the hung-choice route while stopping, which together mean a hung host during a quit can never be resolved from the launcher.",
+      "home": "M1 maintenance (launcher)"
+    },
+    {
+      "id": "fold:check:s9:open#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Code follow-up 5 corrected: the engine doesn't fall back to 1.0 on an invalid VOXPOP_FAKE_TIME_SCALE; it fails to start through evidence_for's unguarded read, with a generic message. Fix: refuse it explicitly with a message naming the variable, and drop the fallbacks that never take effect (wiring.py:603-607, host_pool.py:438-442, worker_client.py:133-139).",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:check:s9:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "Code follow-up 6 extended: the engine never calls netguard.install_from_env(); only protocol.start_host and the hosts' self-checks do (protocol.py:2512-2513, gpu_worker.py:1029-1030, nq_worker.py:988-989). §9.7.1 says the engine honours VOXPOP_NETGUARD=1 first thing, so §9.7.1 stays.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:check:s9:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up 16 (it replaces the folder's 'Observed' note): the vp_root fixture keeps a failed test's root but prints nothing (conftest.py:228-237). §9.8.3 ('prints the path') stays; print the path.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:check:s9:open#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up 17: LiveEngine never removes its /tmp/vp-live-<8 hex>/ root (live_engine.py:83, 231-232). Only test_startup.py and test_fault_isolation_guards.py remove theirs, so test_slice.py, test_worker_orphans.py, test_fault_engine_killed.py and others leave roots in /tmp. §9.8.3 ('Temporary roots are removed after a run') stays.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: start-up check 4 at a host's spawn (host_pool.py:1005 open_ofd) is caught by the arbiter as a failed ensure_ready. The request ends host_unavailable (arbiter.py:1609-1624), with no lease_problem pause and no replaced-file notice.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: after a failed start-up lease check and the owner's resume, every spawn fails host_unavailable, because no lease identity was fixed (lease.py:940-945). This extends the 're-run the checks on resume' gap.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: the arbiter's lifecycle `load` names no `evict` (arbiter.py:1651-1660), while admission counts the host's idle models as evictable_mb (wiring.py:387-392). A load admitted only by counting them gets no room made.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#4",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: context_mb is never measured; admission.host_vram_mb is always called without it (host_pool.py:524-536).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#5",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: a not_measurable Windows admission check reaches only the lease log line, not the GPU status that §10.7.3 names.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#6",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: the holder note never says guard_check while the guard runs (arbiter.py:1705-1707, 1844-1858).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#7",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: POST /api/v1/gpu/guard/check runs the guard without the lease, with voxpop_mb 0 and outside the arbiter, so the answer's guard status doesn't change (routes/gpu.py:132-139).",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s10-s11:open#8",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: the incident note's `lease` comes from arbiter.lease_status() without a /proc reading (host_pool.py:1953). One fix with the existing arbiter-lane lease-object follow-up.",
+      "home": "M1 maintenance (GPU safety, before M1b's unattended renders)"
+    },
+    {
+      "id": "fold:check:s0-s1:open#2",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: ui/e2e/harness.ts (lines 31, 36, 122, 124, 203, 295, 308, 514) and engine/tests/scenarios/test_fault_cuda_incident.py:233 hold Windows-1252 § bytes (0xA7), against §1.8.8's 'Text files are UTF-8'. ui-shell fixed five other files; nothing checks UTF-8 today.",
+      "home": "M1 maintenance (tests)"
+    },
+    {
+      "id": "fold:check:s0-s1:open#3",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up: engine/tests/helpers/roots.py:16-23 should list the real model cache (<pw_dir>/.local/share/voxpop/models, resolved). It is a link to E:\\AI Models, so a test path into it isn't caught. The engine's fake mode already refuses it (config.py:255-256).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "fold:check:s17:open#1",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "New code follow-up (the VoxCPM2 spike script, M4): tools/spike/spike_voxcpm2.py:42-43 lists 'cuda out of memory' in CUDA_FATAL, so error_kind (:110-114) reports an out-of-memory error as cuda_fatal and classify_end makes it a cuda_error device incident. §8.12.3 and §17.5 say an out-of-memory error isn't one. spike_zonos3.py already leaves such lines out, and window 2's VoxCPM2 spike never hit the case.",
+      "home": "M4 (engine spikes and their adapters)"
+    },
+    {
+      "id": "fold:check:s14:corrected#17",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "§14.4 torch/cuda_arch row (found while checking) — Added an as-built note: voxcpm2's lock has torch but a null cuda_arch, so its check never looks for sm_120. New code follow-up.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "fold:check:s14:corrected#28",
+      "source": "errata/FOLD-SUMMARY.md §3",
+      "text": "§14.9 download-models.sh bullet (an unrecorded first-run edit) — The script itself exports only PATH and VOXPOP_HOME. download_models.py sets the HF caches and clears the offline variables (download_models.py:35-51), and ignores VOXPOP_MODELS: new code follow-up.",
+      "home": "M1 maintenance (environments)"
+    },
+    {
+      "id": "review:S1,B2",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Queue the paid take's mirror item with paid = 0 and the background priority (1): states.py:275-277 gives it paid = 1, and _queue_item (states.py:217-227) copies the generate item's priority (interactive 3 for a Booth line), so an interrupted copy would be held as check_before_resend (recovery.py:245-255).",
+      "home": "M1b (before the io runner)"
+    },
+    {
+      "id": "review:S3",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Serve EngineView.models[].safe_chars (registry.capability_facts' safe_chars, else null; envs.py:224-228), then have the Booth count against it instead of max_chars (BoothPreview.tsx:182-183); the mock and gallery fixtures give chatterbox-en max_chars 350 (ui/mock/data.ts:51, gallery/fixtures.ts:125).",
+      "home": "M1a"
+    },
+    {
+      "id": "review:S4",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "List the built-in voice {\"key\": \"default\", \"label\": \"Built-in voice\"} for every engine whose default model declares default_voice true, real ones included (envs.py:229 lists it only in fake mode), so the Booth can perform with real hosts. Owner decision pending: §20.1 question 18.",
+      "home": "M1a (or M1 maintenance, if the owner wants it in the M0 Booth)"
+    },
+    {
+      "id": "review:S7",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Expand ~ in tests_gpu/conftest.py:64-66 real_app_home() (Path(...).expanduser()); without VOXPOP_HOME the T2 gate locks engine/~/.local/share/voxpop/engine.lock and can't see a running engine. Remove that committed stray file (git rm).",
+      "home": "before the next GPU window; the git rm is the owner's"
+    },
+    {
+      "id": "review:S8,B15",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Publish recovery's restart_recovery notice (recovery.py:70-86) and the daily backup's daily_backup_failed notice (__main__.py:552-554) through NoticeBoard.notice (evidence.py:1396-1404), so they carry ref, alert_key and at.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "review:S24,B6",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Feed every M0 chip row: routes/state.py:72-77 and routes/admin.py:146-152 fill only rows 1, 10, 11, 12 (not in the tooltip) and 17; rows 2-8, 13-16 and 18's ChipInputs (chip.py:121-163) are never filled. Row 11 fires only for 'restart' (routes/state.py:75-76, admin.py:150-151), not restart_recovery or <check>_failed.",
+      "home": "M1 shell (the engine's chip inputs)"
+    },
+    {
+      "id": "review:S25",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Raise lease_wait_long as an alert only for a non-interactive request (evidence.py:1147-1174 raises it for any request whose check comes at 15 min or later), and raise the oom pause's gpu_paused as an alert (arbiter.py:2126-2127; admission.py:770-777 builds it without an alert_key).",
+      "home": "M1 maintenance (GPU safety)"
+    },
+    {
+      "id": "review:S26",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Run POST /api/v1/gpu/guard/check through the arbiter under the lease (routes/gpu.py:132-139 runs a requested guard without the lease, with voxpop_mb 0, outside the arbiter), so the GpuStatus it returns carries the verdict.",
+      "home": "M1 maintenance (GPU safety)"
+    },
+    {
+      "id": "review:S29",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Leave the default fake lease directory <app home>/tmp/fake-gpu-lease/ in place in start-up recovery's tmp/ sweep (recovery.py:323-334), so a leftover fake host's lock still keeps a new fake engine out.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "review:B4",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Make dbcheck's ids_times skip perf_stats.voice_id's '' sentinel (dbcheck.py:23), then drop the filter in test_db_upgrade.py:29-34; build tools/db_upgrade_check.py (§12.10.2) and a Settings trigger for the consistency checks.",
+      "home": "M1 exit (the tool); M1 shell (the trigger)"
+    },
+    {
+      "id": "review:B5",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Make and wire a DiskMonitor (disk.py:102): pass it to the take writer (scheduler.py:708-709, wiring.py:722-723) and call DiskStatus.admits at admission, so readings, the low notice, disk_low waits and the floor wait happen.",
+      "home": "M1b (before renders)"
+    },
+    {
+      "id": "review:B7",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Build StateView.work as routes/admin._work does (routes/admin.py:191-199), with the queue's pause and the GPU lane; routes/state.py:86 calls views.work_summary(engine.db) alone, so /state and every hello read unpaused.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "review:B8",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Publish the incident event (no publisher in engine/voxpop_engine/); send a take event when the audio route marks a take missing (routes/booth.py:195-200); send work_item only on a status change (wiring.py:405-413, scheduler.py:290-301); supply admin_eta so AdminStatus.work.eta_s isn't always null (routes/admin.py:142, wiring.py:239-247).",
+      "home": "M1 maintenance (the incident event with the shell that listens)"
+    },
+    {
+      "id": "review:B11",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Give the CPU NQ worker an idle exit like §10.6.1's: HostPool.cpu_nq (host_pool.py:838-844) is outside the hosts the idle unload walks (:1603-1615, :1653), so it holds the judge's RAM until quit (:903-908).",
+      "home": "M1 maintenance (before M1b's long renders)"
+    },
+    {
+      "id": "review:B13",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "At the database open, record created_version, last_open (with the SQLite version, also logged) and, at a clean close, last_clean_shutdown_at; make the Booth at the open, not the first Perform (records.ensure_booth, scheduler.py:782); record config.VERSION in migrations.app_version (db.APP_VERSION '0.0.0', db.py:26).",
+      "home": "M1 maintenance (with M1's first migration)"
+    },
+    {
+      "id": "review:B14,S5,S6",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Pass §10's version record to the take writer (scheduler.py:878-887), copy the adapter's patch_set and adapter_version into ready (gpu_worker.py:719-737), and the adapter's engine block into done (gpu_worker.py:615-655, protocol DONE_FIELDS).",
+      "home": "M1 maintenance (before M1b's renders record recipes)"
+    },
+    {
+      "id": "review:B16",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Pass the GPU lane's queued count and eta_s to views.gpu_status_view (routes/gpu.py:77-81), so GpuStatus.lane matches WorkSummary's GPU lane.",
+      "home": "M1 shell (chip popover)"
+    },
+    {
+      "id": "review:B18",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Refuse paid_mode_* = live in fake and dev mode (409 refused_in_mode) and without a credential (409 key_missing); settings.py:116-122, :174-208 accept it in every mode.",
+      "home": "M2 (paid guard)"
+    },
+    {
+      "id": "review:B19",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Compute engine_code_sha256() during §4.5's start-up (worker_client.py:94-101; today first used at :980, the first host's ready check).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "review:B20",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Set last_user_action_at on every state-changing app-session request (§6.2's new row) and pass it to host_pool.wire_gpu (wiring.py:707-718).",
+      "home": "M1 maintenance (GPU safety)"
+    },
+    {
+      "id": "review:B21",
+      "source": "errata/FOLD-SUMMARY.md §3.3",
+      "text": "Keep the hung-choice route answering and the event streams open until §4.6 step 5 (app.py:246-249 answers 503; app.py:439 ends the streams at once), and test both.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:A1",
+      "source": "inputs/carry-list.md",
+      "text": "Voices end to end. The arbiter already takes a `prepare` step and retries as `<id>.r2` (`arbiter.py:29-30`, `:269-347`), but the flow always sends `voice_key: None` (`scheduler.py:816`), and `voice.prepare` has never run on a real reference clip (no owner kit, M0-PLAN D13).",
+      "home": "M1a"
+    },
+    {
+      "id": "carry:A2",
+      "source": "inputs/carry-list.md",
+      "text": "The Booth parts M0 left to M1a: `/preview`, renders, the circle route, presets, the waveform route's peaks (still `[min, max]` pairs, `audio.py:173-185`) and project base seeds (`seeds.new_base_seed`, `seeds.py:102`, has no caller).",
+      "home": "M1a"
+    },
+    {
+      "id": "carry:A3",
+      "source": "inputs/carry-list.md",
+      "text": "Take writer: store the adapter's `engine` block with the take, the patch version as the recipe's `patch_set`, and consider flagging `hit_token_cap` (SPEC §15.4 item 6, §12.5.2). Needs A11 first.",
+      "home": "M1a"
+    },
+    {
+      "id": "carry:A4",
+      "source": "inputs/carry-list.md",
+      "text": "Raw state words in the Booth: `statusOf` prints a state it doesn't know as the raw word, such as `dispatched` (`ui/src/screens/booth/BoothPreview.tsx:40-52`). A words table is needed.",
+      "home": "M1a"
+    },
+    {
+      "id": "carry:A5",
+      "source": "inputs/carry-list.md",
+      "text": "NQ reason words: the engine passes the circled check's first reason code as it is (`views.py:231-244`), and the Booth shows it raw as the badge's title (`BoothPreview.tsx:111`, `:145`).",
+      "home": "M1a"
+    },
+    {
+      "id": "carry:A6",
+      "source": "inputs/carry-list.md",
+      "text": "Output over full scale. Chatterbox goes over 0 dBFS often: 11 of 30 golden cells in each run, peak +1.2 dBFS; in window 2, Multilingual V3's `p01` had 117 clipped samples. The take writer already applies one gain to −0.1 dBFS (`audio.py:253-280`), and NQ turns that `encode_gain` pass into a QC flag (`nq.py:268-280`), so the first real Booth take came out `listen` for that alone (`STATUS.md:119-120`). Decide: a limiter or peak normalisation, and whether `encode_gain` alone should make a take `lis",
+      "home": "Owner decides; then M1a"
+    },
+    {
+      "id": "carry:A7",
+      "source": "inputs/carry-list.md",
+      "text": "The perf store is fed only in part. Per-take metrics are written: each finished generate folds `sec_per_char`, `rtf`, `bytes_per_s` and `vram_peak_mb` into `perf_stats` (`states.py:282-292`). `load_s`, the RAM metrics (`rss_load_peak_mb`, `rss_steady_mb`) and the lifecycle metrics are not written; nothing reads `perf_stats` (`get_perf`, `states.py:171`, is called only by tests); and `wire_gpu` gets no `CostBook` (`wiring.py:707-718`), so waits come from host bounds. Also unwired: admission's RAM",
+      "home": "M1a (a perf-store unit)"
+    },
+    {
+      "id": "carry:A8",
+      "source": "inputs/carry-list.md",
+      "text": "The status chip is fed only partly: `chip_view` fills stopping, paused, lease wait, rendering and idle. The hung-host, incident, breaker, checker, sleep, memory, foreign-app, loading and mastering rows are not fed, so in the incident test the chip said \"Ready\" while the breaker had paused the lane.",
+      "home": "M1a (engine and UI)"
+    },
+    {
+      "id": "carry:A9",
+      "source": "inputs/carry-list.md",
+      "text": "Real mode has nothing to do until voices exist. The owner found the real window \"mostly a blank screen\" (2026-12-22), and the desktop shortcut is back on `VoxPop.exe --fake`. When M1a lands, run `setup\\install.ps1` without `-Fake`; the first-run checklist and empty states offer only what's built [PLAN §15 (line 1643)].",
+      "home": "M1a (its exit step)"
+    },
+    {
+      "id": "carry:A10",
+      "source": "inputs/carry-list.md",
+      "text": "The capability manifest isn't read: `registry.DEFAULT_CAPABILITIES_DIR` is the repo root's `capabilities/` (`registry.py:411`), which doesn't exist. Window 1 wrote `engine/voxpop_engine/capabilities/chatterbox.json` (M0-PLAN D6). The engine still serves the provisional 120 s call, 180 s load and determinism `not_run` (`registry.py:420`, `:435`), not the measured 64 s, 137 s and `seed_reproducible`. Make sure the JSON ships with the package.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A11",
+      "source": "inputs/carry-list.md",
+      "text": "Provenance from the real host: `build_ready` drops the adapter's `patch_set` and `adapter_version` (`gpu_worker.py:719-738`; the adapter gives them at `backends/chatterbox.py:263-268`), so a real take's recipe has `patch_set` null (`takes.py:315`; SPEC §12.5.2). `tts.generate`'s `done` has no `engine` block (`gpu_worker.py:648-656`; SPEC §15.4 item 6), so `speech_tokens` and `hit_token_cap` survive only in the host log. Optional: device memory after the CUDA context in `load`.",
+      "home": "M1 shell unit (`gpu_worker`)"
+    },
+    {
+      "id": "carry:A12",
+      "source": "inputs/carry-list.md",
+      "text": "Unregistered internal settings: `gpu.versions`, `gpu.idle_baseline` and `gpu.wedged_at` are not in the registry (`settings.py:113-132`), so every settings read logs \"ignoring stored setting … unknown key\" (`settings.py:157-160`): 1,289 warnings in 3 minutes on 2026-12-18. Register them as internal and read-only, and warn once per key.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A13",
+      "source": "inputs/carry-list.md",
+      "text": "The version record is compared but never stored: `wiring.py:657-661` reads the setting `gpu.versions`, but nothing writes it, so a driver, WSL kernel or torch change never pauses the lane (SPEC §10.10.5).",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A14",
+      "source": "inputs/carry-list.md",
+      "text": "`last_user_action` is never recorded: `wiring.build` passes none to `wire_gpu` (`wiring.py:707-718`; the parameter is at `host_pool.py:1795`). A live engine always counts the owner as away, so breaker B2 trips at the second incident (SPEC §10.9.4). Record the last state-changing UI request and pass it in.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A15",
+      "source": "inputs/carry-list.md",
+      "text": "The Settings drawer isn't mounted: `ui/src/App.tsx:75-77` shows a placeholder, and `SettingsDrawer` (`ui/src/shell/SettingsDrawer.tsx:156`) is mounted only in the gallery. The chip's \"GPU settings\" should open Advanced > GPU. Settings > About links `/gallery.html` (`SettingsDrawer.tsx:293-296`), which the engine doesn't serve (no route in `app.py`).",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A16",
+      "source": "inputs/carry-list.md",
+      "text": "`TtsHost._load`'s failure path re-raises `from None` (`gpu_worker.py:551-559`) but keeps `__context__`, whose frames hold the failed call's tensors, so `free_memory` after `oom` can't free them. The Chatterbox adapter clears its own (`backends/chatterbox.py:321`).",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:A17",
+      "source": "inputs/carry-list.md",
+      "text": "A host start-up failure counts as a device incident. \"No CUDA-capable device\" before any context (2026-12-16, `i_82897b9925a7d5c8`) should be a start-up failure. Also \"no kernel image is available\" (an arch mismatch, not a sticky device error) is classed `cuda_fatal` by SPEC §8.12.3's markers. SPEC §10.9.1 counts any fatal `cuda` error as `cuda_error`, so SPEC changes too.",
+      "home": "Owner decides the rule; then an M1 GPU-safety maintenance unit"
+    },
+    {
+      "id": "carry:A18",
+      "source": "inputs/carry-list.md",
+      "text": "No T1 test decodes a real FLAC through `judge_audio()` (`backends/faster_whisper.py:181`) in the `nq` env. T0 never reaches PyAV, which is how the PyAV 19 clash passed every test.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:A19",
+      "source": "inputs/carry-list.md",
+      "text": "The guard ignores an unmatched compute-only context: `unmatched_compute` is collected (`guard.py:551`, `:601`, `:954`) but doesn't make the verdict busy, so an unknown app with a CUDA context (RoboStock's worker, a RoboStock test run) passes. With no idle baseline the guard says `not_measurable` and lets a new foreign compute app go by. Count such a context as `unknown`.",
+      "home": "M1 GPU-safety maintenance"
+    },
+    {
+      "id": "carry:A20",
+      "source": "inputs/carry-list.md",
+      "text": "The real-mode start was never timed: whether step 13's `nvidia-smi` queries fit the 5 s start budget. The first real start (2026-12-17) worked, but no timing is recorded.",
+      "home": "M1a (its first real-mode unit)"
+    },
+    {
+      "id": "carry:A21",
+      "source": "inputs/carry-list.md",
+      "text": "`exaggeration`: pace or style? It changes pace measurably but fails SPEC §17.7's style metrics, so it is hidden. If it counts as pace, M1a offers it. The blind A/B (about 10 minutes) is optional.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:B1",
+      "source": "inputs/carry-list.md",
+      "text": "The pre-migration backup: when the library comes from the stored setting, the database opens with `backups_dir=None` (`__main__.py:460-462`), so a migration at that open has no backup. Read the stored library before opening the database.",
+      "home": "The first M1 unit that changes the schema"
+    },
+    {
+      "id": "carry:B2",
+      "source": "inputs/carry-list.md",
+      "text": "There is no upgrade-check tool: neither `tools/db_upgrade_check.py` nor `tools/check_upgrade.py` exists (M0-PLAN E7: M1 picks the name), and `dbcheck.check_database` (`dbcheck.py:292`) has no caller. The Settings endpoint should call it too.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:B3",
+      "source": "inputs/carry-list.md",
+      "text": "dbcheck flags `perf_stats.voice_id = ''`, the \"no voice\" sentinel; `engine/tests/test_db_upgrade.py:30-34` filters that finding. Skip the sentinel, then drop the filter.",
+      "home": "With B2"
+    },
+    {
+      "id": "carry:B4",
+      "source": "inputs/carry-list.md",
+      "text": "`states.TAKE_COLUMNS` lacks `adopted` (`states.py:194-198`); recovery has a shim.",
+      "home": "M1b (storage safety)"
+    },
+    {
+      "id": "carry:B5",
+      "source": "inputs/carry-list.md",
+      "text": "Log retention: 14 days for `kernel-*.log` and `lease-*.jsonl`, and a rule for `logs/incidents/` (SPEC §10.10, §13.9). Only the hourly rolling record is pruned (`evidence.py:893-899`).",
+      "home": "M1b (storage safety, with the purge)"
+    },
+    {
+      "id": "carry:B6",
+      "source": "inputs/carry-list.md",
+      "text": "The 30 % parity slowdown while the CPU judge runs: run B's RTF rose from 0.73 to 0.96 with the judge working beside it, and the judge ran at RTF 1.05 under load. M1's scheduler should allow for it.",
+      "home": "M1b (the render queue)"
+    },
+    {
+      "id": "carry:B7",
+      "source": "inputs/carry-list.md",
+      "text": "M1b parts deferred by design: `cancel_run` (the chip offers it, `chip.py:200`, but there's no route), an in-memory event path for chapter renders, keeping chapter takes away from `booth` subscribers, the `run_finished` and `overnight` alerts (titles only, `evidence.py:168-169`), and step 8's reconcile.",
+      "home": "M1b"
+    },
+    {
+      "id": "carry:B8",
+      "source": "inputs/carry-list.md",
+      "text": "M1 parts deferred by design: backups on approval, on restore and by hand, with the release version; the circle and new-text-revision transactions must call `recompute_segment_state_cx` (the NQ-result one already does, `nq.py:467`). The queue's pause and resume routes exist (`routes/booth.py:337-342`); cancelling a run is B7's `cancel_run`.",
+      "home": "M1b and M1c"
+    },
+    {
+      "id": "carry:B9",
+      "source": "inputs/carry-list.md",
+      "text": "`config.Paths.library_dir` and `Paths.ensure()` still use LyreBird's `Library/` folder (`config.py:183-198`); only tests call `ensure()`. SPEC puts projects in `Projects/<slug>_<id6>/` (SPEC §13.2).",
+      "home": "M1b (projects)"
+    },
+    {
+      "id": "carry:B10",
+      "source": "inputs/carry-list.md",
+      "text": "NQ placement: rule R1 set `cpu_int8` only provisionally (no H set); M1c re-decides it with about 300 labelled segments (SPEC §16.8).",
+      "home": "M1c"
+    },
+    {
+      "id": "carry:B11",
+      "source": "inputs/carry-list.md",
+      "text": "A queued `check` left in lane `cpu` from a GPU-placement run isn't re-laned: only a new take's check is moved (`scheduler.py:865-870`).",
+      "home": "M1c"
+    },
+    {
+      "id": "carry:B12",
+      "source": "inputs/carry-list.md",
+      "text": "A GPU check that errors fails its item instead of becoming a `not_run` check: `apply` records only a result (`scheduler.py:859-863`), while the CPU runner records `not_run` (`scheduler.py:938-952`). `at: load` faults can't ride on the arbiter's own `load`.",
+      "home": "M1c, if NQ moves to the GPU"
+    },
+    {
+      "id": "carry:B13",
+      "source": "inputs/carry-list.md",
+      "text": "SPEC §16.7's checks never provoked on the real libraries: CTranslate2's OOM text against `OOM_MARKERS`, a missing cuBLAS or cuDNN surfacing in `load`, a temperature-fallback take transcribed twice, and a sensible `vram_model_mb`. The no-CUDA check and the warm-up costs were measured.",
+      "home": "M1c (with a GPU-placement probe)"
+    },
+    {
+      "id": "carry:B14",
+      "source": "inputs/carry-list.md",
+      "text": "The model manager: one model root only (`config.py:150`, `:168-169`, `:245-247`), and `setup/download_models.py` writes to `<home>/models` (`setup/download_models.py:36`). The owner's rule puts every new model in `E:\\AI Models` (HF layout); support more than one root or a per-model link. Loads from E: are slow: Whisper turbo took 61 s, against 4.8 s from ext4.",
+      "home": "M1 maintenance (`STATUS.md:116` says M1)"
+    },
+    {
+      "id": "carry:C1",
+      "source": "inputs/carry-list.md",
+      "text": "`engine_code_sha256()` should be pinned at engine start. It is first called at the first host start (`worker_client.py:94-102`, `:980`), so code edited before then isn't caught.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C2",
+      "source": "inputs/carry-list.md",
+      "text": "`interop.set_tool_env()` is never called (`interop.py:36-42`), so the guard's PowerShell scan runs without the identity marks.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C3",
+      "source": "inputs/carry-list.md",
+      "text": "Admission headroom settings: `vram_headroom_mb` (default and minimum 3072) and `ram_headroom_mb` (4096) are not settings (`settings.py:113-132`), so `Headroom.from_settings` (`admission.py:332-336`) always reads the minimums.",
+      "home": "M1 shell unit (settings)"
+    },
+    {
+      "id": "carry:C4",
+      "source": "inputs/carry-list.md",
+      "text": "The OOM-killer order (SPEC §10.7.4), ffmpeg half: nothing wraps ffmpeg with `choom_argv(argv, 700)` (`admission.py:865`, no caller; M0 starts no ffmpeg). The CPU NQ worker already runs at +500 from spawn (`worker_client.py:75`, `:852`; written at `protocol.py:2532`; asserted by `test_worker_client.py:316-318`), so `admission.raise_oom_score_adj` (`admission.py:870`) is an unused duplicate to drop. LyreBird's `gpu.vram_check` (`gpu.py:708`) is still there with no importer.",
+      "home": "M1 maintenance; the ffmpeg part with M1b's mastering"
+    },
+    {
+      "id": "carry:C5",
+      "source": "inputs/carry-list.md",
+      "text": "The real `nq_worker` runs as `__main__`, so importing it by name makes a second copy; a shim covers it (`backends/faster_whisper.py:61-72`). Move the fix into `nq_worker` (or the adapter types into `backends/__init__.py`) and add a real-mode subprocess test.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C6",
+      "source": "inputs/carry-list.md",
+      "text": "Routes: no literal `drain_s` in the shutdown response (`routes/admin.py:277-287` returns `drain`); `admin_eta` has no producer (`routes/admin.py:142`); `hosts_info` carries only `fake` (`routes/gpu.py:76`); `nq.host_state` is always `absent` (`routes/gpu.py:78-79`); the settings PATCH never passes `residency_probe_passed` (`routes/state.py:111`); `nq_placement` is read at start only (`wiring.py:722-723`).",
+      "home": "M1 shell unit (routes)"
+    },
+    {
+      "id": "carry:C7",
+      "source": "inputs/carry-list.md",
+      "text": "The engine's state lacks paths, `schema_version`, `lease_dir` and weights, which Settings already reads (`ui/src/shell/SettingsDrawer.tsx:211-213`). There is no `reduce_motion` setting, no open-folder route and no THIRD_PARTY_NOTICES modal from Settings > About.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C8",
+      "source": "inputs/carry-list.md",
+      "text": "The settle's step 4 ends \"settled (unexplained)\" while VoxPop's own just-exited host still holds VRAM, if the guard calls it foreign. The fake guard does the same with a dead host's reservation (`spec-errata/fault-vram-poison.md:9-15`). Consider discounting the stopped processes' own memory (SPEC §10.9.5).",
+      "home": "M1 GPU-safety maintenance"
+    },
+    {
+      "id": "carry:C9",
+      "source": "inputs/carry-list.md",
+      "text": "Guard matchers and fixtures: ChapterStream's backend runs as `uvicorn main:app`, which `chapterstream-whisper` (`foreign_apps.py:176-179`) doesn't match; ComfyUI's match was never confirmed; the PowerShell scan fixture is written from documented behaviour, not recorded (`engine/tests/fixtures/guard/powershell.json`, its `_about`); the per-process counters `\\GPU Engine(pid_<pid>*)` and `\\GPU Process Memory(pid_<pid>*)` could check an allowed foreign app; the scan could run beside the samples (a r",
+      "home": "M1 GPU-safety maintenance (with A19)"
+    },
+    {
+      "id": "carry:C10",
+      "source": "inputs/carry-list.md",
+      "text": "The WSL `nvidia-smi` version parse fails on driver 617.68: every window run logged \"… no 'NVIDIA-SMI ... Driver Version ... CUDA Version' header\" (`gpu.py:282`), so the version record's `wsl` half is an error. The six `gpu-readings` fixtures (`engine/tests/fixtures/gpu/`, 2026-12-09) are still not real recordings; confirm the invalid-field message and exit code 2; add a read-only real query test under `tests_gpu/`.",
+      "home": "M1 GPU-safety maintenance (with A13)"
+    },
+    {
+      "id": "carry:C11",
+      "source": "inputs/carry-list.md",
+      "text": "LRU eviction at `load` for a host holding several models: the lifecycle `load` step carries no `evict` list (`arbiter.py:1656-1660`); the arbiter unloads only after an admission shortfall (`admission.py:496-509`, `arbiter.py:2118-2120`).",
+      "home": "M1a if one host must hold two models (such as the Lab-only Multilingual V2); otherwise M4"
+    },
+    {
+      "id": "carry:C12",
+      "source": "inputs/carry-list.md",
+      "text": "`XDG_CACHE_HOME` is set (`hostenv.py:51`) but not created before the host starts (only `HOME` is, `hostenv.py:101-103`), so the watermarker warns that its kernel cache \"could not be created\" and turns it off.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C13",
+      "source": "inputs/carry-list.md",
+      "text": "`envcheck --mode full` has no weights check for `chatterbox`: `WEIGHT_MODELS` lists only `nq` (`envcheck.py:362-366`).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C14",
+      "source": "inputs/carry-list.md",
+      "text": "envcheck's JSON has `\"cuda_archs\": []`, hard-coded (`envcheck.py:479`), while the `cuda_arch` check passes.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C15",
+      "source": "inputs/carry-list.md",
+      "text": "No T0 tests for the two envcheck fixes made in window 2: a module that prints on import must leave stdout pure JSON (`stdout_to_stderr`), and `check_files` with a path two distributions ship.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C16",
+      "source": "inputs/carry-list.md",
+      "text": "The fakes: a bare `{{fault:asr_hang}}` doesn't hang through the engine, because the sidecar's `hang_s` is null and reads as \"no hang\" (`fake_tts.py:291`, `fake_asr.py:65-66`). `fake_tts._hang` could restore SIGTERM itself (the adapter does it now).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C17",
+      "source": "inputs/carry-list.md",
+      "text": "`registry.ModelInfo.progress` holds `synthesize` and `transcribe` (`registry.py:313`, `:320`); SPEC §8.6 says command names. Code and SPEC change together.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C18",
+      "source": "inputs/carry-list.md",
+      "text": "`library._fsync_file`, `_fsync_dir` and `_link_no_clobber` are private names that `backup.py:22` imports; make them public.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C19",
+      "source": "inputs/carry-list.md",
+      "text": "Optional: `GpuStack.close(abandon_inflight=True)` to replace the drain's duplicate (`__main__.py:699-714`).",
+      "home": "Optional"
+    },
+    {
+      "id": "carry:C20",
+      "source": "inputs/carry-list.md",
+      "text": "Optional: hosts that wait could import `lifecycle` and `config` up front (the first holder identification takes about 150 ms).",
+      "home": "Optional"
+    },
+    {
+      "id": "carry:C21",
+      "source": "inputs/carry-list.md",
+      "text": "Flaky `test_gpu_window_w2.py::test_a_hung_server_is_never_killed`: after it SIGKILLs the hung fake server, pytest still holds a descriptor of the lease's open file description, so `lab.lock_free()` (`engine/tests/test_gpu_window_w2.py:842`) fails. It failed again on 2026-12-16.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C22",
+      "source": "inputs/carry-list.md",
+      "text": "`test_arbiter::test_at_most_one_command_in_flight` flakes under load (84 sends against 85 sections).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C23",
+      "source": "inputs/carry-list.md",
+      "text": "`test_slice.py`'s SSE reader thread (`engine/tests/scenarios/test_slice.py:55`) raises `AttributeError` when its response is closed under it (a warning, not a failure).",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C24",
+      "source": "inputs/carry-list.md",
+      "text": "`test_openapi.py` warns of duplicate operation ids for the `HEAD` twins of `/api/health` and the take audio route.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C25",
+      "source": "inputs/carry-list.md",
+      "text": "A test that never stops its live engine holds its port lock until pytest exits. The launcher self-test and `npm run e2e` both use port 8694, so they must run one after another.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C26",
+      "source": "inputs/carry-list.md",
+      "text": "`_quarantine/` is never exercised: no crash point leaves an unadoptable FLAC.",
+      "home": "M1b (storage safety: a test with a corrupt write intent)"
+    },
+    {
+      "id": "carry:C27",
+      "source": "inputs/carry-list.md",
+      "text": "`tests_gpu/conftest.py` `real_app_home()` doesn't expand `~` (`engine/tests_gpu/conftest.py:64-66`), so the listed T2 command reports `not_run` unless `VOXPOP_HOME` is spelled out.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C28",
+      "source": "inputs/carry-list.md",
+      "text": "The host-pool test's `Sampler.scan` can raise `IndexError` on a `/proc/<pid>/cmdline` that ends in `--home` (a process half-way through exec): `args[args.index(\"--home\") + 1]` (`engine/tests/test_host_pool.py:144`) has no bounds check. Seen once.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C29",
+      "source": "inputs/carry-list.md",
+      "text": "The sister-app lease fixtures (`engine/tests/fixtures/lease/sister_holder.json` and `sister_waiter.json`, 2026-12-09) were written by hand. Replace them with bytes written by the patched LyreBird `gpu_lease.py`, now committed (`154858e`).",
+      "home": "Lease test owner (minor); VoxPop never runs LyreBird itself (`STATUS.md:603`), so the owner may need"
+    },
+    {
+      "id": "carry:C30",
+      "source": "inputs/carry-list.md",
+      "text": "The suites are timing-sensitive under parallel load (short sleeps, a 2 s cancel bound). For information.",
+      "home": "For information"
+    },
+    {
+      "id": "carry:C31",
+      "source": "inputs/carry-list.md",
+      "text": "`find_baseline` compares `window_key` `(date, part)`, so window 2 skipped window 1's same-day baseline: the guard fell back to D11's test and `wrap_up`'s `memory_back` was `not_measurable`. Compare `(date, n, part)`, or read the setting `gpu.idle_baseline` through `Machine.baseline`.",
+      "home": "M1 maintenance, before the next GPU window"
+    },
+    {
+      "id": "carry:C32",
+      "source": "inputs/carry-list.md",
+      "text": "A judge that transcribed nothing still reports `pass` (`judge_one`); it should be `fail` or `not_measurable`, named in the step's reason.",
+      "home": "M1 maintenance, before the next GPU window"
+    },
+    {
+      "id": "carry:C33",
+      "source": "inputs/carry-list.md",
+      "text": "`report`'s draft counts `wrap_up` as running.",
+      "home": "M1 maintenance"
+    },
+    {
+      "id": "carry:C34",
+      "source": "inputs/carry-list.md",
+      "text": "Kit tooling: the H set's `label_checked` flag isn't in `kit.json`; the step's `rss_hwm_mb` is the last call's peak, not the load peak.",
+      "home": "M1 maintenance, before the owner-kit window (D5)"
+    },
+    {
+      "id": "carry:C35",
+      "source": "inputs/carry-list.md",
+      "text": "Spike tooling: `list_caches` stops at 200,000 entries; `passage_record` should accept a `pieces` list; the JIT toolchain should be an explicit `Override`; `ram_load_peak_mb` sums `VmHWM` over every process, compilers included; `<step>/spike.json` isn't refreshed after `judge`.",
+      "home": "M4 (the spikes are re-run there)"
+    },
+    {
+      "id": "carry:C36",
+      "source": "inputs/carry-list.md",
+      "text": "The launcher's `ShowAlerts` decides by `UiClients` at poll time, not by the alert's `tray` field (`launcher/VoxPop.cs:4802-4812`; only `gpu_wedged` always shows, `:2496`).",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C37",
+      "source": "inputs/carry-list.md",
+      "text": "No node test covers `StateView.chip` or the `chip` event (handled at `ui/src/state/server.ts:53` and `ui/src/state/live.ts:204`).",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C38",
+      "source": "inputs/carry-list.md",
+      "text": "e2e gaps: no `document.fonts` check (SPEC §18.4); no Modal, confirm or Drawer coverage. (The reset icon exists: `ui/src/kit/icons.ts:38`.)",
+      "home": "M1a UI, with the first screens that use them"
+    },
+    {
+      "id": "carry:C39",
+      "source": "inputs/carry-list.md",
+      "text": "Re-run the shot pack now that the Booth is mounted (the last pack, `%LOCALAPPDATA%\\VoxPop\\shots\\20261210-095312Z`, has 4 entries pending), check the line and take selectors, and run `setup/make_icon.py --frames` for all icon sizes.",
+      "home": "M1 shell unit, before the owner's sign-off (D10)"
+    },
+    {
+      "id": "carry:C40",
+      "source": "inputs/carry-list.md",
+      "text": "`LoadFailed` (`ui/src/shell/LoadFailed.tsx`) is used only in the gallery, not in the shell. Meter budget tones and a spend/unit Meter format are still to do.",
+      "home": "`LoadFailed`: M1 shell unit; the Meter formats: M2"
+    },
+    {
+      "id": "carry:C41",
+      "source": "inputs/carry-list.md",
+      "text": "Tidy-ups: remove the unused `useUi.logOpen` (`ui/src/state/ui.ts:17`, `:43`, `:46`); drop `tests/setup.ts` from `ui/tsconfig.e2e.json:22`; optionally, stronger runtime shape checks per view.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C42",
+      "source": "inputs/carry-list.md",
+      "text": "The OpenAPI export is stale: `docs/api/openapi-v1.json` (2026-12-10) has no `chip` in `StateView` and no `chip` event. Re-run `tools/export_openapi.py` after each route change.",
+      "home": "M1 shell unit"
+    },
+    {
+      "id": "carry:C43",
+      "source": "inputs/carry-list.md",
+      "text": "Setup: warn about, or remove, a stale `envs/<env>.old-*` before a build; move `lock_pin_violations`' JSON update (`setup/setup-engine.sh:203`) into `env_tools.py lock-write`; optionally, the ggml and textnorm submodules as `build_only` sources in zonos3's lock; optionally, `--no-build`.",
+      "home": "Owner, or a setup maintenance unit"
+    },
+    {
+      "id": "carry:D1",
+      "source": "inputs/carry-list.md",
+      "text": "Commit VoxPop. **Done:** the owner committed M0 as `661b16f` (\"VoxPop Development\", 2026-12-22 15:43:58 UTC, 187 files), including the GPU units' fixes, `engine/voxpop_engine/capabilities/chatterbox.json` and the fixtures (`engine/tests/fixtures/db/m0-exit.db`, `.json`); `git status` is clean apart from `docs/build/m1-planning/`. When this list was gathered, 73 paths were uncommitted on top of `da9a21c` (2026-12-15). `STATUS.md:103` still lists the step as open.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D2",
+      "source": "inputs/carry-list.md",
+      "text": "Review every \"decided by Claude\" item and `docs/build/spec-errata/`. Among them: the ggml server built with CUDA 13.3; the judge's decode fix; the GPU NQ host's `CUDA_VISIBLE_DEVICES` rule; window 2's run-3 SIGTERM and its incident's classification.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D3",
+      "source": "inputs/carry-list.md",
+      "text": "Confirm the arbiter and incident choices listed in `followups-open.md:146` (what \"Queue\" means as a switch choice, reusing a clear guard verdict for up to 30 s, \"Proceed once\", the `<id>.r2` retry id, no retry of `oom` loads, the settle reading to 120 s, and the rest).",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D4",
+      "source": "inputs/carry-list.md",
+      "text": "The golden verdicts (about 15 minutes, no GPU): pass or flag each of run A's 30 renders, with defect types. `owner_verdict` is null in all 30 cells of `engine/tests/fixtures/golden/parity-v1-builtin.json` and in all 66 files of `engine/tests/fixtures/nq/20261216-w1/`.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D5",
+      "source": "inputs/carry-list.md",
+      "text": "The owner kit: record `r01`, `g01`–`g10` and `p01` into `C:\\Users\\david\\Music\\VoxPop\\Lab\\m0-owner-kit\\` (absent on 2026-12-22), then `kit-check --verbatim all`. It unlocks `parity-v1`, the H set and its label check, a real R2–R6 decision and the capability tests on the owner's voice, and lets M4 re-run the spikes on the owner's `r01`. Needs a short GPU window.",
+      "home": "Owner, then a short GPU window"
+    },
+    {
+      "id": "carry:D6",
+      "source": "inputs/carry-list.md",
+      "text": "Re-measure the idle baseline with RoboStock's worker closed: the stored 2,676 MiB includes its idle CUDA context. Command: `gpu_window.py run --window <id> --only idle_baseline`.",
+      "home": "Owner closes RoboStock; then Claude"
+    },
+    {
+      "id": "carry:D7",
+      "source": "inputs/carry-list.md",
+      "text": "Read NVIDIA Control Panel's \"CUDA - Sysmem Fallback Policy\" (global and per program) for `--sysmem-fallback`: the one check of SPEC §17.2 not measured.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D8",
+      "source": "inputs/carry-list.md",
+      "text": "`nq_placement`'s values: `cpu` and `gpu` (`settings.py:118`; SPEC §6.7, frozen 2596) or `cpu_int8` and `gpu_fp16` (SPEC §16.4, frozen 8698–8700)?",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D9",
+      "source": "inputs/carry-list.md",
+      "text": "SPEC §10.8.6 wants the instant of each guard choice, but `gpu_guard_decisions` keeps only the choice (`settings.py:81-85`). Keep it so, or add the instant?",
+      "home": "Owner decides; then M1 GPU-safety maintenance"
+    },
+    {
+      "id": "carry:D10",
+      "source": "inputs/carry-list.md",
+      "text": "Sign off the gallery, the icon, the splash PNGs and the shot pack (SPEC §18.11), after C39.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D11",
+      "source": "inputs/carry-list.md",
+      "text": "Listen to window 2's four `p01`s: `chatterbox-v3` (117 clipped samples; \"fated\" for \"faded\"), `qwen3tts` (\"every every\"), `voxcpm2` and ZONOS3 ggml.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D12",
+      "source": "inputs/carry-list.md",
+      "text": "Where should `pkuseg`'s 34.6 MB download live? It is in VoxPop's WSL cache; the owner's rule puts new model files in `E:\\AI Models`.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D13",
+      "source": "inputs/carry-list.md",
+      "text": "LyreBird's side: the flaky `test_an_unacknowledged_cancel_kills_the_worker`; the short-section turn-taking refinement (a shared-protocol change, so VoxPop's lease code would change too); the optional \"try at once\" in `acquire`; a SIGTERM-drain follow-up patch; the launcher-timeout risk (a quit or unload now also waits for VoxPop's section and the settle). The lease patch itself is committed (`154858e`).",
+      "home": "Owner (LyreBird)"
+    },
+    {
+      "id": "carry:D14",
+      "source": "inputs/carry-list.md",
+      "text": "`.gitattributes`: add `*.diff text eol=lf` (or `-text`) and `*.svg text eol=lf`.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D15",
+      "source": "inputs/carry-list.md",
+      "text": "Reword the LyreBird mention in `setup/envs/control/requirements.in`'s header, and drop its hygiene exception (`engine/tests/test_hygiene.py:31`).",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D16",
+      "source": "inputs/carry-list.md",
+      "text": "Regenerate and commit `THIRD_PARTY_NOTICES.md`: it dates from 2026-12-10, and window 2's environments changed since.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D17",
+      "source": "inputs/carry-list.md",
+      "text": "`STATUS.md` links: it names window 1's request note (`STATUS.md:93`) but not window 1's research note, `docs/research/2026-12-16-gpu-window-1.md`, nor window 2's request note (SPEC §17.1 asks for the link).",
+      "home": "Owner, or the next `STATUS.md` edit"
+    },
+    {
+      "id": "carry:D18",
+      "source": "inputs/carry-list.md",
+      "text": "Look at the `WHEA-Logger` warning (event 17, a corrected hardware error) logged at 2026-12-08T17:16:46Z; it may bear on the November crash.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D19",
+      "source": "inputs/carry-list.md",
+      "text": "Optional: trim `nvidia-smi -q`'s process list from the machine-baseline note before sharing the repo.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D20",
+      "source": "inputs/carry-list.md",
+      "text": "Launcher behaviour no test covers: the tray, the quit dialog and the hung-choice dialog with a live drain. The double-click of 2026-12-18 checked only that the window opens.",
+      "home": "Owner, at M1a's first real use"
+    },
+    {
+      "id": "carry:D21",
+      "source": "inputs/carry-list.md",
+      "text": "Optional: ask Zyphra about sm_120 support for ZONOS3-Mini's head_dim 32.",
+      "home": "Owner"
+    },
+    {
+      "id": "carry:D22",
+      "source": "inputs/carry-list.md",
+      "text": "PLAN §5.4 (line 360) text: cite the machine-baseline note; line 364's \"12.8 and 13.3 already at `/usr/local`\" needs the 2026-12-15 facts (the owner added 12.8's nvcc, which can't compile on glibc 2.43); update C:'s free space. PLAN text isn't part of the SPEC fold.",
+      "home": "Owner (the PLAN is the owner's)"
+    },
+    {
+      "id": "carry:E1",
+      "source": "inputs/carry-list.md",
+      "text": "The paid guard: the engine never calls `paid_guard.install()` or `netguard.install_from_env()` (only hosts call netguard: `gpu_worker.py:1030`, `nq_worker.py:989`, `protocol.py:2513`). `paid_mode_*` accepts `live` (`settings.py:122`) and should be refused in fake or dev mode. Add the provider adapters' constructors to the guard test.",
+      "home": "M2"
+    },
+    {
+      "id": "carry:E2",
+      "source": "inputs/carry-list.md",
+      "text": "The keystore must call `redact.register_secret()` on the keys it loads. (The 500 handlers already use `new_error_ref()`, `app.py:199`.)",
+      "home": "M2"
+    },
+    {
+      "id": "carry:E3",
+      "source": "inputs/carry-list.md",
+      "text": "Spend and cloud: the Spend block, cloud fields on takes, the cloud and io lane runners, the spend/unit Meter format.",
+      "home": "M2 and M4b"
+    },
+    {
+      "id": "carry:E4",
+      "source": "inputs/carry-list.md",
+      "text": "Tier 2 and model servers: a Tier 2 variant of the foreign-holder test; protecting model servers that hold a CUDA context but no lease fd; Tier 1's `confirm` and `switch_needed`.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E5",
+      "source": "inputs/carry-list.md",
+      "text": "`server_shim.py` imports `hostenv`, `config` and `credentials`, which `WORKER_MODULES` doesn't list (`protocol.py:187-190`), so `code_sha256` doesn't cover them. Consider exporting `VOXPOP_HOME` to every host.",
+      "home": "M4 (protocol)"
+    },
+    {
+      "id": "carry:E6",
+      "source": "inputs/carry-list.md",
+      "text": "The `chatterbox-v3` adapter: its multilingual tokenizer builds the Chinese segmenter at every load, and `spacy_pkuseg` downloaded `spacy_ontonotes.zip` (34.6 MB) despite `HF_HUB_OFFLINE`. Pre-provision it or build it only for `zh`; load `Cangjie5_TC.json` from the snapshot; consider hosts with no network.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E7",
+      "source": "inputs/carry-list.md",
+      "text": "The `qwen3tts` adapter: cache the voice-clone prompt (28.5 s to build); RTF 1.87 was without flash-attn and non-streaming, so try flash-attn for sm_120, other `attn_implementation` values and streaming; silence the import-time prints; measure the CUDA context with `torch.cuda.mem_get_info`.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E8",
+      "source": "inputs/carry-list.md",
+      "text": "The `voxcpm2` adapter: load with `device=\"cuda\"`, never `\"cuda:0\"`, or torch.compile silently turns off (test that `_feat_encoder_raw` is set); keep the inductor and triton caches per environment and measure a warm load; TF32; RAM peaks at 11.4 GB while loading; silence Triton's `_POSIX_C_SOURCE` warnings.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E9",
+      "source": "inputs/carry-list.md",
+      "text": "ZONOS3: the ggml-CUDA server is the working path (RTF 0.128). Size it with `--batch` and `--max` (8 slots took 12.4 GB); decide `--reference-idle-unload`; consider a higher-precision backbone; cloning needs `ffmpeg` on PATH; the speaker encoder loads on the first clone. The CUDA server needs an attention path for head_dim 32 on sm_120 (FA4, a newer FlashInfer, SDPA or Triton), plus the toolkit view and `TVM_FFI_CUDA_ARCH_LIST`, or a CUDA 13 torch.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E10",
+      "source": "inputs/carry-list.md",
+      "text": "Capability tests might use a narrower pYIN range, fixed before their data.",
+      "home": "M4"
+    },
+    {
+      "id": "carry:E11",
+      "source": "inputs/carry-list.md",
+      "text": "GPU evidence not yet seen: the wedge keeper's spawn (T0 refuses the real lease, and no wedge has happened); settle curves after a crash and after a sleep, which may move SPEC §17's 2 s minimum or 50 % share (the windows' settles took 2.2–4.3 s; none followed a sleep).",
+      "home": "Any later GPU window"
+    },
+    {
+      "id": "be:D1",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**The measured capability manifest is never read.** `registry.DEFAULT_CAPABILITIES_DIR` is `<repo>/capabilities` (`registry.py:411`), which doesn't exist; window 1 wrote `engine/voxpop_engine/capabilities/chatterbox.json`. Nothing passes `capabilities_dir` in the live engine (`wiring.GpuWiring.parts`, `wiring.py:239-247`; `__main__.py:506-508`)",
+      "home": ""
+    },
+    {
+      "id": "be:D2",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**`last_user_action` is never recorded**, so `wire_gpu` gets none and the studio always counts as unattended: breaker B2 trips at the second device incident within 60 minutes",
+      "home": ""
+    },
+    {
+      "id": "be:D3",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**Internal settings rows aren't registered** (`gpu.wedged_at`, `gpu.idle_baseline`, `gpu.versions`), and **the version record is never stored**",
+      "home": ""
+    },
+    {
+      "id": "be:D4",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**Take provenance misses the engine block and the patch set.** `tts.generate`'s `done` has no `engine` block and `ready` has no `patch_set` or `adapter_version`",
+      "home": ""
+    },
+    {
+      "id": "be:D5",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**Disk levels aren't enforced.** `disk.DiskMonitor` is never built; the take writer's `disk` hook is never passed; no admission or notice uses the `stop` or `floor` level",
+      "home": ""
+    },
+    {
+      "id": "be:D6",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**The daily backup runs once, at start-up only.** There is no maintenance loop",
+      "home": ""
+    },
+    {
+      "id": "be:D7",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "**A decision on output over full scale is owed** (limiter or peak normalisation)",
+      "home": ""
+    },
+    {
+      "id": "be:D8",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Booth voices: one hard-coded voice; `voice_id` never set; `voice_key` always None; no `prepare`; real mode lists no presets",
+      "home": ""
+    },
+    {
+      "id": "be:D9",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Lifecycle `load` never sends `evict`, so a host holding several models can't make room by LRU",
+      "home": ""
+    },
+    {
+      "id": "be:D10",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Admission and estimates have no measured figures: the budget uses the registry's VRAM guess and 2 GiB RAM; `wire_gpu` gets no `costs`, so the arbiter's `CostTable` is empty and waits come from host bounds",
+      "home": ""
+    },
+    {
+      "id": "be:D11",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Event volume: the publisher reads the database for every `work.summary` and every segment delta",
+      "home": ""
+    },
+    {
+      "id": "be:D12",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "`take` events go to every `booth` subscriber, chapter takes included",
+      "home": ""
+    },
+    {
+      "id": "be:D13",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "The `io` lane has no runner and circling queues no mirror item; a paid take's `mirror` item would wait for ever",
+      "home": ""
+    },
+    {
+      "id": "be:D14",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Recovery applies only `take` and `nq_words` intents and leaves the rest",
+      "home": ""
+    },
+    {
+      "id": "be:D15",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "`nq_placement` is read only at start; a change needs a restart",
+      "home": ""
+    },
+    {
+      "id": "be:D16",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "The NQ worker's state never reaches the GPU status: `nq.host_state` is always `absent`",
+      "home": ""
+    },
+    {
+      "id": "be:D17",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "A queued CPU `check` left from a GPU-placement run isn't re-laned; a GPU check that errors fails its item instead of becoming a `not_run` check; `at: load` faults can't ride on the arbiter's own `load`",
+      "home": ""
+    },
+    {
+      "id": "be:D18",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "`states.TAKE_COLUMNS` lacks `adopted` (recovery has a shim)",
+      "home": ""
+    },
+    {
+      "id": "be:D19",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "The status chip is fed only partly (incident, breaker, hung, checker, memory, foreign app, loading and mastering rows)",
+      "home": ""
+    },
+    {
+      "id": "be:D20",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Routes left over from M0: no literal `drain_s` in the shutdown answer, no `admin_eta`, `hosts_info` without `env_key`/`bound_s`",
+      "home": ""
+    },
+    {
+      "id": "be:D21",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "Views query per row: `segment_view` runs four to seven queries per line and `take_view` three to six per take",
+      "home": ""
+    },
+    {
+      "id": "be:D22",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "A fatal CUDA error before any CUDA context (\"no CUDA-capable device\") counts as a device incident, not a host start-up failure",
+      "home": ""
+    },
+    {
+      "id": "be:D23",
+      "source": "inputs/baseline-engine.md §11",
+      "text": "`TtsHost._load`'s failure path keeps `__context__` frames that hold the failed call's tensors, so `free_memory` after `oom` can't free them",
+      "home": ""
+    },
+    {
+      "id": "bu:D1",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The Settings drawer is built but not mounted.",
+      "home": ""
+    },
+    {
+      "id": "bu:D2",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Reduced motion does not work in the app.",
+      "home": ""
+    },
+    {
+      "id": "bu:D3",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "One keyboard scope, and hidden rooms keep their keys.",
+      "home": ""
+    },
+    {
+      "id": "bu:D4",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Live topics are one list that any caller replaces.",
+      "home": ""
+    },
+    {
+      "id": "bu:D5",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Room ids that have no room.",
+      "home": ""
+    },
+    {
+      "id": "bu:D6",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Load failures are silent in the Booth, and `LoadFailed` is unused and unstyled.",
+      "home": ""
+    },
+    {
+      "id": "bu:D7",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Work-item state words are guessed.",
+      "home": ""
+    },
+    {
+      "id": "bu:D8",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The chip popover is half-wired.",
+      "home": ""
+    },
+    {
+      "id": "bu:D9",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The shooter and the sign-off pack are out of date.",
+      "home": ""
+    },
+    {
+      "id": "bu:D10",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Tests can't see components.",
+      "home": ""
+    },
+    {
+      "id": "bu:D11",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The mock lags the engine.",
+      "home": ""
+    },
+    {
+      "id": "bu:D12",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Unused and duplicated code.",
+      "home": ""
+    },
+    {
+      "id": "bu:D13",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Stale words in comments and the README.",
+      "home": ""
+    },
+    {
+      "id": "bu:D14",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The Booth's empty state in real mode.",
+      "home": ""
+    },
+    {
+      "id": "bu:D15",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "Alerts while the window is minimised.",
+      "home": ""
+    },
+    {
+      "id": "bu:D16",
+      "source": "inputs/baseline-ui.md §7",
+      "text": "The styling convention differs from SPEC §18.2.",
+      "home": ""
+    }
+  ]
+}

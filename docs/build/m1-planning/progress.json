@@ -1,5 +1,5 @@
 {
- "written": "2026-12-23 16:00",
+ "written": "2026-12-23 21:12",
  "gather": {
   "run": "wf_9d60d677-729",
   "finished": [
@@ -83,10 +83,24 @@
    "author:A7",
    "author:A8",
    "author:A9",
+   "integrate:g0-5",
+   "integrate:g10-11",
+   "integrate:g12",
+   "integrate:g13-17",
+   "integrate:g18-20",
+   "integrate:g6-7",
+   "integrate:g8-9",
+   "integrate:join",
+   "integrate:prep",
    "registry:A10"
   ],
   "running_or_cut_off": [
-   "integrate:prep"
+   "review:build-m1a",
+   "review:build-m1b",
+   "review:build-m1c",
+   "review:consistency",
+   "review:experience",
+   "review:trace"
   ]
  }
 }

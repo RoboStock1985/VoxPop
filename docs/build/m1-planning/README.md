@@ -108,6 +108,59 @@ failed. So a cut-off can't make a later step run on incomplete work; resume the 
 whichever failed or stopped at a guard (the fold first), and once SPEC v2 is finished verifies it and starts
 workflow 4 (the unit split, with the same guards). No further reminders unless the owner asks.
 
+**2026-12-23 evening.**
+- **Fold: finished 15:59 (42 of 42 agents).** `docs/SPEC.md` is now **v1.1** (15,557 lines; M0 as built). Its
+  record: `errata/FOLD-SUMMARY.md` (corrected 20:20: the §19–§20 check did run, 26 verified, 16 corrected) and
+  `errata/fix-ledger.md`; `spec-work/STALE.txt` says the section files there are stale. Never run
+  `assemble_spec.py` again.
+- **Workflow 3:** the ten authors and the registry finished by about 15:50. Requirement coverage: **729
+  requirements, 727 met, 2 deferred with a reason, 0 unclaimed, 0 claimed twice** (`coverage_check.py`). The
+  integration's prep step did all its file work (v1.1 kept as `spec-v2/spec-v1.1.md`; v1.1 split into
+  `spec-v2/work/`; §21–§34 copied in; the join check passes for §0–§34), then the 5-hour limit refused it at about
+  16:01 before it returned.
+- **20:18: workflow 3 resumed** (same run `wf_87b689f7-0d3`; the 11 finished agents replayed from the journal, and
+  only the prep step re-ran). One guard added first: it stops after the join if the join didn't finish or
+  `docs/SPEC.md` didn't become v2, so the six reviews can only ever read v2.
+- **Next:** 7 integrators, the join (`docs/SPEC.md` becomes v2 draft 1), 6 reviews, 6 fixers, the final step
+  (`spec-v2/SUMMARY.md`). Then workflow 4, the unit split.
+- **~20:47: SPEC v2 draft 1 joined** (`docs/SPEC.md`, 31,905 lines, §0–§34; coverage 727 met, 2 deferred, 0
+  unclaimed). The integrators applied 229 blocks and merged 80, rejecting none; the six reviews started.
+- **Before launching workflow 4, check the join's five problems are settled.** The join reported them, but they
+  weren't passed to the reviewers. Check each in the final `docs/SPEC.md` and the fix ledgers
+  (`spec-v2/fix-*.md`); settle any still open with a small targeted fix, recorded in `spec-v2/SUMMARY.md`.
+  1. §12.8 says `last_daily_backup` holds the UTC day `YYYYMMDD` from M1a, but §20.3 still records the fold's
+     B13 decision to keep the instant. The reversal has no marker and no §20.5 entry.
+  2. §33.2.3 and §33.7 say `POST /api/v1/engine-room/opened` answers 204, but §20.5 quotes the settled 200
+     `{"ok": true}` (registry item RI-11).
+  3. Two §10 markers aren't in the "*Decided here:* <choice>. <reason>" form: §10.7.4 (its §20.5 entry is empty)
+     and §10.8.2.
+  4. §20.2 and §20.3 weren't updated after integration: 14 v1.1 markers changed or went, so their rows may be
+     stale (B13's is). §20.4's rows keep v1.1's wording.
+  5. The integrate ledgers' cross-group leftovers, e.g. §12.6.2's wait reasons not named in §10.5, `cpu_slots`
+     against §26.4.1, and `title.ts` against `shell/routes.ts`.
+- **Workflow 4 is written, not launched** (`wf4-units.js`; launch it with no args once SPEC v2 is finished and
+  checked). An independent review on 2026-12-23 found 13 major problems in the first draft, all fixed and
+  regression-tested (`t_units.py` in the session scratchpad: citations, paths, gates, wrong types; plus dry runs
+  of the script's control flow with fake agents):
+  - **Skeleton:**
+    1. An architect writes `units/skeleton.json`: phases in slice order, carry-overs first, GPU-window phases last.
+    2. Then, at the same time, three kinds of step. `units_tool.py place-reqs` puts each requirement in the phase
+       citing where SPEC meets it, and an agent settles the rest. Six placers write
+       `units/placement-p1..p6.json` for the 422 follow-ups. One agent writes `units/plan-head.md`.
+    3. A critic runs `apply-placements`, then reviews; a fix step settles the skeleton to 0 errors.
+  - **Plan:** one planner per phase writes `units/<tag>.json`, saving as it goes.
+  - **Merge:** `units_tool.py` merges, checks and renders `docs/build/m1-units.json` and `docs/build/M1-PLAN.md`.
+    The merge adds the deps that make each slice wait for the whole previous slice, and each GPU-window phase
+    wait for the rest of its slice.
+  - **Check, then fix:** ten reviews (units, by five phase groups; requirement, SPEC and follow-up coverage;
+    order and the GPU; the runner). Then fixers by phase group, the final merge and `units/SUMMARY.md`.
+  - **Restarts:** every agent continues from its own file. A step that finishes with a bad result is retried, up
+    to 3 times. A step that dies stops the run at the next hand-off: resume it. No prompt holds a date, so resumes
+    reuse every finished step. `args: {redo: ['<label>']}` forces one step (and those after it) to run again.
+- **Wake-up set for 2026-12-24 01:11** (owner's request; job `267c6472`, session-only). It snapshots the runs and
+  resumes whichever stopped. Once SPEC v2 is finished and checked, it launches workflow 4 (its `date` arg is
+  now ignored) and records the run id here and in `snapshot_journals.py`.
+
 ### How to resume
 - **Same Claude session** (`0d2c1463-…`): re-invoke each workflow with its `scriptPath` and `resumeFromRunId` (above).
   Finished agents replay from the journal; unfinished ones run again and continue their own saved files.
@@ -130,6 +183,18 @@ workflow 4 (the unit split, with the same guards). No further reminders unless t
 - `errata/batches.json`: the 150 errata files in 8 batches of about 69 KB; `errata/classified-<n>.json` and
   `errata/folded-<group>.md` are the fold's ledger.
 - `inputs/`: workflow 1's outputs, one file per gatherer, then `gaps.md` and `INDEX.md`.
+- `spec_parts.py` (split and join SPEC at its top-level sections), `coverage_check.py` (every M1 requirement claimed
+  once), `snapshot_journals.py` (copies the journal-only results to files): workflow 3's tools.
+- `spec-v2/`: workflow 3's work: `new/21.md`–`34.md` (the authors' new sections), `amend/` (their changes to
+  §0–§20), `coverage/`, `registry-issues.md`, `spec-v1.1.md` (v1.1 kept), `work/` (v2's section files, which the
+  integrators and fixers edit and the join turns into `docs/SPEC.md`), and at the end `SUMMARY.md`.
+- `wf3-spec-v2.js`, `wf4-units.js`: workflow 3's and workflow 4's scripts.
+- `units_tool.py`: workflow 4's checker (merge, check and render the units; it also lists every follow-up M1 must
+  place, in `units/followups.json`). Tested 2026-12-23 on a synthetic plan, and on M0's plan: M0's 146 planned
+  units pass every structural check; only the three units added during the build sit ahead of their deps.
+- `units/`: workflow 4's work: `skeleton.json` and `plan-head.md`, one `<tag>.json` per phase, the reviews'
+  `check-<lens>.json`, the fix ledgers and `SUMMARY.md`. Its outputs are `docs/build/M1-PLAN.md` and
+  `docs/build/m1-units.json`.
 
 ## If a session or the usage allowance ends mid-way
 

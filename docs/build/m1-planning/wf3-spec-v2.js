@@ -168,6 +168,12 @@ const joined = await agent(`${CONTEXT}
 
 Your job: join SPEC v2 and check it. In ${R}, run python ${MP}/spec_parts.py join ${WORK} docs/SPEC.md --check, then the same without --check (docs/SPEC.md becomes v2 draft 1; v1.1 is kept in ${V2}/spec-v1.1.md). Then: python docs/build/spec_excerpt.py --list must list §0–§34 in order; run python ${MP}/coverage_check.py. Count the "Open for review" sub-sections and the "*Decided here", "*Default adopted" and "owner to decide" markers. Report the line count, the coverage line, the counts and any problem. Edit nothing else.`,
   { label: 'integrate:join', phase: 'Integrate', schema: JOIN_SCHEMA, agentType: 'general-purpose' })
+// Added 2026-12-23 20:20: the reviews must read v2, so stop here if the join did not finish or did not produce it
+// (v1.1 has 15,557 lines; v2 has about 28,500 before the amendments).
+if (!joined || !(joined.lines > 20000)) {
+  log(`stopping before the reviews: ${!joined ? 'the join has not finished' : 'the join reported ' + joined.lines + ' lines, so docs/SPEC.md may not be v2'}`)
+  return { stopped_at: 'after join', joined }
+}
 
 phase('Review')
 const FINDINGS = {

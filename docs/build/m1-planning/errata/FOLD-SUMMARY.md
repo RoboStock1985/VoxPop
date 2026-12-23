@@ -51,11 +51,12 @@ verified count, and *corrected* the fold rows it changed.
 | §15–§16 Parity engine, NQ | 147 | 84 | 33 | 11 | 0 | 19 | 147 | 24 |
 | §17 GPU windows | 235 | 160 | 13 | 20 | 0 | 42 | 235 | 17 |
 | §18 Studio shell | 107 | 41 | 8 | 21 | 0 | 37 | 62 | 8 |
-| §19, §20, the opening, PLAN §5.4 | 26 | 14 | 0 | 3 | 9 | 0 | — | — |
+| §19, §20, the opening, PLAN §5.4 | 26 | 14 | 0 | 3 | 9 | 0 | 26 | 16 |
 | **total** | **2,108** | **1,113** | **267** | **194** | **125** | **409** | | |
 
-The meta group (§19, §20, the opening and PLAN §5.4) has no checker: its check was cut off, and the reviews below
-covered it. A superseded item's section states the later rule, as §20.3's introduction says.
+The meta group's check (§19, §20, the opening and PLAN §5.4) was cut off once, then ran in full on the resumed run:
+it verified all 26 rows and corrected 16 places (the Check section of `folded-meta.md`), and the reviews below read
+these sections too. A superseded item's section states the later rule, as §20.3's introduction says.
 
 ### 1.3 The reviews and their fixes (this step's ledger: `fix-ledger.md`)
 
@@ -484,7 +485,9 @@ In all: 219 ledger entries, 32 from the checkers and 21 from the reviews.
 ## 4. Loose ends
 
 - **Batches:** all 8 classified; no batch returned `[]`. `ui-icons.md` has no items ("None.").
-- **The meta group's check** was cut off and never ran; the two reviews read §19, §20 and the opening instead.
+- **The meta group's check** ran on the resumed run (26 verified, 16 corrected); the 3 items it left open are in
+  the Check section of `folded-meta.md`. (Corrected 2026-12-23 20:20: this summary first said it never ran, because
+  it read a snapshot taken before that check finished.)
 - **Workflow 3** (M1's sections) was written against `spec-work/` while the fold finished. Its Integrate step starts
   once this file and `spec-work/STALE.txt` exist; it should take `docs/SPEC.md` as v1.1, since the reviews' fixes are
   only there.
